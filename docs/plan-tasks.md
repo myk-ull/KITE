@@ -3,7 +3,7 @@
 The master list: every task, in order, with who owns it, what it depends on, what was agreed, and what "done" means.
 Detail lives in the specs it links to; this page is the order and the agreements.
 
-Specs: [plan-aerodeck.md](plan-aerodeck.md) (airframe surrogate) · [plan-tello.md](plan-tello.md) (Tello) ·
+Repo layout and owners: [README](../README.md) · Specs: [plan-aerodeck.md](plan-aerodeck.md) (airframe surrogate) · [plan-tello.md](plan-tello.md) (Tello) ·
 [plan-architecture.md](plan-architecture.md) (data flow, contracts; parts superseded, see section 2) ·
 [aerodeck/REPORT.md](../aerodeck/REPORT.md) (overnight results) · `docs/intercept.md` on `origin/intercept/stage0`
 (Ethan's Crazyflie-vs-Crazyflie game).
@@ -107,22 +107,22 @@ vs reality: control power 2–4× high, CD0 2–3× low, Clβ of swept flying wi
 | ID | Task | Depends on | Done when | Status |
 |---|---|---|---|---|
 | S1 | **Game environment on GPU**: batched PyTorch; fixed-wing = aerodeck `DeckBuilder` + 6-DOF, designs sampled inside the trust region; quad = `cf_model` stub (first-order lag + estimate error) until E2; outcome from truth only; Ethan's stage-0 game rules reused where they fit | 0.2, 0.4, aerodeck runtime | episodes run end to end; throughput measured on both GPUs | **TODO** |
-| S2 | **Observation + radar layer** (noise, latency, dropouts, jamming toggle), shared with the real bridge | 0.2 | same function used in sim and in E3 | **TODO** |
-| S3 | **Teachers**: fixed-wing = guidance outer loop + per-design LQR inner loop (new code, not skysim's autopilot); quad = lead pursuit on Goals. Both read Tracks through S2 | S1, S2 | each side wins 30–70 % (balance from start geometry and radar quality only, rule 2) → gate **G1** | **TODO** |
-| S4 | **Rewards and anti-exploit checks**: outcome from truth; no-go zone; height bands; random start side; environment-drawn jamming; fixed-wing foul = stall near the ground or leaving the box; truth-vs-estimate disagreement logged | S1 | written in the env, tested | **TODO** |
-| S5 | **Async eval worker + checkpoint sync**: frozen suite (fixed seeds, held-out designs, jamming on/off, latency sweep) → `evals.jsonl`; best checkpoint promoted by a pre-registered metric; copied to the laptop | S1 | runs beside training without blocking it | **TODO** |
+| S2 | **Observation builder** (`policy/`): game state or real tracks → brain tokens; no radar corruption (dropped Sat morning); the same function runs in sim and on stage | 0.2 | same function used in sim and in E3 | **TODO** |
+| S3 | **Teachers**: fixed-wing = guidance outer loop + per-design LQR inner loop (new code, not skysim's autopilot); quad = lead pursuit on Goals. Both read observations through S2 | S1, S2 | each side wins 30–70 % (balance from start geometry only, rule 2) → gate **G1** | **TODO** |
+| S4 | **Rewards and anti-exploit checks**: outcome from truth; no-go zone; height bands; random start side; fixed-wing foul = stall near the ground or leaving the box; truth-vs-estimate disagreement logged | S1 | written in the env, tested | **TODO** |
+| S5 | **Async eval worker + checkpoint sync**: frozen suite (fixed seeds, held-out designs) → `evals.jsonl`; best checkpoint promoted by a pre-registered metric; copied to the laptop | S1 | runs beside training without blocking it | **TODO** |
 | S3b | **Fixed-wing low level** (P6): surface + throttle MLP that tracks Goals across the trusted, tier-1 airframes; imitate each airframe's LQR, then RL on tracking error; frozen afterwards | S1 | tracks Goals on held-out airframes about as well as the LQR | **TODO** |
 | S6 | **Imitation (BC only; DAgger if time)** of both brains from the teachers: the self-play warm start | S3, M2 | within a few % of each teacher's win rate (bar written before training) → gate **G3** by ~13:15 | **TODO** |
 | S7 | **Self-play league (the edge, section 4a)**: runs on the Antioch GPU from G3 to ~17:00 | S5, S6, S7a, S7b | anchor-panel curves rise (section 4a) | **TODO** |
 | S7a | **League infrastructure**: checkpoint snapshots into an opponent pool; prioritised opponent sampling (favour opponents the learner loses to); teachers and BC brains kept in the pool permanently | S5 | a learner trains against a mixed pool without blocking | **TODO** |
-| S7b | **Anchor panel**: fixed evaluation opponents (both teachers, both BC brains, early checkpoints), jamming on and off, held-out airframes; rating across all checkpoints; this is the nines chart | S5 | panel runs automatically on every promoted checkpoint | **TODO** |
+| S7b | **Anchor panel**: fixed evaluation opponents (both teachers, both BC brains, early checkpoints), held-out airframes; rating across all checkpoints; this is the nines chart | S5 | panel runs automatically on every promoted checkpoint | **TODO** |
 | S8 | **Pick the scenario**: best episode from the league exported as a trajectory file (game frame) for T11 and the screen | S7 | file + replay → gate **G4** | **TODO** |
 
 ### Lane M: structure, airframes, pitch (Michael, with Claude + Codex)
 | ID | Task | Depends on | Done when | Status |
 |---|---|---|---|---|
 | M1 | Contracts = task 0.2 | P1, P2 | | **TODO** |
-| M2 | **Brain structure**: tokens (self Track, other Track, marker, time left, last Goal, design vector for the fixed-wing), context, rate, heads; ablation plan (memory, context, rate, jamming in training) | 0.2 | spec handed to Teammate B by 11:30 | **TODO** |
+| M2 | **Brain structure**: tokens (self Track, other Track, marker, time left, last Goal, design vector for the fixed-wing), context, rate, heads; ablation plan (memory, context, rate) | 0.2 | spec handed to Teammate B by 11:30 | **TODO** |
 | M3 | **aerodeck follow-ups for RL**: finish and commit the trust region; add battery fit and balance to tier 1 (REPORT recommendation); decide whether to extend the 32 m/s speed grid; build time (138 → 100 ms) only if it limits training | | `deck.trusted` calibrated and committed | **IN PROGRESS** |
 | M4 | **Co-design inside the league** (P5): the fixed-wing side is a (brain, design distribution) pair; the outer loop moves the distribution toward airframes that win against the current pool; winners confirmed with truth decks (≈ 35 s per 150 designs on aether) | S7a, M3 | design distribution moves during self-play; winners confirmed | **TODO** |
 | M5 | **Gallery for the screen**: evolved airframes vs seeds (the geometry gallery exists) | M4 | | **TODO** |

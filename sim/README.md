@@ -2,10 +2,10 @@
 
 **Owner:** Teammate B · **Tasks:** S1, S4 ([plan-tasks.md](../docs/plan-tasks.md))
 
-The batched PyTorch game environment: fixed-wing 6-DOF through the aerodeck runtime and `fwpilot`; quad through `crazyflie`'s `QuadModel`; arena rules; outcome from truth only; rewards; anti-exploit monitors.
+The game: a batched GPU world with one fixed-wing and one quad per environment. Arena and start geometry, rules (tag, reach the marker, no-go zone round the marker, height bands), outcome judged from truth only, rewards, anti-exploit monitors.
 
-**Public API** (`sim/api.py` for code modules): `GameEnv(config, device)`: `reset()`, `step(goals)`.
+**Public API** (`sim/api.py`): `GameEnv(config, device)`: `reset(designs)` (airframe design vectors are passed in by `train/`), `step(fixedwing_goals, quad_goals) -> (state, reward, done, outcome)`.
 
-**May import:** `contracts`, `aerodeck`, `fwpilot`, `sensing`, `codesign` (sampler), `crazyflie` (`QuadModel` only).
+**May import:** `contracts`, `fixedwing`, `quadcopter`.
 
-Throughput is measured here on both GPUs (task S1).
+Ethan's Crazyflie-vs-Crazyflie game (`docs/intercept.md` on cfsim branch `intercept/stage0`) has rules and a replay viewer worth reusing.

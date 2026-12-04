@@ -16,12 +16,11 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["contracts*", "aerodeck*", "brain*", "fwpilot*", "codesign*", "sim*", "sensing*", "teachers*",
-           "league*", "crazyflie*", "datalog*", "live*", "tello*", "viz*"]
+include = ["contracts*", "aerodeck*", "fixedwing*", "quadcopter*", "sim*", "policy*", "train*", "real*",
+           "viz*"]
 
 [tool.pytest.ini_options]
-testpaths = ["contracts", "aerodeck", "brain", "fwpilot", "codesign", "sim", "sensing", "teachers", "league",
-             "crazyflie", "datalog", "live", "tello", "viz"]
+testpaths = ["contracts", "aerodeck", "fixedwing", "quadcopter", "sim", "policy", "train", "real", "viz"]
 
 [tool.ruff]
 line-length = 120
