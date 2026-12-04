@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.DS_Store
+
+# data, checkpoints and run outputs never go in git (see ops/paths.md)
+runs/
+data/
+checkpoints/
+*.pt
+*.npz
+*.parquet
+*.mcap

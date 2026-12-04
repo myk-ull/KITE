@@ -1,0 +1,27 @@
+[project]
+name = "airleague"
+version = "0.1.0"
+description = "Co-designed fixed-wing airframes and policies via self-play, flown on real drones"
+requires-python = ">=3.12,<3.13"
+dependencies = ["numpy", "torch", "scipy"]
+
+[project.optional-dependencies]
+aero = ["aerosandbox==4.2.10", "neuralfoil==0.3.3", "matplotlib", "pillow"]
+data = ["pyarrow", "pandas"]
+crazyflie = ["cflib", "numba"]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["contracts*", "aerodeck*", "brain*", "fwpilot*", "codesign*", "sim*", "sensing*", "teachers*",
+           "league*", "crazyflie*", "datalog*", "live*", "tello*", "viz*"]
+
+[tool.pytest.ini_options]
+testpaths = ["contracts", "aerodeck", "brain", "fwpilot", "codesign", "sim", "sensing", "teachers", "league",
+             "crazyflie", "datalog", "live", "tello", "viz"]
+
+[tool.ruff]
+line-length = 120

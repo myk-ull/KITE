@@ -1,0 +1,3 @@
+[submodule "external/cfsim"]
+	path = external/cfsim
+	url = https://github.com/ethzo/cfsim
