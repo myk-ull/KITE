@@ -1,0 +1,4 @@
+G1 blue_mountains: win rates {'fixedwing': 0.53515625, 'quad': 0.28125} (report-only, S22)
+G1 flat: win rates {'fixedwing': 0.43359375, 'quad': 0.39453125} (report-only, S22)
+/workspace/project/train/pilot/site.py:29: RuntimeWarning: /workspace/project/fixedwing/bank/bank_v0_truth.pt: rows failed re-gating at 1.1705 kg/m³ ({'trusted': 0, 'tier1': 2, 'lqr_ok': 0, 'valid': 0, 'battery_fits': 0, 'balance_ok': 0, 'rk4_ok': 0})
+  return PilotPool.load(device, bank=bank.resolve(), rho=1.225 if flat else SITE_RHO, limit=limit)
