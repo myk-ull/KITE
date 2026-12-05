@@ -1,0 +1,2587 @@
+{
+ "matched/l2f-paper": {
+  "sim": "l2f",
+  "model": "paper",
+  "mass": 0.0306,
+  "g": 9.81,
+  "params": {
+   "dynamics": {
+    "rotor_positions": [
+     [
+      0.0325,
+      -0.0325,
+      0.0
+     ],
+     [
+      -0.0325,
+      -0.0325,
+      0.0
+     ],
+     [
+      -0.0325,
+      0.0325,
+      0.0
+     ],
+     [
+      0.0325,
+      0.0325,
+      0.0
+     ]
+    ],
+    "rotor_thrust_directions": [
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "rotor_torque_directions": [
+     [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "rotor_thrust_coefficients": [
+     [
+      0.0,
+      0.0,
+      0.148829
+     ],
+     [
+      0.0,
+      0.0,
+      0.148829
+     ],
+     [
+      0.0,
+      0.0,
+      0.148829
+     ],
+     [
+      0.0,
+      0.0,
+      0.148829
+     ]
+    ],
+    "rotor_torque_constants": [
+     0.006993,
+     0.006993,
+     0.006993,
+     0.006993
+    ],
+    "rotor_time_constants_rising": [
+     0.07,
+     0.07,
+     0.07,
+     0.07
+    ],
+    "rotor_time_constants_falling": [
+     0.07,
+     0.07,
+     0.07,
+     0.07
+    ],
+    "mass": 0.0306,
+    "gravity": [
+     0.0,
+     0.0,
+     -9.81
+    ],
+    "J": [
+     [
+      1.5e-05,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.5e-05,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      2.3e-05
+     ]
+    ],
+    "J_inv": [
+     [
+      68965.515625,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      68965.515625,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      44444.445312
+     ]
+    ],
+    "hovering_throttle_relative": 0.667027,
+    "action_limit": {
+     "min": 0.0,
+     "max": 1.0
+    }
+   },
+   "integration": {
+    "dt": 0.001
+   },
+   "mdp": {
+    "init": {
+     "guidance": 0.1,
+     "max_position": 0.5,
+     "max_angle": 1.570796,
+     "max_linear_velocity": 1.0,
+     "max_angular_velocity": 1.0,
+     "relative_rpm": true,
+     "min_rpm": -1.0,
+     "max_rpm": 0.0
+    },
+    "reward": {
+     "non_negative": false,
+     "scale": 0.1,
+     "constant": 1.1,
+     "termination_penalty": 0.0,
+     "position": 10.0,
+     "position_clip": 2.5,
+     "orientation": 1.0,
+     "linear_velocity": 0.0,
+     "angular_velocity": 0.0,
+     "linear_acceleration": 0.0,
+     "angular_acceleration": 2.0,
+     "action": 0.0,
+     "d_action": 0.0,
+     "position_error_integral": 0.0
+    },
+    "observation_noise": {
+     "position": 0.0,
+     "orientation": 0.0,
+     "linear_velocity": 0.0,
+     "angular_velocity": 0.0,
+     "imu_acceleration": 0.0
+    },
+    "action_noise": {
+     "normalized_rpm": 0.0
+    },
+    "termination": {
+     "enabled": true,
+     "position_threshold": 1.0,
+     "linear_velocity_threshold": 2.0,
+     "angular_velocity_threshold": 35.0,
+     "position_integral_threshold": 10000.0,
+     "orientation_integral_threshold": 50000.0
+    }
+   },
+   "disturbances": {
+    "random_force": {
+     "mean": 0.0,
+     "std": 0.0
+    },
+    "random_torque": {
+     "mean": 0.0,
+     "std": 0.0
+    }
+   },
+   "domain_randomization": {
+    "thrust_to_weight_min": 0.0,
+    "thrust_to_weight_max": 0.0,
+    "torque_to_inertia_min": 0.0,
+    "torque_to_inertia_max": 0.0,
+    "mass_min": 0.0,
+    "mass_max": 0.0,
+    "mass_size_deviation": 0.0,
+    "rotor_time_constant_rising_min": 0.0,
+    "rotor_time_constant_rising_max": 0.0,
+    "rotor_time_constant_falling_min": 0.0,
+    "rotor_time_constant_falling_max": 0.0,
+    "rotor_torque_constant_min": 0.0,
+    "rotor_torque_constant_max": 0.0,
+    "orientation_offset_angle_max": 0.0,
+    "disturbance_force_max": 0.0
+   },
+   "trajectory": {
+    "MIXTURE_N": 2,
+    "mixture": [
+     1.0,
+     0.0
+    ],
+    "langevin": {
+     "gamma": 1.0,
+     "omega": 2.0,
+     "sigma": 0.5,
+     "alpha": 0.01
+    }
+   }
+  }
+ },
+ "matched/l2f": {
+  "sim": "l2f",
+  "model": "l2f",
+  "mass": 0.0306,
+  "g": 9.81,
+  "params": {
+   "dynamics": {
+    "rotor_positions": [
+     [
+      0.0325,
+      -0.0325,
+      0.0
+     ],
+     [
+      -0.0325,
+      -0.0325,
+      0.0
+     ],
+     [
+      -0.0325,
+      0.0325,
+      0.0
+     ],
+     [
+      0.0325,
+      0.0325,
+      0.0
+     ]
+    ],
+    "rotor_thrust_directions": [
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "rotor_torque_directions": [
+     [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "rotor_thrust_coefficients": [
+     [
+      0.003525,
+      0.014373,
+      0.09223
+     ],
+     [
+      0.003525,
+      0.014373,
+      0.09223
+     ],
+     [
+      0.003525,
+      0.014373,
+      0.09223
+     ],
+     [
+      0.003525,
+      0.014373,
+      0.09223
+     ]
+    ],
+    "rotor_torque_constants": [
+     0.006993,
+     0.006993,
+     0.006993,
+     0.006993
+    ],
+    "rotor_time_constants_rising": [
+     0.07,
+     0.07,
+     0.07,
+     0.07
+    ],
+    "rotor_time_constants_falling": [
+     0.07,
+     0.07,
+     0.07,
+     0.07
+    ],
+    "mass": 0.0306,
+    "gravity": [
+     0.0,
+     0.0,
+     -9.81
+    ],
+    "J": [
+     [
+      1.5e-05,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.5e-05,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      2.3e-05
+     ]
+    ],
+    "J_inv": [
+     [
+      68965.515625,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      68965.515625,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      44444.445312
+     ]
+    ],
+    "hovering_throttle_relative": 0.726139,
+    "action_limit": {
+     "min": 0.0,
+     "max": 1.0
+    }
+   },
+   "integration": {
+    "dt": 0.001
+   },
+   "mdp": {
+    "init": {
+     "guidance": 0.1,
+     "max_position": 0.5,
+     "max_angle": 1.570796,
+     "max_linear_velocity": 1.0,
+     "max_angular_velocity": 1.0,
+     "relative_rpm": true,
+     "min_rpm": -1.0,
+     "max_rpm": 0.0
+    },
+    "reward": {
+     "non_negative": false,
+     "scale": 0.1,
+     "constant": 1.1,
+     "termination_penalty": 0.0,
+     "position": 10.0,
+     "position_clip": 2.5,
+     "orientation": 1.0,
+     "linear_velocity": 0.0,
+     "angular_velocity": 0.0,
+     "linear_acceleration": 0.0,
+     "angular_acceleration": 2.0,
+     "action": 0.0,
+     "d_action": 0.0,
+     "position_error_integral": 0.0
+    },
+    "observation_noise": {
+     "position": 0.0,
+     "orientation": 0.0,
+     "linear_velocity": 0.0,
+     "angular_velocity": 0.0,
+     "imu_acceleration": 0.0
+    },
+    "action_noise": {
+     "normalized_rpm": 0.0
+    },
+    "termination": {
+     "enabled": true,
+     "position_threshold": 1.0,
+     "linear_velocity_threshold": 2.0,
+     "angular_velocity_threshold": 35.0,
+     "position_integral_threshold": 10000.0,
+     "orientation_integral_threshold": 50000.0
+    }
+   },
+   "disturbances": {
+    "random_force": {
+     "mean": 0.0,
+     "std": 0.0
+    },
+    "random_torque": {
+     "mean": 0.0,
+     "std": 0.0
+    }
+   },
+   "domain_randomization": {
+    "thrust_to_weight_min": 0.0,
+    "thrust_to_weight_max": 0.0,
+    "torque_to_inertia_min": 0.0,
+    "torque_to_inertia_max": 0.0,
+    "mass_min": 0.0,
+    "mass_max": 0.0,
+    "mass_size_deviation": 0.0,
+    "rotor_time_constant_rising_min": 0.0,
+    "rotor_time_constant_rising_max": 0.0,
+    "rotor_time_constant_falling_min": 0.0,
+    "rotor_time_constant_falling_max": 0.0,
+    "rotor_torque_constant_min": 0.0,
+    "rotor_torque_constant_max": 0.0,
+    "orientation_offset_angle_max": 0.0,
+    "disturbance_force_max": 0.0
+   },
+   "trajectory": {
+    "MIXTURE_N": 2,
+    "mixture": [
+     1.0,
+     0.0
+    ],
+    "langevin": {
+     "gamma": 1.0,
+     "omega": 2.0,
+     "sigma": 0.5,
+     "alpha": 0.01
+    }
+   }
+  }
+ },
+ "native/l2f-paper": {
+  "sim": "l2f",
+  "model": "paper",
+  "mass": 0.027,
+  "g": 9.81,
+  "params": {
+   "dynamics": {
+    "rotor_positions": [
+     [
+      0.028,
+      -0.028,
+      0.0
+     ],
+     [
+      -0.028,
+      -0.028,
+      0.0
+     ],
+     [
+      -0.028,
+      0.028,
+      0.0
+     ],
+     [
+      0.028,
+      0.028,
+      0.0
+     ]
+    ],
+    "rotor_thrust_directions": [
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "rotor_torque_directions": [
+     [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "rotor_thrust_coefficients": [
+     [
+      0.0,
+      0.0,
+      0.148829
+     ],
+     [
+      0.0,
+      0.0,
+      0.148829
+     ],
+     [
+      0.0,
+      0.0,
+      0.148829
+     ],
+     [
+      0.0,
+      0.0,
+      0.148829
+     ]
+    ],
+    "rotor_torque_constants": [
+     0.005965,
+     0.005965,
+     0.005965,
+     0.005965
+    ],
+    "rotor_time_constants_rising": [
+     0.15,
+     0.15,
+     0.15,
+     0.15
+    ],
+    "rotor_time_constants_falling": [
+     0.15,
+     0.15,
+     0.15,
+     0.15
+    ],
+    "mass": 0.027,
+    "gravity": [
+     0.0,
+     0.0,
+     -9.81
+    ],
+    "J": [
+     [
+      4e-06,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      4e-06,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      6e-06
+     ]
+    ],
+    "J_inv": [
+     [
+      259740.265625,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      259740.265625,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      167574.359375
+     ]
+    ],
+    "hovering_throttle_relative": 0.667027,
+    "action_limit": {
+     "min": 0.0,
+     "max": 1.0
+    }
+   },
+   "integration": {
+    "dt": 0.001
+   },
+   "mdp": {
+    "init": {
+     "guidance": 0.1,
+     "max_position": 0.5,
+     "max_angle": 1.570796,
+     "max_linear_velocity": 1.0,
+     "max_angular_velocity": 1.0,
+     "relative_rpm": true,
+     "min_rpm": -1.0,
+     "max_rpm": 0.0
+    },
+    "reward": {
+     "non_negative": false,
+     "scale": 0.1,
+     "constant": 1.1,
+     "termination_penalty": 0.0,
+     "position": 10.0,
+     "position_clip": 2.5,
+     "orientation": 1.0,
+     "linear_velocity": 0.0,
+     "angular_velocity": 0.0,
+     "linear_acceleration": 0.0,
+     "angular_acceleration": 2.0,
+     "action": 0.0,
+     "d_action": 0.0,
+     "position_error_integral": 0.0
+    },
+    "observation_noise": {
+     "position": 0.0,
+     "orientation": 0.0,
+     "linear_velocity": 0.0,
+     "angular_velocity": 0.0,
+     "imu_acceleration": 0.0
+    },
+    "action_noise": {
+     "normalized_rpm": 0.0
+    },
+    "termination": {
+     "enabled": true,
+     "position_threshold": 1.0,
+     "linear_velocity_threshold": 2.0,
+     "angular_velocity_threshold": 35.0,
+     "position_integral_threshold": 10000.0,
+     "orientation_integral_threshold": 50000.0
+    }
+   },
+   "disturbances": {
+    "random_force": {
+     "mean": 0.0,
+     "std": 0.0
+    },
+    "random_torque": {
+     "mean": 0.0,
+     "std": 0.0
+    }
+   },
+   "domain_randomization": {
+    "thrust_to_weight_min": 0.0,
+    "thrust_to_weight_max": 0.0,
+    "torque_to_inertia_min": 0.0,
+    "torque_to_inertia_max": 0.0,
+    "mass_min": 0.0,
+    "mass_max": 0.0,
+    "mass_size_deviation": 0.0,
+    "rotor_time_constant_rising_min": 0.0,
+    "rotor_time_constant_rising_max": 0.0,
+    "rotor_time_constant_falling_min": 0.0,
+    "rotor_time_constant_falling_max": 0.0,
+    "rotor_torque_constant_min": 0.0,
+    "rotor_torque_constant_max": 0.0,
+    "orientation_offset_angle_max": 0.0,
+    "disturbance_force_max": 0.0
+   },
+   "trajectory": {
+    "MIXTURE_N": 2,
+    "mixture": [
+     1.0,
+     0.0
+    ],
+    "langevin": {
+     "gamma": 1.0,
+     "omega": 2.0,
+     "sigma": 0.5,
+     "alpha": 0.01
+    }
+   }
+  }
+ },
+ "native/l2f": {
+  "sim": "l2f",
+  "model": "l2f",
+  "mass": 0.0306,
+  "g": 9.81,
+  "params": {
+   "dynamics": {
+    "rotor_positions": [
+     [
+      0.028,
+      -0.028,
+      0.0
+     ],
+     [
+      -0.028,
+      -0.028,
+      0.0
+     ],
+     [
+      -0.028,
+      0.028,
+      0.0
+     ],
+     [
+      0.028,
+      0.028,
+      0.0
+     ]
+    ],
+    "rotor_thrust_directions": [
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "rotor_torque_directions": [
+     [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "rotor_thrust_coefficients": [
+     [
+      0.003525,
+      0.014373,
+      0.09223
+     ],
+     [
+      0.003525,
+      0.014373,
+      0.09223
+     ],
+     [
+      0.003525,
+      0.014373,
+      0.09223
+     ],
+     [
+      0.003525,
+      0.014373,
+      0.09223
+     ]
+    ],
+    "rotor_torque_constants": [
+     0.004665,
+     0.004665,
+     0.004665,
+     0.004665
+    ],
+    "rotor_time_constants_rising": [
+     0.055455,
+     0.055455,
+     0.055455,
+     0.055455
+    ],
+    "rotor_time_constants_falling": [
+     0.249394,
+     0.249394,
+     0.249394,
+     0.249394
+    ],
+    "mass": 0.0306,
+    "gravity": [
+     0.0,
+     0.0,
+     -9.81
+    ],
+    "J": [
+     [
+      9e-06,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1e-05,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.7e-05
+     ]
+    ],
+    "J_inv": [
+     [
+      106195.929688,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      103690.859375,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      57275.351562
+     ]
+    ],
+    "hovering_throttle_relative": 0.726139,
+    "action_limit": {
+     "min": 0.0,
+     "max": 1.0
+    }
+   },
+   "integration": {
+    "dt": 0.001
+   },
+   "mdp": {
+    "init": {
+     "guidance": 0.1,
+     "max_position": 0.5,
+     "max_angle": 1.570796,
+     "max_linear_velocity": 1.0,
+     "max_angular_velocity": 1.0,
+     "relative_rpm": true,
+     "min_rpm": -1.0,
+     "max_rpm": 0.0
+    },
+    "reward": {
+     "non_negative": false,
+     "scale": 0.1,
+     "constant": 1.1,
+     "termination_penalty": 0.0,
+     "position": 10.0,
+     "position_clip": 2.5,
+     "orientation": 1.0,
+     "linear_velocity": 0.0,
+     "angular_velocity": 0.0,
+     "linear_acceleration": 0.0,
+     "angular_acceleration": 2.0,
+     "action": 0.0,
+     "d_action": 0.0,
+     "position_error_integral": 0.0
+    },
+    "observation_noise": {
+     "position": 0.0,
+     "orientation": 0.0,
+     "linear_velocity": 0.0,
+     "angular_velocity": 0.0,
+     "imu_acceleration": 0.0
+    },
+    "action_noise": {
+     "normalized_rpm": 0.0
+    },
+    "termination": {
+     "enabled": true,
+     "position_threshold": 1.0,
+     "linear_velocity_threshold": 2.0,
+     "angular_velocity_threshold": 35.0,
+     "position_integral_threshold": 10000.0,
+     "orientation_integral_threshold": 50000.0
+    }
+   },
+   "disturbances": {
+    "random_force": {
+     "mean": 0.0,
+     "std": 0.0
+    },
+    "random_torque": {
+     "mean": 0.0,
+     "std": 0.0
+    }
+   },
+   "domain_randomization": {
+    "thrust_to_weight_min": 0.0,
+    "thrust_to_weight_max": 0.0,
+    "torque_to_inertia_min": 0.0,
+    "torque_to_inertia_max": 0.0,
+    "mass_min": 0.0,
+    "mass_max": 0.0,
+    "mass_size_deviation": 0.0,
+    "rotor_time_constant_rising_min": 0.0,
+    "rotor_time_constant_rising_max": 0.0,
+    "rotor_time_constant_falling_min": 0.0,
+    "rotor_time_constant_falling_max": 0.0,
+    "rotor_torque_constant_min": 0.0,
+    "rotor_torque_constant_max": 0.0,
+    "orientation_offset_angle_max": 0.0,
+    "disturbance_force_max": 0.0
+   },
+   "trajectory": {
+    "MIXTURE_N": 2,
+    "mixture": [
+     1.0,
+     0.0
+    ],
+    "langevin": {
+     "gamma": 1.0,
+     "omega": 2.0,
+     "sigma": 0.5,
+     "alpha": 0.01
+    }
+   }
+  }
+ },
+ "matched/gpd-dyn": {
+  "sim": "gym-pybullet-drones",
+  "urdf": "cf2x.urdf",
+  "mass": 0.0306,
+  "g": 9.81,
+  "arm_L": 0.04596194077712559,
+  "prop_xy": 0.028,
+  "J_diag": [
+   1.45e-05,
+   1.45e-05,
+   2.25e-05
+  ],
+  "KF": 3.16e-10,
+  "KM": 2.20975478816207e-12,
+  "KM_over_KF": 0.0069928948992470565,
+  "thrust2weight": 2.25,
+  "MAX_RPM": 21702.64377525105,
+  "HOVER_RPM": 14468.429183500699,
+  "max_thrust_per_motor": 0.14883750000000004,
+  "GND_EFF_COEFF": 11.36859,
+  "PROP_RADIUS": 0.0231348,
+  "GND_EFF_H_CLIP": 0.03776371349209501,
+  "DRAG_COEFF": [
+   9.1785e-07,
+   9.1785e-07,
+   1.0311e-06
+  ],
+  "DW_COEFF": [
+   2267.18,
+   0.16,
+   -0.11
+  ],
+  "collision": {
+   "h": 0.025,
+   "r": 0.06
+  }
+ },
+ "matched/gpd-pyb": {
+  "sim": "gym-pybullet-drones",
+  "urdf": "cf2x.urdf",
+  "mass": 0.0306,
+  "g": 9.81,
+  "arm_L": 0.0397,
+  "prop_xy": 0.028,
+  "J_diag": [
+   1.45e-05,
+   1.45e-05,
+   2.25e-05
+  ],
+  "KF": 3.16e-10,
+  "KM": 2.20975478816207e-12,
+  "KM_over_KF": 0.0069928948992470565,
+  "thrust2weight": 2.25,
+  "MAX_RPM": 21702.64377525105,
+  "HOVER_RPM": 14468.429183500699,
+  "max_thrust_per_motor": 0.14883750000000004,
+  "GND_EFF_COEFF": 11.36859,
+  "PROP_RADIUS": 0.0231348,
+  "GND_EFF_H_CLIP": 0.03776371349209501,
+  "DRAG_COEFF": [
+   9.1785e-07,
+   9.1785e-07,
+   1.0311e-06
+  ],
+  "DW_COEFF": [
+   2267.18,
+   0.16,
+   -0.11
+  ],
+  "collision": {
+   "h": 0.025,
+   "r": 0.06
+  }
+ },
+ "matched/gpd-gnd": {
+  "sim": "gym-pybullet-drones",
+  "urdf": "cf2x.urdf",
+  "mass": 0.0306,
+  "g": 9.81,
+  "arm_L": 0.0397,
+  "prop_xy": 0.028,
+  "J_diag": [
+   1.45e-05,
+   1.45e-05,
+   2.25e-05
+  ],
+  "KF": 3.16e-10,
+  "KM": 2.20975478816207e-12,
+  "KM_over_KF": 0.0069928948992470565,
+  "thrust2weight": 2.25,
+  "MAX_RPM": 21702.64377525105,
+  "HOVER_RPM": 14468.429183500699,
+  "max_thrust_per_motor": 0.14883750000000004,
+  "GND_EFF_COEFF": 11.36859,
+  "PROP_RADIUS": 0.0231348,
+  "GND_EFF_H_CLIP": 0.03776371349209501,
+  "DRAG_COEFF": [
+   9.1785e-07,
+   9.1785e-07,
+   1.0311e-06
+  ],
+  "DW_COEFF": [
+   2267.18,
+   0.16,
+   -0.11
+  ],
+  "collision": {
+   "h": 0.025,
+   "r": 0.06
+  }
+ },
+ "native/gpd-dyn": {
+  "sim": "gym-pybullet-drones",
+  "urdf": "cf2x.urdf",
+  "mass": 0.027,
+  "g": 9.8,
+  "arm_L": 0.0397,
+  "prop_xy": 0.028,
+  "J_diag": [
+   1.4e-05,
+   1.4e-05,
+   2.17e-05
+  ],
+  "KF": 3.16e-10,
+  "KM": 7.94e-12,
+  "KM_over_KF": 0.025126582278481014,
+  "thrust2weight": 2.25,
+  "MAX_RPM": 21702.64377525105,
+  "HOVER_RPM": 14468.429183500699,
+  "max_thrust_per_motor": 0.14883750000000004,
+  "GND_EFF_COEFF": 11.36859,
+  "PROP_RADIUS": 0.0231348,
+  "GND_EFF_H_CLIP": 0.03776371349209501,
+  "DRAG_COEFF": [
+   9.1785e-07,
+   9.1785e-07,
+   1.0311e-06
+  ],
+  "DW_COEFF": [
+   2267.18,
+   0.16,
+   -0.11
+  ],
+  "collision": {
+   "h": 0.025,
+   "r": 0.06
+  }
+ },
+ "native/gpd-pyb": {
+  "sim": "gym-pybullet-drones",
+  "urdf": "cf2x.urdf",
+  "mass": 0.027,
+  "g": 9.8,
+  "arm_L": 0.0397,
+  "prop_xy": 0.028,
+  "J_diag": [
+   1.4e-05,
+   1.4e-05,
+   2.17e-05
+  ],
+  "KF": 3.16e-10,
+  "KM": 7.94e-12,
+  "KM_over_KF": 0.025126582278481014,
+  "thrust2weight": 2.25,
+  "MAX_RPM": 21702.64377525105,
+  "HOVER_RPM": 14468.429183500699,
+  "max_thrust_per_motor": 0.14883750000000004,
+  "GND_EFF_COEFF": 11.36859,
+  "PROP_RADIUS": 0.0231348,
+  "GND_EFF_H_CLIP": 0.03776371349209501,
+  "DRAG_COEFF": [
+   9.1785e-07,
+   9.1785e-07,
+   1.0311e-06
+  ],
+  "DW_COEFF": [
+   2267.18,
+   0.16,
+   -0.11
+  ],
+  "collision": {
+   "h": 0.025,
+   "r": 0.06
+  }
+ },
+ "native/gpd-gnd": {
+  "sim": "gym-pybullet-drones",
+  "urdf": "cf2x.urdf",
+  "mass": 0.027,
+  "g": 9.8,
+  "arm_L": 0.0397,
+  "prop_xy": 0.028,
+  "J_diag": [
+   1.4e-05,
+   1.4e-05,
+   2.17e-05
+  ],
+  "KF": 3.16e-10,
+  "KM": 7.94e-12,
+  "KM_over_KF": 0.025126582278481014,
+  "thrust2weight": 2.25,
+  "MAX_RPM": 21702.64377525105,
+  "HOVER_RPM": 14468.429183500699,
+  "max_thrust_per_motor": 0.14883750000000004,
+  "GND_EFF_COEFF": 11.36859,
+  "PROP_RADIUS": 0.0231348,
+  "GND_EFF_H_CLIP": 0.03776371349209501,
+  "DRAG_COEFF": [
+   9.1785e-07,
+   9.1785e-07,
+   1.0311e-06
+  ],
+  "DW_COEFF": [
+   2267.18,
+   0.16,
+   -0.11
+  ],
+  "collision": {
+   "h": 0.025,
+   "r": 0.06
+  }
+ },
+ "native/crazyflow": {
+  "sim": "crazyflow",
+  "drone": "cf2x_P250",
+  "dynamics": "first_principles",
+  "mass": 0.0318,
+  "g": 9.81,
+  "params": {
+   "gravity_vec": [
+    0.0,
+    0.0,
+    -9.81
+   ],
+   "mass": 0.0318,
+   "J": [
+    [
+     1.68e-05,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.68e-05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     2.98e-05
+    ]
+   ],
+   "thrust_min": 0.012817578393224994,
+   "thrust_max": 0.12,
+   "L": 0.03253,
+   "prop_inertia": 2.697e-08,
+   "rpm2thrust": [
+    0.0,
+    -3.6200226530383495e-07,
+    1.6060924304100328e-10
+   ],
+   "rpm2torque": [
+    0.0,
+    -2.2665265829562245e-09,
+    1.1149485566919186e-12
+   ],
+   "rotor_dyn_coef": [
+    5.172596691828673,
+    8.14774234381285e-05,
+    0.0,
+    0.0002095253491455741
+   ],
+   "mixing_matrix": [
+    [
+     -1.0,
+     -1.0,
+     1.0,
+     1.0
+    ],
+    [
+     -1.0,
+     1.0,
+     1.0,
+     -1.0
+    ],
+    [
+     -1.0,
+     1.0,
+     -1.0,
+     1.0
+    ]
+   ],
+   "drag_matrix": [
+    [
+     -0.01351483,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.01351483,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     -0.01677452
+    ]
+   ],
+   "J_inv": [
+    [
+     59523.80952380953,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     59523.80952380953,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     33557.04697986577
+    ]
+   ]
+  },
+  "first_principles": {
+   "gravity_vec": [
+    0.0,
+    0.0,
+    -9.81
+   ],
+   "mass": 0.0318,
+   "J": [
+    [
+     1.68e-05,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.68e-05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     2.98e-05
+    ]
+   ],
+   "thrust_min": 0.012817578393224994,
+   "thrust_max": 0.12,
+   "L": 0.03253,
+   "prop_inertia": 2.697e-08,
+   "rpm2thrust": [
+    0.0,
+    -3.6200226530383495e-07,
+    1.6060924304100328e-10
+   ],
+   "rpm2torque": [
+    0.0,
+    -2.2665265829562245e-09,
+    1.1149485566919186e-12
+   ],
+   "rotor_dyn_coef": [
+    5.172596691828673,
+    8.14774234381285e-05,
+    0.0,
+    0.0002095253491455741
+   ],
+   "mixing_matrix": [
+    [
+     -1.0,
+     -1.0,
+     1.0,
+     1.0
+    ],
+    [
+     -1.0,
+     1.0,
+     1.0,
+     -1.0
+    ],
+    [
+     -1.0,
+     1.0,
+     -1.0,
+     1.0
+    ]
+   ],
+   "drag_matrix": [
+    [
+     -0.01351483,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.01351483,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     -0.01677452
+    ]
+   ],
+   "J_inv": [
+    [
+     59523.80952380953,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     59523.80952380953,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     33557.04697986577
+    ]
+   ]
+  }
+ },
+ "native/crazyflow-id": {
+  "sim": "crazyflow",
+  "drone": "cf2x_P250",
+  "dynamics": "so_rpy_rotor_drag",
+  "mass": 0.0318,
+  "g": 9.81,
+  "params": {
+   "gravity_vec": [
+    0.0,
+    0.0,
+    -9.81
+   ],
+   "mass": 0.0318,
+   "J": [
+    [
+     1.68e-05,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.68e-05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     2.98e-05
+    ]
+   ],
+   "thrust_min": 0.012817578393224994,
+   "thrust_max": 0.12,
+   "acc_coef": 0.0,
+   "cmd_f_coef": 0.99085062,
+   "thrust_dyn_coef": 8.6550045096901,
+   "drag_matrix": [
+    [
+     -0.01351483,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.01351483,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     -0.01677452
+    ]
+   ],
+   "rpy_coef": [
+    -319.14,
+    -319.14,
+    -284.28
+   ],
+   "rpy_rates_coef": [
+    -20.85,
+    -20.85,
+    -38.43
+   ],
+   "cmd_rpy_coef": [
+    263.3,
+    263.3,
+    502.58
+   ],
+   "J_inv": [
+    [
+     59523.80952380953,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     59523.80952380953,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     33557.04697986577
+    ]
+   ]
+  },
+  "first_principles": {
+   "gravity_vec": [
+    0.0,
+    0.0,
+    -9.81
+   ],
+   "mass": 0.0318,
+   "J": [
+    [
+     1.68e-05,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.68e-05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     2.98e-05
+    ]
+   ],
+   "thrust_min": 0.012817578393224994,
+   "thrust_max": 0.12,
+   "L": 0.03253,
+   "prop_inertia": 2.697e-08,
+   "rpm2thrust": [
+    0.0,
+    -3.6200226530383495e-07,
+    1.6060924304100328e-10
+   ],
+   "rpm2torque": [
+    0.0,
+    -2.2665265829562245e-09,
+    1.1149485566919186e-12
+   ],
+   "rotor_dyn_coef": [
+    5.172596691828673,
+    8.14774234381285e-05,
+    0.0,
+    0.0002095253491455741
+   ],
+   "mixing_matrix": [
+    [
+     -1.0,
+     -1.0,
+     1.0,
+     1.0
+    ],
+    [
+     -1.0,
+     1.0,
+     1.0,
+     -1.0
+    ],
+    [
+     -1.0,
+     1.0,
+     -1.0,
+     1.0
+    ]
+   ],
+   "drag_matrix": [
+    [
+     -0.01351483,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.01351483,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     -0.01677452
+    ]
+   ],
+   "J_inv": [
+    [
+     59523.80952380953,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     59523.80952380953,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     33557.04697986577
+    ]
+   ]
+  }
+ },
+ "matched/crazyflow": {
+  "sim": "crazyflow",
+  "drone": "cf2x_P250",
+  "dynamics": "first_principles",
+  "mass": 0.0306,
+  "g": 9.81,
+  "params": {
+   "gravity_vec": [
+    0.0,
+    0.0,
+    -9.81
+   ],
+   "mass": 0.0318,
+   "J": [
+    [
+     1.68e-05,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.68e-05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     2.98e-05
+    ]
+   ],
+   "thrust_min": 0.012817578393224994,
+   "thrust_max": 0.12,
+   "L": 0.03253,
+   "prop_inertia": 2.697e-08,
+   "rpm2thrust": [
+    0.0,
+    -3.6200226530383495e-07,
+    1.6060924304100328e-10
+   ],
+   "rpm2torque": [
+    0.0,
+    -2.2665265829562245e-09,
+    1.1149485566919186e-12
+   ],
+   "rotor_dyn_coef": [
+    5.172596691828673,
+    8.14774234381285e-05,
+    0.0,
+    0.0002095253491455741
+   ],
+   "mixing_matrix": [
+    [
+     -1.0,
+     -1.0,
+     1.0,
+     1.0
+    ],
+    [
+     -1.0,
+     1.0,
+     1.0,
+     -1.0
+    ],
+    [
+     -1.0,
+     1.0,
+     -1.0,
+     1.0
+    ]
+   ],
+   "drag_matrix": [
+    [
+     -0.01351483,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.01351483,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     -0.01677452
+    ]
+   ],
+   "J_inv": [
+    [
+     59523.80952380953,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     59523.80952380953,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     33557.04697986577
+    ]
+   ]
+  },
+  "first_principles": {
+   "gravity_vec": [
+    0.0,
+    0.0,
+    -9.81
+   ],
+   "mass": 0.0318,
+   "J": [
+    [
+     1.68e-05,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.68e-05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     2.98e-05
+    ]
+   ],
+   "thrust_min": 0.012817578393224994,
+   "thrust_max": 0.12,
+   "L": 0.03253,
+   "prop_inertia": 2.697e-08,
+   "rpm2thrust": [
+    0.0,
+    -3.6200226530383495e-07,
+    1.6060924304100328e-10
+   ],
+   "rpm2torque": [
+    0.0,
+    -2.2665265829562245e-09,
+    1.1149485566919186e-12
+   ],
+   "rotor_dyn_coef": [
+    5.172596691828673,
+    8.14774234381285e-05,
+    0.0,
+    0.0002095253491455741
+   ],
+   "mixing_matrix": [
+    [
+     -1.0,
+     -1.0,
+     1.0,
+     1.0
+    ],
+    [
+     -1.0,
+     1.0,
+     1.0,
+     -1.0
+    ],
+    [
+     -1.0,
+     1.0,
+     -1.0,
+     1.0
+    ]
+   ],
+   "drag_matrix": [
+    [
+     -0.01351483,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.01351483,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     -0.01677452
+    ]
+   ],
+   "J_inv": [
+    [
+     59523.80952380953,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     59523.80952380953,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     33557.04697986577
+    ]
+   ]
+  }
+ },
+ "matched/ours-fast": {
+  "sim": "cfsim",
+  "version": "0.1.0",
+  "mass": 0.0306,
+  "g": 9.81,
+  "params": {
+   "mass": 0.0306,
+   "Ixx": 1.45e-05,
+   "Iyy": 1.45e-05,
+   "Izz": 2.25e-05,
+   "arm": 0.0325,
+   "rotor_z": 0.012,
+   "prop_r": 0.0235,
+   "g": 9.81,
+   "z_rest": 0.02,
+   "thrust_scale": 1.0,
+   "mscale1": 1.0,
+   "mscale2": 1.0,
+   "mscale3": 1.0,
+   "mscale4": 1.0,
+   "kappa": 0.0069928948992470565,
+   "tau_up": 0.001,
+   "tau_down": 0.001,
+   "rotor_J": 0.0,
+   "kf_rpm": 1.6061e-10,
+   "drag_x": 0.0,
+   "drag_y": 0.0,
+   "drag_z": 0.0,
+   "ge_rho": 4.0,
+   "bat_cap_ah": 0.25,
+   "bat_r_int": 0.2,
+   "bat_ocv_offset": 0.0,
+   "bat_i_idle": 0.25,
+   "bat_kp": 21.818181818181817,
+   "bat_v_fixed": 3.8,
+   "soc0": 1.0,
+   "gyro_noise": 0.25,
+   "gyro_bias_x": 0.0,
+   "gyro_bias_y": 0.0,
+   "gyro_bias_z": 0.0,
+   "est_vel_sigma": 0.03,
+   "est_vel_tau": 0.2,
+   "est_vel_scale": 0.0,
+   "est_yaw_drift": 0.0,
+   "est_roll_bias": 0.0,
+   "est_pitch_bias": 0.0,
+   "est_att_sigma": 0.003490658503988659,
+   "est_att_tau": 0.1,
+   "est_vz_sigma": 0.02,
+   "est_tof_scale": 1.0,
+   "up_delay": 0.0015,
+   "up_jitter": 0.0005,
+   "up_loss": 0.01,
+   "down_delay": 0.0015,
+   "down_jitter": 0.0005,
+   "down_loss": 0.01,
+   "log_phase": 0.0,
+   "radio_share": 1.0,
+   "radio_slot": 0.001
+  },
+  "override": {
+   "mass": 0.0306,
+   "J_diag": [
+    1.45e-05,
+    1.45e-05,
+    2.25e-05
+   ],
+   "arm_xy": 0.0325,
+   "km_over_kf": 0.0069928948992470565,
+   "motor_tau": 0.001,
+   "g": 9.81,
+   "drag_lin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "prop_inertia": 0.0
+  },
+  "extras": {
+   "sensor_noise": false,
+   "estimator": false,
+   "radio": false,
+   "battery": false,
+   "drafts": false,
+   "ground_effect": false,
+   "drag": true,
+   "rotor_inertia": true,
+   "pwm_quant": false,
+   "tumble_check": false,
+   "downwash": false
+  },
+  "gains_rows_att_rpy_rate_rpy_cols_kp_ki_kd_ilim": [
+   [
+    6.0,
+    3.0,
+    0.0,
+    20.0
+   ],
+   [
+    6.0,
+    3.0,
+    0.0,
+    20.0
+   ],
+   [
+    6.0,
+    1.0,
+    0.35,
+    360.0
+   ],
+   [
+    250.0,
+    500.0,
+    2.5,
+    33.3
+   ],
+   [
+    250.0,
+    500.0,
+    2.5,
+    33.3
+   ],
+   [
+    120.0,
+    16.7,
+    0.0,
+    166.7
+   ]
+  ],
+  "firmware": {
+   "version": "2026.08",
+   "min_thrust": 1000,
+   "max_thrust": 60000,
+   "thrust_max_n": 0.12,
+   "thrust_min_n": 0.012817578393224994,
+   "note": "latest release (2026-08-20); also 2025.12.1 and 2026.04"
+  },
+  "MIN_THRUST": 1000,
+  "MAX_THRUST": 60000,
+  "room": {
+   "size_x": 6.0,
+   "size_y": 6.0,
+   "height": 3.0,
+   "floor": true,
+   "walls": false,
+   "crash": false,
+   "body_radius": 0.07,
+   "top_clearance": 0.03,
+   "crash_vz": 2.0,
+   "crash_vxy": 1.0,
+   "crash_tilt_deg": 45.0
+  }
+ },
+ "matched/ours-gnd": {
+  "sim": "cfsim",
+  "version": "0.1.0",
+  "mass": 0.0306,
+  "g": 9.81,
+  "params": {
+   "mass": 0.0306,
+   "Ixx": 1.45e-05,
+   "Iyy": 1.45e-05,
+   "Izz": 2.25e-05,
+   "arm": 0.0325,
+   "rotor_z": 0.012,
+   "prop_r": 0.0235,
+   "g": 9.81,
+   "z_rest": 0.02,
+   "thrust_scale": 1.0,
+   "mscale1": 1.0,
+   "mscale2": 1.0,
+   "mscale3": 1.0,
+   "mscale4": 1.0,
+   "kappa": 0.0069928948992470565,
+   "tau_up": 0.07,
+   "tau_down": 0.07,
+   "rotor_J": 0.0,
+   "kf_rpm": 1.6061e-10,
+   "drag_x": 0.0,
+   "drag_y": 0.0,
+   "drag_z": 0.0,
+   "ge_rho": 4.0,
+   "bat_cap_ah": 0.25,
+   "bat_r_int": 0.2,
+   "bat_ocv_offset": 0.0,
+   "bat_i_idle": 0.25,
+   "bat_kp": 21.818181818181817,
+   "bat_v_fixed": 3.8,
+   "soc0": 1.0,
+   "gyro_noise": 0.25,
+   "gyro_bias_x": 0.0,
+   "gyro_bias_y": 0.0,
+   "gyro_bias_z": 0.0,
+   "est_vel_sigma": 0.03,
+   "est_vel_tau": 0.2,
+   "est_vel_scale": 0.0,
+   "est_yaw_drift": 0.0,
+   "est_roll_bias": 0.0,
+   "est_pitch_bias": 0.0,
+   "est_att_sigma": 0.003490658503988659,
+   "est_att_tau": 0.1,
+   "est_vz_sigma": 0.02,
+   "est_tof_scale": 1.0,
+   "up_delay": 0.0015,
+   "up_jitter": 0.0005,
+   "up_loss": 0.01,
+   "down_delay": 0.0015,
+   "down_jitter": 0.0005,
+   "down_loss": 0.01,
+   "log_phase": 0.0,
+   "radio_share": 1.0,
+   "radio_slot": 0.001
+  },
+  "override": {
+   "mass": 0.0306,
+   "J_diag": [
+    1.45e-05,
+    1.45e-05,
+    2.25e-05
+   ],
+   "arm_xy": 0.0325,
+   "km_over_kf": 0.0069928948992470565,
+   "motor_tau": 0.07,
+   "g": 9.81,
+   "drag_lin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "prop_inertia": 0.0
+  },
+  "extras": {
+   "sensor_noise": false,
+   "estimator": false,
+   "radio": false,
+   "battery": false,
+   "drafts": false,
+   "ground_effect": true,
+   "drag": true,
+   "rotor_inertia": true,
+   "pwm_quant": false,
+   "tumble_check": false,
+   "downwash": false
+  },
+  "gains_rows_att_rpy_rate_rpy_cols_kp_ki_kd_ilim": [
+   [
+    6.0,
+    3.0,
+    0.0,
+    20.0
+   ],
+   [
+    6.0,
+    3.0,
+    0.0,
+    20.0
+   ],
+   [
+    6.0,
+    1.0,
+    0.35,
+    360.0
+   ],
+   [
+    250.0,
+    500.0,
+    2.5,
+    33.3
+   ],
+   [
+    250.0,
+    500.0,
+    2.5,
+    33.3
+   ],
+   [
+    120.0,
+    16.7,
+    0.0,
+    166.7
+   ]
+  ],
+  "firmware": {
+   "version": "2026.08",
+   "min_thrust": 1000,
+   "max_thrust": 60000,
+   "thrust_max_n": 0.12,
+   "thrust_min_n": 0.012817578393224994,
+   "note": "latest release (2026-08-20); also 2025.12.1 and 2026.04"
+  },
+  "MIN_THRUST": 1000,
+  "MAX_THRUST": 60000,
+  "room": {
+   "size_x": 6.0,
+   "size_y": 6.0,
+   "height": 3.0,
+   "floor": true,
+   "walls": false,
+   "crash": false,
+   "body_radius": 0.07,
+   "top_clearance": 0.03,
+   "crash_vz": 2.0,
+   "crash_vxy": 1.0,
+   "crash_tilt_deg": 45.0
+  }
+ },
+ "matched/ours": {
+  "sim": "cfsim",
+  "version": "0.1.0",
+  "mass": 0.0306,
+  "g": 9.81,
+  "params": {
+   "mass": 0.0306,
+   "Ixx": 1.45e-05,
+   "Iyy": 1.45e-05,
+   "Izz": 2.25e-05,
+   "arm": 0.0325,
+   "rotor_z": 0.012,
+   "prop_r": 0.0235,
+   "g": 9.81,
+   "z_rest": 0.02,
+   "thrust_scale": 1.0,
+   "mscale1": 1.0,
+   "mscale2": 1.0,
+   "mscale3": 1.0,
+   "mscale4": 1.0,
+   "kappa": 0.0069928948992470565,
+   "tau_up": 0.07,
+   "tau_down": 0.07,
+   "rotor_J": 0.0,
+   "kf_rpm": 1.6061e-10,
+   "drag_x": 0.0,
+   "drag_y": 0.0,
+   "drag_z": 0.0,
+   "ge_rho": 4.0,
+   "bat_cap_ah": 0.25,
+   "bat_r_int": 0.2,
+   "bat_ocv_offset": 0.0,
+   "bat_i_idle": 0.25,
+   "bat_kp": 21.818181818181817,
+   "bat_v_fixed": 3.8,
+   "soc0": 1.0,
+   "gyro_noise": 0.25,
+   "gyro_bias_x": 0.0,
+   "gyro_bias_y": 0.0,
+   "gyro_bias_z": 0.0,
+   "est_vel_sigma": 0.03,
+   "est_vel_tau": 0.2,
+   "est_vel_scale": 0.0,
+   "est_yaw_drift": 0.0,
+   "est_roll_bias": 0.0,
+   "est_pitch_bias": 0.0,
+   "est_att_sigma": 0.003490658503988659,
+   "est_att_tau": 0.1,
+   "est_vz_sigma": 0.02,
+   "est_tof_scale": 1.0,
+   "up_delay": 0.0015,
+   "up_jitter": 0.0005,
+   "up_loss": 0.01,
+   "down_delay": 0.0015,
+   "down_jitter": 0.0005,
+   "down_loss": 0.01,
+   "log_phase": 0.0,
+   "radio_share": 1.0,
+   "radio_slot": 0.001
+  },
+  "override": {
+   "mass": 0.0306,
+   "J_diag": [
+    1.45e-05,
+    1.45e-05,
+    2.25e-05
+   ],
+   "arm_xy": 0.0325,
+   "km_over_kf": 0.0069928948992470565,
+   "motor_tau": 0.07,
+   "g": 9.81,
+   "drag_lin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "prop_inertia": 0.0
+  },
+  "extras": {
+   "sensor_noise": false,
+   "estimator": false,
+   "radio": false,
+   "battery": false,
+   "drafts": false,
+   "ground_effect": false,
+   "drag": true,
+   "rotor_inertia": true,
+   "pwm_quant": false,
+   "tumble_check": false,
+   "downwash": false
+  },
+  "gains_rows_att_rpy_rate_rpy_cols_kp_ki_kd_ilim": [
+   [
+    6.0,
+    3.0,
+    0.0,
+    20.0
+   ],
+   [
+    6.0,
+    3.0,
+    0.0,
+    20.0
+   ],
+   [
+    6.0,
+    1.0,
+    0.35,
+    360.0
+   ],
+   [
+    250.0,
+    500.0,
+    2.5,
+    33.3
+   ],
+   [
+    250.0,
+    500.0,
+    2.5,
+    33.3
+   ],
+   [
+    120.0,
+    16.7,
+    0.0,
+    166.7
+   ]
+  ],
+  "firmware": {
+   "version": "2026.08",
+   "min_thrust": 1000,
+   "max_thrust": 60000,
+   "thrust_max_n": 0.12,
+   "thrust_min_n": 0.012817578393224994,
+   "note": "latest release (2026-08-20); also 2025.12.1 and 2026.04"
+  },
+  "MIN_THRUST": 1000,
+  "MAX_THRUST": 60000,
+  "room": {
+   "size_x": 6.0,
+   "size_y": 6.0,
+   "height": 3.0,
+   "floor": true,
+   "walls": false,
+   "crash": false,
+   "body_radius": 0.07,
+   "top_clearance": 0.03,
+   "crash_vz": 2.0,
+   "crash_vxy": 1.0,
+   "crash_tilt_deg": 45.0
+  }
+ },
+ "native/ours": {
+  "sim": "cfsim",
+  "version": "0.1.0",
+  "mass": 0.0306,
+  "g": 9.81,
+  "params": {
+   "mass": 0.0306,
+   "Ixx": 1.45e-05,
+   "Iyy": 1.45e-05,
+   "Izz": 2.25e-05,
+   "arm": 0.0325,
+   "rotor_z": 0.012,
+   "prop_r": 0.0235,
+   "g": 9.81,
+   "z_rest": 0.02,
+   "thrust_scale": 1.0,
+   "mscale1": 1.0,
+   "mscale2": 1.0,
+   "mscale3": 1.0,
+   "mscale4": 1.0,
+   "kappa": 0.0069928948992470565,
+   "tau_up": 0.07,
+   "tau_down": 0.09,
+   "rotor_J": 2.7e-08,
+   "kf_rpm": 1.6061e-10,
+   "drag_x": 0.01351483,
+   "drag_y": 0.01351483,
+   "drag_z": 0.01677452,
+   "ge_rho": 4.0,
+   "bat_cap_ah": 0.25,
+   "bat_r_int": 0.2,
+   "bat_ocv_offset": 0.0,
+   "bat_i_idle": 0.25,
+   "bat_kp": 21.818181818181817,
+   "bat_v_fixed": 3.8,
+   "soc0": 1.0,
+   "gyro_noise": 0.25,
+   "gyro_bias_x": 0.0,
+   "gyro_bias_y": 0.0,
+   "gyro_bias_z": 0.0,
+   "est_vel_sigma": 0.03,
+   "est_vel_tau": 0.2,
+   "est_vel_scale": 0.0,
+   "est_yaw_drift": 0.0,
+   "est_roll_bias": 0.0,
+   "est_pitch_bias": 0.0,
+   "est_att_sigma": 0.003490658503988659,
+   "est_att_tau": 0.1,
+   "est_vz_sigma": 0.02,
+   "est_tof_scale": 1.0,
+   "up_delay": 0.0015,
+   "up_jitter": 0.0005,
+   "up_loss": 0.01,
+   "down_delay": 0.0015,
+   "down_jitter": 0.0005,
+   "down_loss": 0.01,
+   "log_phase": 0.0,
+   "radio_share": 1.0,
+   "radio_slot": 0.001
+  },
+  "override": {},
+  "extras": {
+   "sensor_noise": false,
+   "estimator": false,
+   "radio": false,
+   "battery": false,
+   "drafts": false,
+   "ground_effect": false,
+   "drag": true,
+   "rotor_inertia": true,
+   "pwm_quant": false,
+   "tumble_check": false,
+   "downwash": false
+  },
+  "gains_rows_att_rpy_rate_rpy_cols_kp_ki_kd_ilim": [
+   [
+    6.0,
+    3.0,
+    0.0,
+    20.0
+   ],
+   [
+    6.0,
+    3.0,
+    0.0,
+    20.0
+   ],
+   [
+    6.0,
+    1.0,
+    0.35,
+    360.0
+   ],
+   [
+    250.0,
+    500.0,
+    2.5,
+    33.3
+   ],
+   [
+    250.0,
+    500.0,
+    2.5,
+    33.3
+   ],
+   [
+    120.0,
+    16.7,
+    0.0,
+    166.7
+   ]
+  ],
+  "firmware": {
+   "version": "2026.08",
+   "min_thrust": 1000,
+   "max_thrust": 60000,
+   "thrust_max_n": 0.12,
+   "thrust_min_n": 0.012817578393224994,
+   "note": "latest release (2026-08-20); also 2025.12.1 and 2026.04"
+  },
+  "MIN_THRUST": 1000,
+  "MAX_THRUST": 60000,
+  "room": {
+   "size_x": 6.0,
+   "size_y": 6.0,
+   "height": 3.0,
+   "floor": true,
+   "walls": false,
+   "crash": false,
+   "body_radius": 0.07,
+   "top_clearance": 0.03,
+   "crash_vz": 2.0,
+   "crash_vxy": 1.0,
+   "crash_tilt_deg": 45.0
+  }
+ },
+ "native/ours-gnd": {
+  "sim": "cfsim",
+  "version": "0.1.0",
+  "mass": 0.0306,
+  "g": 9.81,
+  "params": {
+   "mass": 0.0306,
+   "Ixx": 1.45e-05,
+   "Iyy": 1.45e-05,
+   "Izz": 2.25e-05,
+   "arm": 0.0325,
+   "rotor_z": 0.012,
+   "prop_r": 0.0235,
+   "g": 9.81,
+   "z_rest": 0.02,
+   "thrust_scale": 1.0,
+   "mscale1": 1.0,
+   "mscale2": 1.0,
+   "mscale3": 1.0,
+   "mscale4": 1.0,
+   "kappa": 0.0069928948992470565,
+   "tau_up": 0.07,
+   "tau_down": 0.09,
+   "rotor_J": 2.7e-08,
+   "kf_rpm": 1.6061e-10,
+   "drag_x": 0.01351483,
+   "drag_y": 0.01351483,
+   "drag_z": 0.01677452,
+   "ge_rho": 4.0,
+   "bat_cap_ah": 0.25,
+   "bat_r_int": 0.2,
+   "bat_ocv_offset": 0.0,
+   "bat_i_idle": 0.25,
+   "bat_kp": 21.818181818181817,
+   "bat_v_fixed": 3.8,
+   "soc0": 1.0,
+   "gyro_noise": 0.25,
+   "gyro_bias_x": 0.0,
+   "gyro_bias_y": 0.0,
+   "gyro_bias_z": 0.0,
+   "est_vel_sigma": 0.03,
+   "est_vel_tau": 0.2,
+   "est_vel_scale": 0.0,
+   "est_yaw_drift": 0.0,
+   "est_roll_bias": 0.0,
+   "est_pitch_bias": 0.0,
+   "est_att_sigma": 0.003490658503988659,
+   "est_att_tau": 0.1,
+   "est_vz_sigma": 0.02,
+   "est_tof_scale": 1.0,
+   "up_delay": 0.0015,
+   "up_jitter": 0.0005,
+   "up_loss": 0.01,
+   "down_delay": 0.0015,
+   "down_jitter": 0.0005,
+   "down_loss": 0.01,
+   "log_phase": 0.0,
+   "radio_share": 1.0,
+   "radio_slot": 0.001
+  },
+  "override": {},
+  "extras": {
+   "sensor_noise": false,
+   "estimator": false,
+   "radio": false,
+   "battery": false,
+   "drafts": false,
+   "ground_effect": true,
+   "drag": true,
+   "rotor_inertia": true,
+   "pwm_quant": false,
+   "tumble_check": false,
+   "downwash": false
+  },
+  "gains_rows_att_rpy_rate_rpy_cols_kp_ki_kd_ilim": [
+   [
+    6.0,
+    3.0,
+    0.0,
+    20.0
+   ],
+   [
+    6.0,
+    3.0,
+    0.0,
+    20.0
+   ],
+   [
+    6.0,
+    1.0,
+    0.35,
+    360.0
+   ],
+   [
+    250.0,
+    500.0,
+    2.5,
+    33.3
+   ],
+   [
+    250.0,
+    500.0,
+    2.5,
+    33.3
+   ],
+   [
+    120.0,
+    16.7,
+    0.0,
+    166.7
+   ]
+  ],
+  "firmware": {
+   "version": "2026.08",
+   "min_thrust": 1000,
+   "max_thrust": 60000,
+   "thrust_max_n": 0.12,
+   "thrust_min_n": 0.012817578393224994,
+   "note": "latest release (2026-08-20); also 2025.12.1 and 2026.04"
+  },
+  "MIN_THRUST": 1000,
+  "MAX_THRUST": 60000,
+  "room": {
+   "size_x": 6.0,
+   "size_y": 6.0,
+   "height": 3.0,
+   "floor": true,
+   "walls": false,
+   "crash": false,
+   "body_radius": 0.07,
+   "top_clearance": 0.03,
+   "crash_vz": 2.0,
+   "crash_vxy": 1.0,
+   "crash_tilt_deg": 45.0
+  }
+ },
+ "matched/gpd-dmeas": {
+  "sim": "gym-pybullet-drones",
+  "urdf": "cf2x.urdf",
+  "mass": 0.0306,
+  "g": 9.81,
+  "arm_L": 0.04596194077712559,
+  "prop_xy": 0.028,
+  "J_diag": [
+   1.45e-05,
+   1.45e-05,
+   2.25e-05
+  ],
+  "KF": 3.16e-10,
+  "KM": 2.20975478816207e-12,
+  "KM_over_KF": 0.0069928948992470565,
+  "thrust2weight": 2.25,
+  "MAX_RPM": 21702.64377525105,
+  "HOVER_RPM": 14468.429183500699,
+  "max_thrust_per_motor": 0.14883750000000004,
+  "GND_EFF_COEFF": 11.36859,
+  "PROP_RADIUS": 0.0231348,
+  "GND_EFF_H_CLIP": 0.03776371349209501,
+  "DRAG_COEFF": [
+   9.1785e-07,
+   9.1785e-07,
+   1.0311e-06
+  ],
+  "DW_COEFF": [
+   2267.18,
+   0.16,
+   -0.11
+  ],
+  "collision": {
+   "h": 0.025,
+   "r": 0.06
+  }
+ }
+}

@@ -1,0 +1,16 @@
+[project]
+name = "cfsim"
+version = "0.1.0"
+description = "Fast batched Crazyflie 2.1+ simulator with a port of the firmware legacy-setpoint stabiliser"
+requires-python = ">=3.11"
+dependencies = ["numpy", "numba"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["cfsim"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

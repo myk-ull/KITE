@@ -1,0 +1,43 @@
+reusing models/fly/v2/data/data_r0.npz (delete it to re-collect)
+  epoch 1/30 val mse (norm units) [0.001970000099390745, 0.0018700000364333391, 9.999999747378752e-06, 0.0007099999929778278] weighted 0.00043 [1 s]
+  epoch 2/30 val mse (norm units) [0.0010000000474974513, 0.0008900000248104334, 3.9999998989515007e-05, 0.0002800000074785203] weighted 0.00023 [2 s]
+  epoch 3/30 val mse (norm units) [0.0008500000112690032, 0.000699999975040555, 0.0, 0.0002099999983329326] weighted 0.00016 [2 s]
+  epoch 4/30 val mse (norm units) [0.0007300000288523734, 0.0006600000197067857, 0.0, 0.00026000000070780516] weighted 0.00015 [3 s]
+  epoch 5/30 val mse (norm units) [0.000699999975040555, 0.0008800000068731606, 0.0, 0.00018000000272877514] weighted 0.00016 [3 s]
+  epoch 6/30 val mse (norm units) [0.0005699999746866524, 0.0005699999746866524, 0.0, 0.00014000000373926014] weighted 0.00012 [4 s]
+  epoch 7/30 val mse (norm units) [0.0005300000193528831, 0.0005200000014156103, 0.0, 0.00011999999696854502] weighted 0.00011 [4 s]
+  epoch 8/30 val mse (norm units) [0.0005200000014156103, 0.0005000000237487257, 0.0, 9.999999747378752e-05] weighted 0.00010 [5 s]
+  epoch 9/30 val mse (norm units) [0.0005000000237487257, 0.0004900000058114529, 0.0, 9.000000136438757e-05] weighted 0.00010 [6 s]
+  epoch 10/30 val mse (norm units) [0.0004799999878741801, 0.0005099999834783375, 0.0, 9.999999747378752e-05] weighted 0.00010 [6 s]
+  epoch 11/30 val mse (norm units) [0.00046999999904073775, 0.0004900000058114529, 0.0, 7.999999797903001e-05] weighted 0.00010 [7 s]
+  epoch 12/30 val mse (norm units) [0.00044999999227002263, 0.0004900000058114529, 0.0, 7.000000186963007e-05] weighted 0.00009 [7 s]
+  epoch 13/30 val mse (norm units) [0.0005000000237487257, 0.0004600000102072954, 0.0, 5.999999848427251e-05] weighted 0.00009 [8 s]
+  epoch 14/30 val mse (norm units) [0.00044999999227002263, 0.0004299999854993075, 0.0, 4.999999873689376e-05] weighted 0.00008 [8 s]
+  epoch 15/30 val mse (norm units) [0.00046999999904073775, 0.0004400000034365803, 0.0, 4.999999873689376e-05] weighted 0.00009 [9 s]
+  epoch 16/30 val mse (norm units) [0.00041000000783242285, 0.0004199999966658652, 0.0, 4.999999873689376e-05] weighted 0.00008 [10 s]
+  epoch 17/30 val mse (norm units) [0.0004199999966658652, 0.00039999998989515007, 0.0, 4.999999873689376e-05] weighted 0.00008 [10 s]
+  epoch 18/30 val mse (norm units) [0.0004199999966658652, 0.00039000000106170774, 0.0, 3.9999998989515007e-05] weighted 0.00008 [11 s]
+  epoch 19/30 val mse (norm units) [0.00039999998989515007, 0.00039000000106170774, 0.0, 3.9999998989515007e-05] weighted 0.00008 [11 s]
+  epoch 20/30 val mse (norm units) [0.0003800000122282654, 0.00039000000106170774, 0.0, 3.9999998989515007e-05] weighted 0.00007 [12 s]
+  epoch 21/30 val mse (norm units) [0.00039999998989515007, 0.00039000000106170774, 0.0, 3.9999998989515007e-05] weighted 0.00007 [12 s]
+  epoch 22/30 val mse (norm units) [0.0003800000122282654, 0.0003800000122282654, 0.0, 3.9999998989515007e-05] weighted 0.00007 [13 s]
+  epoch 23/30 val mse (norm units) [0.0003699999942909926, 0.0003600000054575503, 0.0, 3.9999998989515007e-05] weighted 0.00007 [14 s]
+  epoch 24/30 val mse (norm units) [0.0003600000054575503, 0.0003600000054575503, 0.0, 2.9999999242136255e-05] weighted 0.00007 [14 s]
+  epoch 25/30 val mse (norm units) [0.0003600000054575503, 0.0003600000054575503, 0.0, 2.9999999242136255e-05] weighted 0.00007 [15 s]
+  epoch 26/30 val mse (norm units) [0.0003600000054575503, 0.0003600000054575503, 0.0, 2.9999999242136255e-05] weighted 0.00007 [15 s]
+  epoch 27/30 val mse (norm units) [0.0003499999875202775, 0.0003499999875202775, 0.0, 2.9999999242136255e-05] weighted 0.00007 [16 s]
+  epoch 28/30 val mse (norm units) [0.0003499999875202775, 0.0003499999875202775, 0.0, 2.9999999242136255e-05] weighted 0.00007 [16 s]
+  epoch 29/30 val mse (norm units) [0.0003499999875202775, 0.0003499999875202775, 0.0, 2.9999999242136255e-05] weighted 0.00007 [17 s]
+  epoch 30/30 val mse (norm units) [0.0003499999875202775, 0.0003499999875202775, 0.0, 2.9999999242136255e-05] weighted 0.00007 [18 s]
+expert val: {"full": {"success": 0.25024533856722275, "crash_rate_episode": 0.00244140625, "rms_hold_median_m": 0.13827471050144158, "ttt_median_s": 1.81, "diag_success_on_estimate": 0.9813542688910697, "diag_success_r025": 0.7446025515210991, "max_tilt_p99_deg": 29.16005442321473, "sat_hi_mean": 0.03111076967635678}, "no_est": {"success": 0.9985279685966634, "crash_rate_episode": 0.00048828125, "rms_hold_median_m": 0.022417080098182086, "ttt_median_s": 1.73, "diag_success_on_estimate": 0.9985279685966634, "diag_success_r025": 0.9992639842983317, "max_tilt_p99_deg": 28.769893400120154, "sat_hi_mean": 0.029901494962246068}}
+round 0 val: {"full": {"success": 0.2514720314033366, "crash_rate_episode": 0.0029296875, "rms_hold_median_m": 0.1383390651509724, "ttt_median_s": 1.8, "diag_success_on_estimate": 0.9818449460255152, "diag_success_r025": 0.7448478900883219, "max_tilt_p99_deg": 29.042240919923618, "sat_hi_mean": 0.025871287243949662}, "no_est": {"success": 0.9985279685966634, "crash_rate_episode": 0.00048828125, "rms_hold_median_m": 0.022270633950096905, "ttt_median_s": 1.72, "diag_success_on_estimate": 0.9985279685966634, "diag_success_r025": 0.9992639842983317, "max_tilt_p99_deg": 28.42097468817526, "sat_hi_mean": 0.024869542010540844}}
+  rollout seed 2100 n 4096: success 0.249 crash 0.003 (on estimate 0.986) 10.2 s
+round 1: rows 7370327, student rollout success 0.249; val {"full": {"success": 0.2492639842983317, "crash_rate_episode": 0.00244140625, "rms_hold_median_m": 0.1384876139341981, "ttt_median_s": 1.81, "diag_success_on_estimate": 0.9808635917566242, "diag_success_r025": 0.7441118743866536, "max_tilt_p99_deg": 28.93273462464334, "sat_hi_mean": 0.026321501550594945}, "no_est": {"success": 0.9985279685966634, "crash_rate_episode": 0.00048828125, "rms_hold_median_m": 0.02227367998586748, "ttt_median_s": 1.73, "diag_success_on_estimate": 0.9985279685966634, "diag_success_r025": 0.9992639842983317, "max_tilt_p99_deg": 28.31431609600673, "sat_hi_mean": 0.025350063182966964}} [48 s]
+  rollout seed 2200 n 4096: success 0.255 crash 0.001 (on estimate 0.982) 9.9 s
+round 2: rows 9827074, student rollout success 0.255; val {"full": {"success": 0.24975466143277722, "crash_rate_episode": 0.00244140625, "rms_hold_median_m": 0.1382318335574399, "ttt_median_s": 1.81, "diag_success_on_estimate": 0.9815996074582924, "diag_success_r025": 0.7443572129538764, "max_tilt_p99_deg": 28.978148249971166, "sat_hi_mean": 0.026805858503019697}, "no_est": {"success": 0.9982826300294406, "crash_rate_episode": 0.00048828125, "rms_hold_median_m": 0.022360746963891617, "ttt_median_s": 1.73, "diag_success_on_estimate": 0.9982826300294406, "diag_success_r025": 0.9992639842983317, "max_tilt_p99_deg": 28.454693378351585, "sat_hi_mean": 0.025758570610374735}} [57 s]
+  rollout seed 2300 n 4096: success 0.257 crash 0.001 (on estimate 0.984) 9.4 s
+round 3: rows 12283366, student rollout success 0.257; val {"full": {"success": 0.25024533856722275, "crash_rate_episode": 0.0029296875, "rms_hold_median_m": 0.1383955112151487, "ttt_median_s": 1.81, "diag_success_on_estimate": 0.9813542688910697, "diag_success_r025": 0.7443572129538764, "max_tilt_p99_deg": 29.030677924486, "sat_hi_mean": 0.02770506773562149}, "no_est": {"success": 0.9982826300294406, "crash_rate_episode": 0.00048828125, "rms_hold_median_m": 0.022439188716766284, "ttt_median_s": 1.73, "diag_success_on_estimate": 0.9982826300294406, "diag_success_r025": 0.9992639842983317, "max_tilt_p99_deg": 28.519461656037734, "sat_hi_mean": 0.0266636860929939}} [59 s]
+  rollout seed 2400 n 4096: success 0.259 crash 0.002 (on estimate 0.986) 5.9 s
+round 4: rows 14740096, student rollout success 0.259; val {"full": {"success": 0.2517173699705594, "crash_rate_episode": 0.0029296875, "rms_hold_median_m": 0.13819069716579988, "ttt_median_s": 1.81, "diag_success_on_estimate": 0.9811089303238469, "diag_success_r025": 0.7443572129538764, "max_tilt_p99_deg": 29.125331127927726, "sat_hi_mean": 0.02849980797966656}, "no_est": {"success": 0.9985279685966634, "crash_rate_episode": 0.00048828125, "rms_hold_median_m": 0.022462571089855835, "ttt_median_s": 1.73, "diag_success_on_estimate": 0.9985279685966634, "diag_success_r025": 0.9992639842983317, "max_tilt_p99_deg": 28.641404715039993, "sat_hi_mean": 0.027415093497567725}} [70 s]
+student >= expert on validation in both conditions: stopping early
+student.npz <- models/fly/v2/round4.npz

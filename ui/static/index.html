@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crazyflie mission control</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- ui/server.py replaces the placeholder with its per-process token; every /api call sends it as X-CF-Token. -->
+<meta name="cf-token" content="__CF_TOKEN__">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three-0.170.0/build/three.module.js",
+  "three/addons/": "./vendor/three-0.170.0/examples/jsm/" } }
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="banners">
+  <div id="hwBanner" class="banner red" hidden>REAL DRONES</div>
+  <div id="downBanner" class="banner red" hidden></div>
+  <div id="hiddenBanner" class="banner amber" hidden></div>
+  <div id="estopBanner" class="banner red" hidden></div>
+</div>
+<div id="app">
+  <div id="view">
+    <div id="viewHint">Drag the arrows to move the marker · drag empty space to orbit · scroll to zoom</div>
+  </div>
+  <div id="side">
+    <button id="estop" title="Cut the motors on ALL drones now (keyboard: Space or Esc)">E-STOP<small>Space / Esc</small></button>
+
+    <h1>Crazyflie mission control</h1>
+    <div class="sub" id="meta">connecting…</div>
+
+    <div id="ctrlWrap" class="row" hidden><span id="ctrlText"></span>
+      <button id="takeCtrl" hidden title="Make THIS window the controller: your next Go / Land is sent with take_control">Take control</button></div>
+
+    <div id="selWrap" class="row grp" hidden></div>
+
+    <div class="card" id="markerCard">
+      <div class="seg" id="modeSw" role="group" aria-label="Marker mode">
+        <button data-m="point" title="Place the marker, Preview, then Go: the drone flies to that point">Point &amp; Go</button>
+        <button data-m="drag" title="The drone follows the marker live while you drag it (max 0.5 m/s)">Drag live</button>
+        <button data-m="path" title="Line / circle / figure-8 around the marker: Preview, Go path, Stop path">Preset path</button>
+      </div>
+      <h2><span class="dot" id="markerDot"></span><span id="markerTitle">Marker</span> for <span id="markerWho">drone 0</span>
+        <span class="hint">(takeoff frame, m)</span></h2>
+      <div class="xyz">
+        <label>x <input id="mx" type="number" step="0.05"></label>
+        <label>y <input id="my" type="number" step="0.05"></label>
+        <label>z <input id="mz" type="number" step="0.05"></label>
+      </div>
+      <div class="kv small">
+        <span>Step from current estimate</span><b id="mStep">–</b>
+      </div>
+      <div id="pathEd" class="pathEd" hidden>
+        <label>Shape <select id="pKind"><option value="circle">circle</option><option value="figure8">figure-8</option>
+          <option value="line">line</option></select></label>
+        <label id="pAxisWrap">Axis <select id="pAxis"><option value="x">x</option><option value="y">y</option>
+          <option value="z">z</option></select></label>
+        <label>Size <input id="pSize" type="number" step="0.1" min="0.1" value="1.0"> m</label>
+        <label>Speed <input id="pSpeed" type="number" step="0.05" min="0.05" value="0.3"> m/s</label>
+        <label>Repeats <input id="pRep" type="number" step="1" min="1" value="2"></label>
+        <div class="hint" id="pInfo"></div>
+      </div>
+      <div id="modeHint" class="hint"></div>
+      <div id="problems"></div>
+      <label id="marksWrap" class="check" hidden><input id="marks" type="checkbox">
+        <span id="marksText">Both drones are back on their tape marks</span></label>
+      <div class="btns">
+        <button id="calibrate" title="On the ground, no flight: the motors spin one by one (propeller test, hands clear), then preflight checks + reset the position to 0, 0 on the takeoff mark">Calibrate</button>
+        <button id="takeoff">Take off</button>
+        <button id="preview">Preview</button>
+        <button id="go" class="go">Go</button>
+        <button id="hold" hidden title="Stop the moving marker where it is (the drone holds there)">Stop</button>
+        <button id="land">Land</button>
+        <button id="landAll" hidden>Land all</button>
+        <button id="reset" hidden title="Sim only: respawn the sim world after landing">Reset sim</button>
+      </div>
+      <div id="why" class="hint"></div>
+      <div id="calib" class="calib" hidden></div>
+      <div id="verdict"></div>
+    </div>
+
+    <div id="cards"></div>
+
+    <div class="card">
+      <h2>Your actions</h2>
+      <div id="actions" class="log"></div>
+    </div>
+    <div class="card">
+      <h2>Runner events</h2>
+      <div id="events" class="log"><span class="hint">none yet</span></div>
+      <div id="lastResult" class="hint"></div>
+    </div>
+
+    <div class="card legend" id="legend">
+      <div><span class="dot" style="background:var(--tgt)"></span>Active target: solid 10 cm, ring 25 cm</div>
+      <div><span class="dot ring" style="border-color:var(--marker)"></span>Your marker (not sent until Go); red = rejected</div>
+      <div><span class="dash"></span>Preview: predicted path (offline sim)</div>
+      <div><span class="dash" style="border-top-style:solid;border-color:#5fd3e6"></span>Preset path of the marker (red = leaves the allowed volume)</div>
+      <div><span class="dash" style="border-top-style:solid;border-color:#3ddc84"></span>Arrow on the active target: marker velocity (1 s)</div>
+      <div><span class="dot" style="background:var(--est)"></span>Where the drone thinks it is (estimate)</div>
+      <div id="legTruth"><span class="dot" style="background:var(--d0)"></span>Drone mesh = true pose (sim only)</div>
+      <div><span class="box"></span>Allowed target volume (fence minus margin ∩ trained height range)</div>
+    </div>
+    <div class="note" id="note">Keep this tab visible while flying: if it stays hidden for 3 s, this page lands the
+      drones it controls; if this window stops polling for 2 s (closed, crashed), the server lands them.
+      Space / Esc = E-STOP when the cursor is not in a text field (in a field, Esc leaves the field); in a number
+      field (x / y / z, path size / speed / repeats) Space is E-STOP too.</div>
+  </div>
+</div>
+<script>
+// E-STOP lives in this tiny classic script on purpose: it must work even if app.js or three.js fails to load,
+// it fires on key DOWN / pointer DOWN (no confirmation), it never waits on another request, and it retries
+// until the server answers 2xx (the stop is idempotent). app.js only listens to the events for display.
+// It also owns the session token and this page's client id, which app.js reuses (window.cfAuth).
+(function () {
+  var meta = document.querySelector('meta[name="cf-token"]');
+  var rnd = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+    : (Date.now().toString(36) + Math.random().toString(36).slice(2));
+  window.cfAuth = { token: meta ? meta.getAttribute("content") : "", clientId: "page-" + rnd };
+  var deadline = 0, retryTimer = null;
+  function emit(name, detail) { document.dispatchEvent(new CustomEvent(name, { detail: detail })); }
+  function send(src, attempt) {
+    fetch("/api/estop", { method: "POST", cache: "no-store", keepalive: true, body: "{}",
+                          headers: { "Content-Type": "application/json", "X-CF-Token": window.cfAuth.token,
+                                     "X-CF-Client": window.cfAuth.clientId } })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.text().then(function (t) { try { return JSON.parse(t); } catch (e) { return {}; } });
+      })
+      .then(function (d) { emit("estop-result", { ok: true, data: d, src: src, attempt: attempt }); })
+      .catch(function (e) {
+        emit("estop-result", { ok: false, error: String(e && e.message || e), src: src, attempt: attempt });
+        if (Date.now() < deadline) {
+          clearTimeout(retryTimer);
+          retryTimer = setTimeout(function () { send(src, attempt + 1); }, 150);
+        }
+      });
+  }
+  window.cfEstop = function (src) {
+    deadline = Date.now() + 5000;
+    send(src, 1);                       // fire first, then tell the UI
+    emit("estop-sent", { src: src });
+  };
+  function isSpace(e) { return e.code === "Space" || e.key === " " || e.key === "Spacebar"; }
+  function isEsc(e) { return e.key === "Escape" || e.key === "Esc"; }
+  // Typing in a form field must never cut the motors: there Space types and Esc only leaves the field. Except a
+  // NUMBER field (x / y / z steer the drone live in Drag live): Space cannot be typed into it, so it is E-STOP there.
+  function isNumber(t) {
+    return !!t && t.nodeType === 1 && t.tagName === "INPUT" && (t.getAttribute("type") || "").toLowerCase() === "number";
+  }
+  function inField(t) {
+    if (!t || t.nodeType !== 1) return false;
+    if (t.isContentEditable) return true;
+    var tag = t.tagName;
+    if (tag === "TEXTAREA" || tag === "SELECT") return true;
+    if (tag !== "INPUT") return false;
+    var type = (t.getAttribute("type") || "text").toLowerCase();
+    return ["button", "submit", "reset", "checkbox", "radio", "range", "color", "file", "image"].indexOf(type) < 0;
+  }
+  window.addEventListener("keydown", function (e) {
+    var sp = isSpace(e), es = isEsc(e);
+    if (!sp && !es) return;
+    if (inField(e.target) && !(sp && isNumber(e.target))) {
+      if (es) { e.preventDefault(); e.target.blur(); }
+      return;                                            // Space: normal typing
+    }
+    e.preventDefault(); e.stopPropagation();             // no page scroll, no button activation
+    if (!e.repeat) window.cfEstop(sp ? "Space key" : "Esc key");
+  }, true);
+  // Swallow Space key-up outside fields too, so a focused button (e.g. Go) is not "clicked" by the same keypress.
+  window.addEventListener("keyup", function (e) {
+    if ((isSpace(e) || isEsc(e)) && (!inField(e.target) || (isSpace(e) && isNumber(e.target)))) {
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
+  var b = document.getElementById("estop"), lastDown = 0;
+  b.addEventListener("pointerdown", function (e) { if (e.button === 0) { lastDown = Date.now(); window.cfEstop("button"); } });
+  b.addEventListener("click", function () { if (Date.now() - lastDown > 600) window.cfEstop("button"); });
+})();
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

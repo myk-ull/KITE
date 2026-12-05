@@ -1,0 +1,1023 @@
+{
+ "date": "2026-12-04",
+ "cases": "/Users/ezo/cfsim/compare/out/xsim_track/cases.json",
+ "n_cases": 64,
+ "case_seed": 20261205,
+ "policies": {
+  "teacher": "tracking_expert",
+  "mlp2": "/Users/ezo/cfsim/models/track/student.npz",
+  "mlp2_scratch": "/Users/ezo/cfsim/models/track/student_scratch.npz",
+  "mlp1": "/Users/ezo/cfsim/models/fly/student.npz"
+ },
+ "sims": [
+  "crazyflow",
+  "gpd-dyn",
+  "cfsim-nominal"
+ ],
+ "masses": [
+  "matched",
+  "native"
+ ],
+ "delay": 1,
+ "noise": 0.0,
+ "catchup_s": 2.0,
+ "results": [
+  {
+   "policy": "teacher",
+   "sim": "crazyflow",
+   "mass": "matched",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.01510305038694703,
+   "err_seen_mean_m": 0.016582140950266753,
+   "max_true_p95_m": 0.09944431519429713,
+   "per_type_err_true_m": {
+    "line": 0.020022647828765915,
+    "circle8": 0.023509769220865753,
+    "wander": 0.007372479343562445,
+    "replay": 0.009507305154594012
+   },
+   "wall_s": 3.9550037384033203,
+   "meta": {
+    "sim": "crazyflow",
+    "version": "0.4.0",
+    "drone": "cf2x_P250",
+    "dynamics": "first_principles",
+    "integrator": "rk4",
+    "freq_hz": 1000,
+    "attitude_freq_hz": 500,
+    "attitude_controller": "Crazyflow Mellinger attitude controller (NOT the firmware PID)",
+    "mass_mode": "matched",
+    "mass": 0.0306,
+    "native_mass": 0.0318,
+    "g": 9.81,
+    "firmware": {
+     "version": "2026.08",
+     "min_thrust": 1000,
+     "max_thrust": 60000,
+     "thrust_max_n": 0.12,
+     "thrust_min_n": 0.012817578393224994
+    },
+    "delay_steps": 1,
+    "noise": 0.0,
+    "seed": 0,
+    "cmd_hz": 100,
+    "log_vector": "truth: pos/vel world(=takeoff frame), rpy deg (pitch=-theta), gyro = true body rate deg/s (no filter), vbat 3.8 V const",
+    "policy": {
+     "policy": "tracking_expert",
+     "module": "/Users/ezo/cfsim/runtime/expert.py"
+    },
+    "n_cases": 64,
+    "wall_s": 3.9550037384033203,
+    "floor": "Crazyflow clips z >= -1 mm; harness ends the case on floor contact (closed_loop_common)"
+   }
+  },
+  {
+   "policy": "teacher",
+   "sim": "crazyflow",
+   "mass": "native",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.015607008151858157,
+   "err_seen_mean_m": 0.017000506700295615,
+   "max_true_p95_m": 0.0996389959007894,
+   "per_type_err_true_m": {
+    "line": 0.02048443157856672,
+    "circle8": 0.0237905773122146,
+    "wander": 0.008060226377098427,
+    "replay": 0.010092797339552878
+   },
+   "wall_s": 3.936371326446533,
+   "meta": {
+    "sim": "crazyflow",
+    "version": "0.4.0",
+    "drone": "cf2x_P250",
+    "dynamics": "first_principles",
+    "integrator": "rk4",
+    "freq_hz": 1000,
+    "attitude_freq_hz": 500,
+    "attitude_controller": "Crazyflow Mellinger attitude controller (NOT the firmware PID)",
+    "mass_mode": "native",
+    "mass": 0.0318,
+    "native_mass": 0.0318,
+    "g": 9.81,
+    "firmware": {
+     "version": "2026.08",
+     "min_thrust": 1000,
+     "max_thrust": 60000,
+     "thrust_max_n": 0.12,
+     "thrust_min_n": 0.012817578393224994
+    },
+    "delay_steps": 1,
+    "noise": 0.0,
+    "seed": 0,
+    "cmd_hz": 100,
+    "log_vector": "truth: pos/vel world(=takeoff frame), rpy deg (pitch=-theta), gyro = true body rate deg/s (no filter), vbat 3.8 V const",
+    "policy": {
+     "policy": "tracking_expert",
+     "module": "/Users/ezo/cfsim/runtime/expert.py"
+    },
+    "n_cases": 64,
+    "wall_s": 3.936371326446533,
+    "floor": "Crazyflow clips z >= -1 mm; harness ends the case on floor contact (closed_loop_common)"
+   }
+  },
+  {
+   "policy": "teacher",
+   "sim": "gpd-dyn",
+   "mass": "matched",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.01382828223113054,
+   "err_seen_mean_m": 0.013385369228617057,
+   "max_true_p95_m": 0.108310641911887,
+   "per_type_err_true_m": {
+    "line": 0.01963861555874464,
+    "circle8": 0.02145636074531091,
+    "wander": 0.006156001073613934,
+    "replay": 0.008062151546852676
+   },
+   "wall_s": 12.022891998291016,
+   "meta": {
+    "sim": "gym-pybullet-drones+pycffirmware",
+    "physics": "dyn",
+    "pyb_freq_hz": 1000,
+    "pid_dterm": "error",
+    "damping": "zero",
+    "mass_mode": "matched",
+    "mass": 0.0306,
+    "native_mass": 0.027,
+    "g": 9.8,
+    "vbat": 3.8,
+    "firmware": {
+     "version": "2026.08",
+     "min_thrust": 1000,
+     "max_thrust": 60000,
+     "thrust_max_n": 0.12,
+     "thrust_min_n": 0.012817578393224994
+    },
+    "controller": "pycffirmware controllerPid (real firmware C, 2021 fork)",
+    "delay_steps": 1,
+    "noise": 0.0,
+    "seed": 0,
+    "cmd_hz": 100,
+    "log_vector": "truth pos/vel (world = takeoff frame), rpy deg (pitch=-theta), gyro = firmware lpf2p-filtered gyro deg/s, vbat 3.8 V const",
+    "policy": {
+     "policy": "tracking_expert",
+     "module": "/Users/ezo/cfsim/runtime/expert.py"
+    },
+    "n_cases": 64,
+    "workers": 8,
+    "wall_s": 12.022891998291016,
+    "floor": "DYN has no floor; harness ends the case on floor contact (closed_loop_common)"
+   }
+  },
+  {
+   "policy": "teacher",
+   "sim": "gpd-dyn",
+   "mass": "native",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.018030569589984256,
+   "err_seen_mean_m": 0.017995631340137708,
+   "max_true_p95_m": 0.11009439424551236,
+   "per_type_err_true_m": {
+    "line": 0.023190075572225258,
+    "circle8": 0.024637759807814297,
+    "wander": 0.01166900343549264,
+    "replay": 0.012625439544404822
+   },
+   "wall_s": 12.010251998901367,
+   "meta": {
+    "sim": "gym-pybullet-drones+pycffirmware",
+    "physics": "dyn",
+    "pyb_freq_hz": 1000,
+    "pid_dterm": "error",
+    "damping": "zero",
+    "mass_mode": "native",
+    "mass": 0.027,
+    "native_mass": 0.027,
+    "g": 9.8,
+    "vbat": 3.8,
+    "firmware": {
+     "version": "2026.08",
+     "min_thrust": 1000,
+     "max_thrust": 60000,
+     "thrust_max_n": 0.12,
+     "thrust_min_n": 0.012817578393224994
+    },
+    "controller": "pycffirmware controllerPid (real firmware C, 2021 fork)",
+    "delay_steps": 1,
+    "noise": 0.0,
+    "seed": 0,
+    "cmd_hz": 100,
+    "log_vector": "truth pos/vel (world = takeoff frame), rpy deg (pitch=-theta), gyro = firmware lpf2p-filtered gyro deg/s, vbat 3.8 V const",
+    "policy": {
+     "policy": "tracking_expert",
+     "module": "/Users/ezo/cfsim/runtime/expert.py"
+    },
+    "n_cases": 64,
+    "workers": 8,
+    "wall_s": 12.010251998901367,
+    "floor": "DYN has no floor; harness ends the case on floor contact (closed_loop_common)"
+   }
+  },
+  {
+   "policy": "teacher",
+   "sim": "cfsim-nominal",
+   "mass": "matched",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.014667405194372669,
+   "err_seen_mean_m": 0.016119686141569937,
+   "max_true_p95_m": 0.09913185993056663,
+   "per_type_err_true_m": {
+    "line": 0.019678506582418417,
+    "circle8": 0.02257360912233275,
+    "wander": 0.007224102252805955,
+    "replay": 0.00919340281993356
+   },
+   "wall_s": 0.3784611225128174,
+   "meta": {
+    "sim": "cfsim-nominal",
+    "randomize": false,
+    "extras": "none",
+    "harness_delay_steps": 1,
+    "harness_noise": 0.0,
+    "policy": {
+     "policy": "tracking_expert",
+     "module": "/Users/ezo/cfsim/runtime/expert.py"
+    },
+    "cmd_hz": 100,
+    "n_cases": 64,
+    "wall_s": 0.3784611225128174
+   }
+  },
+  {
+   "policy": "mlp2",
+   "sim": "crazyflow",
+   "mass": "matched",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.015074654642306565,
+   "err_seen_mean_m": 0.01655376509509618,
+   "max_true_p95_m": 0.0992794741394401,
+   "per_type_err_true_m": {
+    "line": 0.019973687202323016,
+    "circle8": 0.023470504488070608,
+    "wander": 0.007369192989637138,
+    "replay": 0.00948523388919549
+   },
+   "wall_s": 4.009171962738037,
+   "meta": {
+    "sim": "crazyflow",
+    "version": "0.4.0",
+    "drone": "cf2x_P250",
+    "dynamics": "first_principles",
+    "integrator": "rk4",
+    "freq_hz": 1000,
+    "attitude_freq_hz": 500,
+    "attitude_controller": "Crazyflow Mellinger attitude controller (NOT the firmware PID)",
+    "mass_mode": "matched",
+    "mass": 0.0306,
+    "native_mass": 0.0318,
+    "g": 9.81,
+    "firmware": {
+     "version": "2026.08",
+     "min_thrust": 1000,
+     "max_thrust": 60000,
+     "thrust_max_n": 0.12,
+     "thrust_min_n": 0.012817578393224994
+    },
+    "delay_steps": 1,
+    "noise": 0.0,
+    "seed": 0,
+    "cmd_hz": 100,
+    "log_vector": "truth: pos/vel world(=takeoff frame), rpy deg (pitch=-theta), gyro = true body rate deg/s (no filter), vbat 3.8 V const",
+    "policy": {
+     "policy": "/Users/ezo/cfsim/models/track/student.npz",
+     "module": "/Users/ezo/cfsim/runtime/mlp.py"
+    },
+    "n_cases": 64,
+    "wall_s": 4.009171962738037,
+    "floor": "Crazyflow clips z >= -1 mm; harness ends the case on floor contact (closed_loop_common)"
+   }
+  },
+  {
+   "policy": "mlp2",
+   "sim": "crazyflow",
+   "mass": "native",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.015566435327237896,
+   "err_seen_mean_m": 0.016961715131528898,
+   "max_true_p95_m": 0.09958080090648563,
+   "per_type_err_true_m": {
+    "line": 0.020427783434415182,
+    "circle8": 0.023741611590875338,
+    "wander": 0.008042158866582282,
+    "replay": 0.010054187417078786
+   },
+   "wall_s": 4.012751817703247,
+   "meta": {
+    "sim": "crazyflow",
+    "version": "0.4.0",
+    "drone": "cf2x_P250",
+    "dynamics": "first_principles",
+    "integrator": "rk4",
+    "freq_hz": 1000,
+    "attitude_freq_hz": 500,
+    "attitude_controller": "Crazyflow Mellinger attitude controller (NOT the firmware PID)",
+    "mass_mode": "native",
+    "mass": 0.0318,
+    "native_mass": 0.0318,
+    "g": 9.81,
+    "firmware": {
+     "version": "2026.08",
+     "min_thrust": 1000,
+     "max_thrust": 60000,
+     "thrust_max_n": 0.12,
+     "thrust_min_n": 0.012817578393224994
+    },
+    "delay_steps": 1,
+    "noise": 0.0,
+    "seed": 0,
+    "cmd_hz": 100,
+    "log_vector": "truth: pos/vel world(=takeoff frame), rpy deg (pitch=-theta), gyro = true body rate deg/s (no filter), vbat 3.8 V const",
+    "policy": {
+     "policy": "/Users/ezo/cfsim/models/track/student.npz",
+     "module": "/Users/ezo/cfsim/runtime/mlp.py"
+    },
+    "n_cases": 64,
+    "wall_s": 4.012751817703247,
+    "floor": "Crazyflow clips z >= -1 mm; harness ends the case on floor contact (closed_loop_common)"
+   }
+  },
+  {
+   "policy": "mlp2",
+   "sim": "gpd-dyn",
+   "mass": "matched",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.013746805482311282,
+   "err_seen_mean_m": 0.013333874607217404,
+   "max_true_p95_m": 0.10967619893829575,
+   "per_type_err_true_m": {
+    "line": 0.019561452921831344,
+    "circle8": 0.021280783554358737,
+    "wander": 0.006118490692410021,
+    "replay": 0.008026494760645028
+   },
+   "wall_s": 13.60607624053955,
+   "meta": {
+    "sim": "gym-pybullet-drones+pycffirmware",
+    "physics": "dyn",
+    "pyb_freq_hz": 1000,
+    "pid_dterm": "error",
+    "damping": "zero",
+    "mass_mode": "matched",
+    "mass": 0.0306,
+    "native_mass": 0.027,
+    "g": 9.8,
+    "vbat": 3.8,
+    "firmware": {
+     "version": "2026.08",
+     "min_thrust": 1000,
+     "max_thrust": 60000,
+     "thrust_max_n": 0.12,
+     "thrust_min_n": 0.012817578393224994
+    },
+    "controller": "pycffirmware controllerPid (real firmware C, 2021 fork)",
+    "delay_steps": 1,
+    "noise": 0.0,
+    "seed": 0,
+    "cmd_hz": 100,
+    "log_vector": "truth pos/vel (world = takeoff frame), rpy deg (pitch=-theta), gyro = firmware lpf2p-filtered gyro deg/s, vbat 3.8 V const",
+    "policy": {
+     "policy": "/Users/ezo/cfsim/models/track/student.npz",
+     "module": "/Users/ezo/cfsim/runtime/mlp.py"
+    },
+    "n_cases": 64,
+    "workers": 8,
+    "wall_s": 13.60607624053955,
+    "floor": "DYN has no floor; harness ends the case on floor contact (closed_loop_common)"
+   }
+  },
+  {
+   "policy": "mlp2",
+   "sim": "gpd-dyn",
+   "mass": "native",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.018002489137955602,
+   "err_seen_mean_m": 0.017987116488953743,
+   "max_true_p95_m": 0.11358589640663347,
+   "per_type_err_true_m": {
+    "line": 0.0231771077132945,
+    "circle8": 0.024486015155513404,
+    "wander": 0.011645627520219134,
+    "replay": 0.012701206162795374
+   },
+   "wall_s": 13.52193832397461,
+   "meta": {
+    "sim": "gym-pybullet-drones+pycffirmware",
+    "physics": "dyn",
+    "pyb_freq_hz": 1000,
+    "pid_dterm": "error",
+    "damping": "zero",
+    "mass_mode": "native",
+    "mass": 0.027,
+    "native_mass": 0.027,
+    "g": 9.8,
+    "vbat": 3.8,
+    "firmware": {
+     "version": "2026.08",
+     "min_thrust": 1000,
+     "max_thrust": 60000,
+     "thrust_max_n": 0.12,
+     "thrust_min_n": 0.012817578393224994
+    },
+    "controller": "pycffirmware controllerPid (real firmware C, 2021 fork)",
+    "delay_steps": 1,
+    "noise": 0.0,
+    "seed": 0,
+    "cmd_hz": 100,
+    "log_vector": "truth pos/vel (world = takeoff frame), rpy deg (pitch=-theta), gyro = firmware lpf2p-filtered gyro deg/s, vbat 3.8 V const",
+    "policy": {
+     "policy": "/Users/ezo/cfsim/models/track/student.npz",
+     "module": "/Users/ezo/cfsim/runtime/mlp.py"
+    },
+    "n_cases": 64,
+    "workers": 8,
+    "wall_s": 13.52193832397461,
+    "floor": "DYN has no floor; harness ends the case on floor contact (closed_loop_common)"
+   }
+  },
+  {
+   "policy": "mlp2",
+   "sim": "cfsim-nominal",
+   "mass": "matched",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.014642366713331571,
+   "err_seen_mean_m": 0.016094339801780884,
+   "max_true_p95_m": 0.0990162285478817,
+   "per_type_err_true_m": {
+    "line": 0.019633369529233197,
+    "circle8": 0.022537666436548913,
+    "wander": 0.007224737218541665,
+    "replay": 0.009173693669002496
+   },
+   "wall_s": 0.42081284523010254,
+   "meta": {
+    "sim": "cfsim-nominal",
+    "randomize": false,
+    "extras": "none",
+    "harness_delay_steps": 1,
+    "harness_noise": 0.0,
+    "policy": {
+     "policy": "/Users/ezo/cfsim/models/track/student.npz",
+     "module": "/Users/ezo/cfsim/runtime/mlp.py"
+    },
+    "cmd_hz": 100,
+    "n_cases": 64,
+    "wall_s": 0.42081284523010254
+   }
+  },
+  {
+   "policy": "mlp2_scratch",
+   "sim": "crazyflow",
+   "mass": "matched",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.015006182856897182,
+   "err_seen_mean_m": 0.016482018537651043,
+   "max_true_p95_m": 0.09946138956842007,
+   "per_type_err_true_m": {
+    "line": 0.019938398407932524,
+    "circle8": 0.02343587781354823,
+    "wander": 0.007289001927615769,
+    "replay": 0.009361453278492199
+   },
+   "wall_s": 4.115544080734253,
+   "meta": {
+    "sim": "crazyflow",
+    "version": "0.4.0",
+    "drone": "cf2x_P250",
+    "dynamics": "first_principles",
+    "integrator": "rk4",
+    "freq_hz": 1000,
+    "attitude_freq_hz": 500,
+    "attitude_controller": "Crazyflow Mellinger attitude controller (NOT the firmware PID)",
+    "mass_mode": "matched",
+    "mass": 0.0306,
+    "native_mass": 0.0318,
+    "g": 9.81,
+    "firmware": {
+     "version": "2026.08",
+     "min_thrust": 1000,
+     "max_thrust": 60000,
+     "thrust_max_n": 0.12,
+     "thrust_min_n": 0.012817578393224994
+    },
+    "delay_steps": 1,
+    "noise": 0.0,
+    "seed": 0,
+    "cmd_hz": 100,
+    "log_vector": "truth: pos/vel world(=takeoff frame), rpy deg (pitch=-theta), gyro = true body rate deg/s (no filter), vbat 3.8 V const",
+    "policy": {
+     "policy": "/Users/ezo/cfsim/models/track/student_scratch.npz",
+     "module": "/Users/ezo/cfsim/runtime/mlp.py"
+    },
+    "n_cases": 64,
+    "wall_s": 4.115544080734253,
+    "floor": "Crazyflow clips z >= -1 mm; harness ends the case on floor contact (closed_loop_common)"
+   }
+  },
+  {
+   "policy": "mlp2_scratch",
+   "sim": "crazyflow",
+   "mass": "native",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.015517414804979163,
+   "err_seen_mean_m": 0.01690995290495899,
+   "max_true_p95_m": 0.09978053036322647,
+   "per_type_err_true_m": {
+    "line": 0.020427187492747186,
+    "circle8": 0.023710010387027657,
+    "wander": 0.007985865961123837,
+    "replay": 0.009946595379017967
+   },
+   "wall_s": 4.115123271942139,
+   "meta": {
+    "sim": "crazyflow",
+    "version": "0.4.0",
+    "drone": "cf2x_P250",
+    "dynamics": "first_principles",
+    "integrator": "rk4",
+    "freq_hz": 1000,
+    "attitude_freq_hz": 500,
+    "attitude_controller": "Crazyflow Mellinger attitude controller (NOT the firmware PID)",
+    "mass_mode": "native",
+    "mass": 0.0318,
+    "native_mass": 0.0318,
+    "g": 9.81,
+    "firmware": {
+     "version": "2026.08",
+     "min_thrust": 1000,
+     "max_thrust": 60000,
+     "thrust_max_n": 0.12,
+     "thrust_min_n": 0.012817578393224994
+    },
+    "delay_steps": 1,
+    "noise": 0.0,
+    "seed": 0,
+    "cmd_hz": 100,
+    "log_vector": "truth: pos/vel world(=takeoff frame), rpy deg (pitch=-theta), gyro = true body rate deg/s (no filter), vbat 3.8 V const",
+    "policy": {
+     "policy": "/Users/ezo/cfsim/models/track/student_scratch.npz",
+     "module": "/Users/ezo/cfsim/runtime/mlp.py"
+    },
+    "n_cases": 64,
+    "wall_s": 4.115123271942139,
+    "floor": "Crazyflow clips z >= -1 mm; harness ends the case on floor contact (closed_loop_common)"
+   }
+  },
+  {
+   "policy": "mlp2_scratch",
+   "sim": "gpd-dyn",
+   "mass": "matched",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.013786824234034994,
+   "err_seen_mean_m": 0.013342757552860362,
+   "max_true_p95_m": 0.10862130672459357,
+   "per_type_err_true_m": {
+    "line": 0.019606634106976963,
+    "circle8": 0.021389690651868264,
+    "wander": 0.006137578220255251,
+    "replay": 0.008013393957039495
+   },
+   "wall_s": 13.717900037765503,
+   "meta": {
+    "sim": "gym-pybullet-drones+pycffirmware",
+    "physics": "dyn",
+    "pyb_freq_hz": 1000,
+    "pid_dterm": "error",
+    "damping": "zero",
+    "mass_mode": "matched",
+    "mass": 0.0306,
+    "native_mass": 0.027,
+    "g": 9.8,
+    "vbat": 3.8,
+    "firmware": {
+     "version": "2026.08",
+     "min_thrust": 1000,
+     "max_thrust": 60000,
+     "thrust_max_n": 0.12,
+     "thrust_min_n": 0.012817578393224994
+    },
+    "controller": "pycffirmware controllerPid (real firmware C, 2021 fork)",
+    "delay_steps": 1,
+    "noise": 0.0,
+    "seed": 0,
+    "cmd_hz": 100,
+    "log_vector": "truth pos/vel (world = takeoff frame), rpy deg (pitch=-theta), gyro = firmware lpf2p-filtered gyro deg/s, vbat 3.8 V const",
+    "policy": {
+     "policy": "/Users/ezo/cfsim/models/track/student_scratch.npz",
+     "module": "/Users/ezo/cfsim/runtime/mlp.py"
+    },
+    "n_cases": 64,
+    "workers": 8,
+    "wall_s": 13.717900037765503,
+    "floor": "DYN has no floor; harness ends the case on floor contact (closed_loop_common)"
+   }
+  },
+  {
+   "policy": "mlp2_scratch",
+   "sim": "gpd-dyn",
+   "mass": "native",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.017988996187897555,
+   "err_seen_mean_m": 0.01796564244057737,
+   "max_true_p95_m": 0.11027904866270959,
+   "per_type_err_true_m": {
+    "line": 0.02316463523388859,
+    "circle8": 0.0246032515962809,
+    "wander": 0.011627803342581773,
+    "replay": 0.012560294578838959
+   },
+   "wall_s": 13.720340013504028,
+   "meta": {
+    "sim": "gym-pybullet-drones+pycffirmware",
+    "physics": "dyn",
+    "pyb_freq_hz": 1000,
+    "pid_dterm": "error",
+    "damping": "zero",
+    "mass_mode": "native",
+    "mass": 0.027,
+    "native_mass": 0.027,
+    "g": 9.8,
+    "vbat": 3.8,
+    "firmware": {
+     "version": "2026.08",
+     "min_thrust": 1000,
+     "max_thrust": 60000,
+     "thrust_max_n": 0.12,
+     "thrust_min_n": 0.012817578393224994
+    },
+    "controller": "pycffirmware controllerPid (real firmware C, 2021 fork)",
+    "delay_steps": 1,
+    "noise": 0.0,
+    "seed": 0,
+    "cmd_hz": 100,
+    "log_vector": "truth pos/vel (world = takeoff frame), rpy deg (pitch=-theta), gyro = firmware lpf2p-filtered gyro deg/s, vbat 3.8 V const",
+    "policy": {
+     "policy": "/Users/ezo/cfsim/models/track/student_scratch.npz",
+     "module": "/Users/ezo/cfsim/runtime/mlp.py"
+    },
+    "n_cases": 64,
+    "workers": 8,
+    "wall_s": 13.720340013504028,
+    "floor": "DYN has no floor; harness ends the case on floor contact (closed_loop_common)"
+   }
+  },
+  {
+   "policy": "mlp2_scratch",
+   "sim": "cfsim-nominal",
+   "mass": "matched",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.014573307352658712,
+   "err_seen_mean_m": 0.01602279477325414,
+   "max_true_p95_m": 0.09919786182118667,
+   "per_type_err_true_m": {
+    "line": 0.01960815207769802,
+    "circle8": 0.022498382447344978,
+    "wander": 0.00713737771602816,
+    "replay": 0.00904931716956369
+   },
+   "wall_s": 0.40192103385925293,
+   "meta": {
+    "sim": "cfsim-nominal",
+    "randomize": false,
+    "extras": "none",
+    "harness_delay_steps": 1,
+    "harness_noise": 0.0,
+    "policy": {
+     "policy": "/Users/ezo/cfsim/models/track/student_scratch.npz",
+     "module": "/Users/ezo/cfsim/runtime/mlp.py"
+    },
+    "cmd_hz": 100,
+    "n_cases": 64,
+    "wall_s": 0.40192103385925293
+   }
+  },
+  {
+   "policy": "mlp1",
+   "sim": "crazyflow",
+   "mass": "matched",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.10072592473994632,
+   "err_seen_mean_m": 0.10261212749632706,
+   "max_true_p95_m": 0.2252055235875624,
+   "per_type_err_true_m": {
+    "line": 0.10427056222497101,
+    "circle8": 0.14206755100277502,
+    "wander": 0.08248657782009423,
+    "replay": 0.07407900791194501
+   },
+   "wall_s": 4.2465338706970215,
+   "meta": {
+    "sim": "crazyflow",
+    "version": "0.4.0",
+    "drone": "cf2x_P250",
+    "dynamics": "first_principles",
+    "integrator": "rk4",
+    "freq_hz": 1000,
+    "attitude_freq_hz": 500,
+    "attitude_controller": "Crazyflow Mellinger attitude controller (NOT the firmware PID)",
+    "mass_mode": "matched",
+    "mass": 0.0306,
+    "native_mass": 0.0318,
+    "g": 9.81,
+    "firmware": {
+     "version": "2026.08",
+     "min_thrust": 1000,
+     "max_thrust": 60000,
+     "thrust_max_n": 0.12,
+     "thrust_min_n": 0.012817578393224994
+    },
+    "delay_steps": 1,
+    "noise": 0.0,
+    "seed": 0,
+    "cmd_hz": 100,
+    "log_vector": "truth: pos/vel world(=takeoff frame), rpy deg (pitch=-theta), gyro = true body rate deg/s (no filter), vbat 3.8 V const",
+    "policy": {
+     "policy": "/Users/ezo/cfsim/models/fly/student.npz",
+     "module": "/Users/ezo/cfsim/runtime/mlp.py"
+    },
+    "n_cases": 64,
+    "wall_s": 4.2465338706970215,
+    "floor": "Crazyflow clips z >= -1 mm; harness ends the case on floor contact (closed_loop_common)"
+   }
+  },
+  {
+   "policy": "mlp1",
+   "sim": "crazyflow",
+   "mass": "native",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.10049887135488747,
+   "err_seen_mean_m": 0.10238616889957838,
+   "max_true_p95_m": 0.22328233031287173,
+   "per_type_err_true_m": {
+    "line": 0.10398098592700358,
+    "circle8": 0.14167344244404734,
+    "wander": 0.08217792542581917,
+    "replay": 0.07416313162267972
+   },
+   "wall_s": 4.228286981582642,
+   "meta": {
+    "sim": "crazyflow",
+    "version": "0.4.0",
+    "drone": "cf2x_P250",
+    "dynamics": "first_principles",
+    "integrator": "rk4",
+    "freq_hz": 1000,
+    "attitude_freq_hz": 500,
+    "attitude_controller": "Crazyflow Mellinger attitude controller (NOT the firmware PID)",
+    "mass_mode": "native",
+    "mass": 0.0318,
+    "native_mass": 0.0318,
+    "g": 9.81,
+    "firmware": {
+     "version": "2026.08",
+     "min_thrust": 1000,
+     "max_thrust": 60000,
+     "thrust_max_n": 0.12,
+     "thrust_min_n": 0.012817578393224994
+    },
+    "delay_steps": 1,
+    "noise": 0.0,
+    "seed": 0,
+    "cmd_hz": 100,
+    "log_vector": "truth: pos/vel world(=takeoff frame), rpy deg (pitch=-theta), gyro = true body rate deg/s (no filter), vbat 3.8 V const",
+    "policy": {
+     "policy": "/Users/ezo/cfsim/models/fly/student.npz",
+     "module": "/Users/ezo/cfsim/runtime/mlp.py"
+    },
+    "n_cases": 64,
+    "wall_s": 4.228286981582642,
+    "floor": "Crazyflow clips z >= -1 mm; harness ends the case on floor contact (closed_loop_common)"
+   }
+  },
+  {
+   "policy": "mlp1",
+   "sim": "gpd-dyn",
+   "mass": "matched",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.09264913438712977,
+   "err_seen_mean_m": 0.0945455239274696,
+   "max_true_p95_m": 0.21024482650146462,
+   "per_type_err_true_m": {
+    "line": 0.09583279103453946,
+    "circle8": 0.13079115818407905,
+    "wander": 0.07559893084757077,
+    "replay": 0.06837365748232976
+   },
+   "wall_s": 14.033812046051025,
+   "meta": {
+    "sim": "gym-pybullet-drones+pycffirmware",
+    "physics": "dyn",
+    "pyb_freq_hz": 1000,
+    "pid_dterm": "error",
+    "damping": "zero",
+    "mass_mode": "matched",
+    "mass": 0.0306,
+    "native_mass": 0.027,
+    "g": 9.8,
+    "vbat": 3.8,
+    "firmware": {
+     "version": "2026.08",
+     "min_thrust": 1000,
+     "max_thrust": 60000,
+     "thrust_max_n": 0.12,
+     "thrust_min_n": 0.012817578393224994
+    },
+    "controller": "pycffirmware controllerPid (real firmware C, 2021 fork)",
+    "delay_steps": 1,
+    "noise": 0.0,
+    "seed": 0,
+    "cmd_hz": 100,
+    "log_vector": "truth pos/vel (world = takeoff frame), rpy deg (pitch=-theta), gyro = firmware lpf2p-filtered gyro deg/s, vbat 3.8 V const",
+    "policy": {
+     "policy": "/Users/ezo/cfsim/models/fly/student.npz",
+     "module": "/Users/ezo/cfsim/runtime/mlp.py"
+    },
+    "n_cases": 64,
+    "workers": 8,
+    "wall_s": 14.033812046051025,
+    "floor": "DYN has no floor; harness ends the case on floor contact (closed_loop_common)"
+   }
+  },
+  {
+   "policy": "mlp1",
+   "sim": "gpd-dyn",
+   "mass": "native",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.09335424884830346,
+   "err_seen_mean_m": 0.09524085181816126,
+   "max_true_p95_m": 0.215279235158884,
+   "per_type_err_true_m": {
+    "line": 0.09685177855151698,
+    "circle8": 0.1314738386158778,
+    "wander": 0.07669889721291068,
+    "replay": 0.06839248101290843
+   },
+   "wall_s": 14.02171516418457,
+   "meta": {
+    "sim": "gym-pybullet-drones+pycffirmware",
+    "physics": "dyn",
+    "pyb_freq_hz": 1000,
+    "pid_dterm": "error",
+    "damping": "zero",
+    "mass_mode": "native",
+    "mass": 0.027,
+    "native_mass": 0.027,
+    "g": 9.8,
+    "vbat": 3.8,
+    "firmware": {
+     "version": "2026.08",
+     "min_thrust": 1000,
+     "max_thrust": 60000,
+     "thrust_max_n": 0.12,
+     "thrust_min_n": 0.012817578393224994
+    },
+    "controller": "pycffirmware controllerPid (real firmware C, 2021 fork)",
+    "delay_steps": 1,
+    "noise": 0.0,
+    "seed": 0,
+    "cmd_hz": 100,
+    "log_vector": "truth pos/vel (world = takeoff frame), rpy deg (pitch=-theta), gyro = firmware lpf2p-filtered gyro deg/s, vbat 3.8 V const",
+    "policy": {
+     "policy": "/Users/ezo/cfsim/models/fly/student.npz",
+     "module": "/Users/ezo/cfsim/runtime/mlp.py"
+    },
+    "n_cases": 64,
+    "workers": 8,
+    "wall_s": 14.02171516418457,
+    "floor": "DYN has no floor; harness ends the case on floor contact (closed_loop_common)"
+   }
+  },
+  {
+   "policy": "mlp1",
+   "sim": "cfsim-nominal",
+   "mass": "matched",
+   "n_cases": 64,
+   "n_crash": 0,
+   "crash_reasons": [],
+   "err_true_mean_m": 0.10033534698949581,
+   "err_seen_mean_m": 0.1022205134208242,
+   "max_true_p95_m": 0.2238413732059273,
+   "per_type_err_true_m": {
+    "line": 0.10373366134623664,
+    "circle8": 0.14129631982063845,
+    "wander": 0.08236267028390928,
+    "replay": 0.07394873650719891
+   },
+   "wall_s": 0.4267618656158447,
+   "meta": {
+    "sim": "cfsim-nominal",
+    "randomize": false,
+    "extras": "none",
+    "harness_delay_steps": 1,
+    "harness_noise": 0.0,
+    "policy": {
+     "policy": "/Users/ezo/cfsim/models/fly/student.npz",
+     "module": "/Users/ezo/cfsim/runtime/mlp.py"
+    },
+    "cmd_hz": 100,
+    "n_cases": 64,
+    "wall_s": 0.4267618656158447
+   }
+  }
+ ],
+ "T5": {
+  "rows": [
+   {
+    "sim": "crazyflow",
+    "mass": "matched",
+    "teacher_err_m": 0.01510305038694703,
+    "mlp2_err_m": 0.015074654642306565,
+    "threshold_m": 0.022654575580420545,
+    "ratio": 0.9981198669200624,
+    "teacher_crashes": 0,
+    "mlp2_crashes": 0,
+    "pass": true
+   },
+   {
+    "sim": "crazyflow",
+    "mass": "native",
+    "teacher_err_m": 0.015607008151858157,
+    "mlp2_err_m": 0.015566435327237896,
+    "threshold_m": 0.023410512227787235,
+    "ratio": 0.9974003457789294,
+    "teacher_crashes": 0,
+    "mlp2_crashes": 0,
+    "pass": true
+   },
+   {
+    "sim": "gpd-dyn",
+    "mass": "matched",
+    "teacher_err_m": 0.01382828223113054,
+    "mlp2_err_m": 0.013746805482311282,
+    "threshold_m": 0.02074242334669581,
+    "ratio": 0.9941079631253232,
+    "teacher_crashes": 0,
+    "mlp2_crashes": 0,
+    "pass": true
+   },
+   {
+    "sim": "gpd-dyn",
+    "mass": "native",
+    "teacher_err_m": 0.018030569589984256,
+    "mlp2_err_m": 0.018002489137955602,
+    "threshold_m": 0.027045854384976385,
+    "ratio": 0.998442619802524,
+    "teacher_crashes": 0,
+    "mlp2_crashes": 0,
+    "pass": true
+   }
+  ],
+  "pass": true,
+  "mlp2_tag": "mlp2",
+  "ratio": 1.5,
+  "extra_crashes": 1
+ },
+ "errors": {}
+}

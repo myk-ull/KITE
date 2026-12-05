@@ -1,0 +1,24 @@
+[moving full] teacher: err_est 0.0323 err_true 0.1333 crash(all types) 0.0002; per type {"line": 0.0361, "circle8": 0.0349, "wander": 0.0288, "replay": 0.0292, "jump": 0.1979}
+[moving full] mlp2: err_est 0.0322 err_true 0.1333 crash(all types) 0.0002; per type {"line": 0.0361, "circle8": 0.0349, "wander": 0.0288, "replay": 0.0292, "jump": 0.1979}
+[moving full] mlp2_scratch: err_est 0.0322 err_true 0.1333 crash(all types) 0.0005; per type {"line": 0.0361, "circle8": 0.0349, "wander": 0.0288, "replay": 0.0291, "jump": 0.1975}
+[moving full] mlp1: err_est 0.1058 err_true 0.1722 crash(all types) 0.0002; per type {"line": 0.1068, "circle8": 0.1399, "wander": 0.0919, "replay": 0.0845, "jump": 0.1979}
+[moving no_est] teacher: err_est 0.0215 err_true 0.0215 crash(all types) 0.0000; per type {"line": 0.0271, "circle8": 0.0251, "wander": 0.017, "replay": 0.0167, "jump": 0.189}
+[moving no_est] mlp2: err_est 0.0215 err_true 0.0215 crash(all types) 0.0000; per type {"line": 0.0271, "circle8": 0.0251, "wander": 0.017, "replay": 0.0167, "jump": 0.1892}
+[moving no_est] mlp2_scratch: err_est 0.0214 err_true 0.0214 crash(all types) 0.0002; per type {"line": 0.0271, "circle8": 0.025, "wander": 0.0169, "replay": 0.0166, "jump": 0.1888}
+[moving no_est] mlp1: err_est 0.1036 err_true 0.1036 crash(all types) 0.0000; per type {"line": 0.1047, "circle8": 0.1396, "wander": 0.0899, "replay": 0.0802, "jump": 0.1891}
+[t4 full] mlp1: success 0.2590 on estimate 0.9852 crash 0.0012
+[t4 full] mlp2: success 0.2590 on estimate 0.9852 crash 0.0012
+[t4 full] mlp2_scratch: success 0.2594 on estimate 0.9855 crash 0.0017
+[t4 no_est] mlp1: success 0.9982 on estimate 0.9982 crash 0.0000
+[t4 no_est] mlp2: success 0.9983 on estimate 0.9983 crash 0.0000
+[t4 no_est] mlp2_scratch: success 0.9983 on estimate 0.9983 crash 0.0000
+[stretch] teacher: err_est 0.1198 err_true 0.1974 crash 0.0068
+[stretch] mlp2: err_est 0.1235 err_true 0.2013 crash 0.0020
+[stretch] mlp2_scratch: err_est 0.1256 err_true 0.2032 crash 0.0020
+[stretch] mlp1: err_est 0.2042 err_true 0.2698 crash 0.0010
+T1_teacher_err_est_le_0.10: 0.032255 vs 0.1 -> PASS
+T2_mlp2_err_est_le_0.10_and_1.2x_teacher: 0.032227 vs 0.038706 -> PASS
+T3_mlp2_crash_le_teacher_plus_1pp: 0.000244 vs 0.010244 -> PASS
+T4_fixed_marker_within_5pp_of_mlp1: {"success_true": 0.258954, "success_est": 0.985231} vs {"success_true": 0.208954, "success_est": 0.935231} -> PASS
+T5_cross_sim: null vs null -> PASS
+wrote models/track/eval/results.json

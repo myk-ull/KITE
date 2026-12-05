@@ -1,0 +1,204 @@
+{
+ "seeds": [
+  900001,
+  900002,
+  900003,
+  900004
+ ],
+ "n_per_seed": 1024,
+ "student": "models/fly/student.npz",
+ "conditions": {
+  "full": {
+   "summary": {
+    "expert": {
+     "n_segments": 8125,
+     "n_episodes": 4096,
+     "success": 0.18769230769230769,
+     "crash_rate_episode": 0.003173828125,
+     "crash_rate_segment": 0.0018461538461538461,
+     "reached_share": 0.6828606658446362,
+     "ttt_median_s": 1.85,
+     "rms_hold_median_m": 0.1591994863832505,
+     "rms_hold_mean_m": 0.1993932038807946,
+     "rms_hold_success_median_m": 0.06449015238870116,
+     "max_tilt_median_deg": 23.764816529117287,
+     "max_tilt_p99_deg": 29.22902865610019,
+     "sat_hi_mean": 0.03366203218605773,
+     "sat_lo_mean": 0.008485956774074764,
+     "final_err_median_m": 0.1617443487709946,
+     "diag_success_on_estimate": 0.9102769230769231,
+     "diag_estimator_floor": 0.24467692307692307,
+     "diag_est_err_hold_median_m": 0.1495822373150807,
+     "diag_success_r025": 0.6582153846153846,
+     "success_air": 0.17276422764227642,
+     "success_floor": 0.20171878730007162,
+     "success_first_seg": 0.234375,
+     "success_later_seg": 0.14023330851327873,
+     "status_counts": {
+      "0": 4083,
+      "1": 1,
+      "2": 12
+     }
+    },
+    "student": {
+     "n_segments": 8125,
+     "n_episodes": 4096,
+     "success": 0.16516923076923076,
+     "crash_rate_episode": 0.00341796875,
+     "crash_rate_segment": 0.0022153846153846156,
+     "reached_share": 0.6875539657086468,
+     "ttt_median_s": 1.85,
+     "rms_hold_median_m": 0.15946680316112358,
+     "rms_hold_mean_m": 0.20045961324154862,
+     "rms_hold_success_median_m": 0.06297815487877385,
+     "max_tilt_median_deg": 23.63160828553574,
+     "max_tilt_p99_deg": 29.094119288967878,
+     "sat_hi_mean": 0.017815613319093242,
+     "sat_lo_mean": 0.0033957679311831194,
+     "final_err_median_m": 0.16301975962154375,
+     "diag_success_on_estimate": 0.8477538461538462,
+     "diag_estimator_floor": 0.2459076923076923,
+     "diag_est_err_hold_median_m": 0.149016082214747,
+     "diag_success_r025": 0.6562461538461538,
+     "success_air": 0.13948170731707318,
+     "success_floor": 0.18930532346622106,
+     "success_first_seg": 0.208251953125,
+     "success_later_seg": 0.12137006701414743,
+     "status_counts": {
+      "0": 4082,
+      "1": 2,
+      "2": 12
+     }
+    }
+   },
+   "criteria": {
+    "1_expert_success_ge_0.95": {
+     "value": 0.18769230769230769,
+     "threshold": 0.95,
+     "pass": false
+    },
+    "2_student_success_ge_expert_minus_5pp": {
+     "value": 0.16516923076923076,
+     "threshold": 0.13769230769230767,
+     "pass": true
+    },
+    "3_student_crash_le_expert_plus_1pp": {
+     "value": 0.00341796875,
+     "threshold": 0.013173828125,
+     "pass": true
+    },
+    "4a_student_hover_rms_le_1.5x_expert": {
+     "value": 0.15946680316112358,
+     "threshold": 0.23879922957487573,
+     "pass": true
+    },
+    "4b_student_median_ttt_le_1.2x_expert": {
+     "value": 1.85,
+     "threshold": 2.22,
+     "pass": true
+    }
+   },
+   "amendment_A1": {
+    "A1b_expert_success_on_estimate_full_ge_0.95": {
+     "value": 0.9102769230769231,
+     "threshold": 0.95,
+     "pass": false
+    }
+   }
+  },
+  "no_est": {
+   "summary": {
+    "expert": {
+     "n_segments": 8125,
+     "n_episodes": 4096,
+     "success": 0.9976615384615385,
+     "crash_rate_episode": 0.0,
+     "crash_rate_segment": 0.0,
+     "reached_share": 1.0,
+     "ttt_median_s": 1.72,
+     "rms_hold_median_m": 0.022006425174266375,
+     "rms_hold_mean_m": 0.026021306775847693,
+     "rms_hold_success_median_m": 0.021920271270779834,
+     "max_tilt_median_deg": 23.70537821896954,
+     "max_tilt_p99_deg": 28.911930843307083,
+     "sat_hi_mean": 0.03214815384615385,
+     "sat_lo_mean": 0.007869179487179486,
+     "final_err_median_m": 0.016892063042067768,
+     "diag_success_on_estimate": 0.9976615384615385,
+     "diag_estimator_floor": 1.0,
+     "diag_est_err_hold_median_m": 0.0,
+     "diag_success_r025": 0.9998769230769231,
+     "success_air": 1.0,
+     "success_floor": 0.9954643112914777,
+     "success_first_seg": 0.995361328125,
+     "success_later_seg": 1.0,
+     "status_counts": {
+      "0": 4096
+     }
+    },
+    "student": {
+     "n_segments": 8125,
+     "n_episodes": 4096,
+     "success": 0.9947076923076923,
+     "crash_rate_episode": 0.0,
+     "crash_rate_segment": 0.0,
+     "reached_share": 1.0,
+     "ttt_median_s": 1.72,
+     "rms_hold_median_m": 0.025876566044238377,
+     "rms_hold_mean_m": 0.028366036002518715,
+     "rms_hold_success_median_m": 0.025801186346838874,
+     "max_tilt_median_deg": 23.529988518729358,
+     "max_tilt_p99_deg": 28.600312950050654,
+     "sat_hi_mean": 0.017203128205128204,
+     "sat_lo_mean": 0.0028232820512820514,
+     "final_err_median_m": 0.01751650412443167,
+     "diag_success_on_estimate": 0.9947076923076923,
+     "diag_estimator_floor": 1.0,
+     "diag_est_err_hold_median_m": 0.0,
+     "diag_success_r025": 0.9998769230769231,
+     "success_air": 0.9972052845528455,
+     "success_floor": 0.992360945333015,
+     "success_first_seg": 0.992919921875,
+     "success_later_seg": 0.9965251923554231,
+     "status_counts": {
+      "0": 4096
+     }
+    }
+   },
+   "criteria": {
+    "1_expert_success_ge_0.95": {
+     "value": 0.9976615384615385,
+     "threshold": 0.95,
+     "pass": true
+    },
+    "2_student_success_ge_expert_minus_5pp": {
+     "value": 0.9947076923076923,
+     "threshold": 0.9476615384615384,
+     "pass": true
+    },
+    "3_student_crash_le_expert_plus_1pp": {
+     "value": 0.0,
+     "threshold": 0.01,
+     "pass": true
+    },
+    "4a_student_hover_rms_le_1.5x_expert": {
+     "value": 0.025876566044238377,
+     "threshold": 0.03300963776139956,
+     "pass": true
+    },
+    "4b_student_median_ttt_le_1.2x_expert": {
+     "value": 1.72,
+     "threshold": 2.064,
+     "pass": true
+    }
+   },
+   "amendment_A1": {
+    "A1a_expert_true_success_no_estimator_ge_0.95": {
+     "value": 0.9976615384615385,
+     "threshold": 0.95,
+     "pass": true
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,33 @@
+  rollout seed 900001 n 1024: success 0.168 crash 0.003 (on estimate 0.917) 1.0 s
+  rollout seed 900002 n 1024: success 0.196 crash 0.006 (on estimate 0.913) 1.0 s
+  rollout seed 900003 n 1024: success 0.190 crash 0.002 (on estimate 0.902) 1.0 s
+  rollout seed 900004 n 1024: success 0.196 crash 0.002 (on estimate 0.909) 1.0 s
+[full] expert: {"n_segments": 8125, "n_episodes": 4096, "success": 0.1877, "crash_rate_episode": 0.0032, "crash_rate_segment": 0.0018, "reached_share": 0.6829, "ttt_median_s": 1.85, "rms_hold_median_m": 0.1592, "rms_hold_mean_m": 0.1994, "rms_hold_success_median_m": 0.0645, "max_tilt_median_deg": 23.7648, "max_tilt_p99_deg": 29.229, "sat_hi_mean": 0.0337, "sat_lo_mean": 0.0085, "final_err_median_m": 0.1617, "diag_success_on_estimate": 0.9103, "diag_estimator_floor": 0.2447, "diag_est_err_hold_median_m": 0.1496, "diag_success_r025": 0.6582, "success_air": 0.1728, "success_floor": 0.2017, "success_first_seg": 0.2344, "success_later_seg": 0.1402, "status_counts": {"0": 4083, "1": 1, "2": 12}}
+  rollout seed 900001 n 1024: success 0.149 crash 0.002 (on estimate 0.854) 1.4 s
+  rollout seed 900002 n 1024: success 0.175 crash 0.008 (on estimate 0.847) 1.4 s
+  rollout seed 900003 n 1024: success 0.161 crash 0.002 (on estimate 0.841) 1.4 s
+  rollout seed 900004 n 1024: success 0.176 crash 0.002 (on estimate 0.849) 1.5 s
+[full] student: {"n_segments": 8125, "n_episodes": 4096, "success": 0.1652, "crash_rate_episode": 0.0034, "crash_rate_segment": 0.0022, "reached_share": 0.6876, "ttt_median_s": 1.85, "rms_hold_median_m": 0.1595, "rms_hold_mean_m": 0.2005, "rms_hold_success_median_m": 0.063, "max_tilt_median_deg": 23.6316, "max_tilt_p99_deg": 29.0941, "sat_hi_mean": 0.0178, "sat_lo_mean": 0.0034, "final_err_median_m": 0.163, "diag_success_on_estimate": 0.8478, "diag_estimator_floor": 0.2459, "diag_est_err_hold_median_m": 0.149, "diag_success_r025": 0.6562, "success_air": 0.1395, "success_floor": 0.1893, "success_first_seg": 0.2083, "success_later_seg": 0.1214, "status_counts": {"0": 4082, "1": 2, "2": 12}}
+  [full] 1_expert_success_ge_0.95: 0.1877 vs 0.9500 -> FAIL
+  [full] 2_student_success_ge_expert_minus_5pp: 0.1652 vs 0.1377 -> PASS
+  [full] 3_student_crash_le_expert_plus_1pp: 0.0034 vs 0.0132 -> PASS
+  [full] 4a_student_hover_rms_le_1.5x_expert: 0.1595 vs 0.2388 -> PASS
+  [full] 4b_student_median_ttt_le_1.2x_expert: 1.8500 vs 2.2200 -> PASS
+  [full] A1b_expert_success_on_estimate_full_ge_0.95: 0.9103 vs 0.9500 -> FAIL
+  rollout seed 900001 n 1024: success 0.998 crash 0.000 (on estimate 0.998) 1.0 s
+  rollout seed 900002 n 1024: success 0.997 crash 0.000 (on estimate 0.997) 1.0 s
+  rollout seed 900003 n 1024: success 0.997 crash 0.000 (on estimate 0.997) 1.0 s
+  rollout seed 900004 n 1024: success 0.999 crash 0.000 (on estimate 0.999) 1.0 s
+[no_est] expert: {"n_segments": 8125, "n_episodes": 4096, "success": 0.9977, "crash_rate_episode": 0.0, "crash_rate_segment": 0.0, "reached_share": 1.0, "ttt_median_s": 1.72, "rms_hold_median_m": 0.022, "rms_hold_mean_m": 0.026, "rms_hold_success_median_m": 0.0219, "max_tilt_median_deg": 23.7054, "max_tilt_p99_deg": 28.9119, "sat_hi_mean": 0.0321, "sat_lo_mean": 0.0079, "final_err_median_m": 0.0169, "diag_success_on_estimate": 0.9977, "diag_estimator_floor": 1.0, "diag_est_err_hold_median_m": 0.0, "diag_success_r025": 0.9999, "success_air": 1.0, "success_floor": 0.9955, "success_first_seg": 0.9954, "success_later_seg": 1.0, "status_counts": {"0": 4096}}
+  rollout seed 900001 n 1024: success 0.997 crash 0.000 (on estimate 0.997) 1.5 s
+  rollout seed 900002 n 1024: success 0.994 crash 0.000 (on estimate 0.994) 1.5 s
+  rollout seed 900003 n 1024: success 0.993 crash 0.000 (on estimate 0.993) 1.5 s
+  rollout seed 900004 n 1024: success 0.995 crash 0.000 (on estimate 0.995) 1.5 s
+[no_est] student: {"n_segments": 8125, "n_episodes": 4096, "success": 0.9947, "crash_rate_episode": 0.0, "crash_rate_segment": 0.0, "reached_share": 1.0, "ttt_median_s": 1.72, "rms_hold_median_m": 0.0259, "rms_hold_mean_m": 0.0284, "rms_hold_success_median_m": 0.0258, "max_tilt_median_deg": 23.53, "max_tilt_p99_deg": 28.6003, "sat_hi_mean": 0.0172, "sat_lo_mean": 0.0028, "final_err_median_m": 0.0175, "diag_success_on_estimate": 0.9947, "diag_estimator_floor": 1.0, "diag_est_err_hold_median_m": 0.0, "diag_success_r025": 0.9999, "success_air": 0.9972, "success_floor": 0.9924, "success_first_seg": 0.9929, "success_later_seg": 0.9965, "status_counts": {"0": 4096}}
+  [no_est] 1_expert_success_ge_0.95: 0.9977 vs 0.9500 -> PASS
+  [no_est] 2_student_success_ge_expert_minus_5pp: 0.9947 vs 0.9477 -> PASS
+  [no_est] 3_student_crash_le_expert_plus_1pp: 0.0000 vs 0.0100 -> PASS
+  [no_est] 4a_student_hover_rms_le_1.5x_expert: 0.0259 vs 0.0330 -> PASS
+  [no_est] 4b_student_median_ttt_le_1.2x_expert: 1.7200 vs 2.0640 -> PASS
+  [no_est] A1a_expert_true_success_no_estimator_ge_0.95: 0.9977 vs 0.9500 -> PASS
+wrote models/fly/eval/results.json

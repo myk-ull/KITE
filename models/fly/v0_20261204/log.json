@@ -1,0 +1,288 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "model": "models/fly/round0.npz",
+   "rows": 4908047,
+   "val": {
+    "full": {
+     "success": 0.022080471050049066,
+     "crash_rate_episode": 0.00634765625,
+     "rms_hold_median_m": 0.20346129747755404,
+     "ttt_median_s": 2.06,
+     "diag_success_on_estimate": 0.1633954857703631,
+     "diag_success_r025": 0.489450441609421,
+     "max_tilt_p99_deg": 29.10893987023261,
+     "sat_hi_mean": 0.018372420744716098
+    },
+    "no_est": {
+     "success": 0.3591756624141315,
+     "crash_rate_episode": 0.001953125,
+     "rms_hold_median_m": 0.09419945944469504,
+     "ttt_median_s": 1.93,
+     "diag_success_on_estimate": 0.3591756624141315,
+     "diag_success_r025": 0.9631992149165849,
+     "max_tilt_p99_deg": 28.47046559323038,
+     "sat_hi_mean": 0.01779068659443937
+    }
+   }
+  },
+  {
+   "round": 1,
+   "model": "models/fly/round1.npz",
+   "rows": 7360460,
+   "rollout": {
+    "success": 0.02069967316305532,
+    "crash_rate_episode": 0.006103515625,
+    "rms_hold_median_m": 0.20111477782890158,
+    "ttt_median_s": 2.07,
+    "diag_success_on_estimate": 0.1669289432272122,
+    "diag_success_r025": 0.4895291126982206,
+    "max_tilt_p99_deg": 29.01164570774169,
+    "sat_hi_mean": 0.01828017042191468
+   },
+   "val_mse_norm": [
+    0.0009251235169358552,
+    0.0009279510704800487,
+    3.866558415666077e-07,
+    0.018977787345647812
+   ],
+   "val": {
+    "full": {
+     "success": 0.12144259077526988,
+     "crash_rate_episode": 0.00341796875,
+     "rms_hold_median_m": 0.17109984481975674,
+     "ttt_median_s": 1.95,
+     "diag_success_on_estimate": 0.719332679097154,
+     "diag_success_r025": 0.6290480863591756,
+     "max_tilt_p99_deg": 28.9703574619746,
+     "sat_hi_mean": 0.02173525333345267
+    },
+    "no_est": {
+     "success": 0.9509322865554465,
+     "crash_rate_episode": 0.0,
+     "rms_hold_median_m": 0.040882128968998885,
+     "ttt_median_s": 1.8,
+     "diag_success_on_estimate": 0.9509322865554465,
+     "diag_success_r025": 0.9995093228655545,
+     "max_tilt_p99_deg": 28.450101627762116,
+     "sat_hi_mean": 0.020314646712463198
+    }
+   },
+   "time_s": 28.90714693069458
+  },
+  {
+   "round": 2,
+   "model": "models/fly/round2.npz",
+   "rows": 9814800,
+   "rollout": {
+    "success": 0.12845508390918065,
+    "crash_rate_episode": 0.004638671875,
+    "rms_hold_median_m": 0.16412757664941047,
+    "ttt_median_s": 1.93,
+    "diag_success_on_estimate": 0.7305034550839091,
+    "diag_success_r025": 0.650542941757157,
+    "max_tilt_p99_deg": 28.90797316637384,
+    "sat_hi_mean": 0.021519294827551858
+   },
+   "val_mse_norm": [
+    0.0007257507531903684,
+    0.000608688744250685,
+    1.745848265954919e-07,
+    0.03247222676873207
+   ],
+   "val": {
+    "full": {
+     "success": 0.1332188420019627,
+     "crash_rate_episode": 0.00390625,
+     "rms_hold_median_m": 0.17046931554298894,
+     "ttt_median_s": 1.9,
+     "diag_success_on_estimate": 0.7205593719332679,
+     "diag_success_r025": 0.6256133464180569,
+     "max_tilt_p99_deg": 28.980517981195774,
+     "sat_hi_mean": 0.016184115508218928
+    },
+    "no_est": {
+     "success": 0.9538763493621197,
+     "crash_rate_episode": 0.0,
+     "rms_hold_median_m": 0.034114781018405746,
+     "ttt_median_s": 1.76,
+     "diag_success_on_estimate": 0.9538763493621197,
+     "diag_success_r025": 0.9997546614327772,
+     "max_tilt_p99_deg": 28.55299014651814,
+     "sat_hi_mean": 0.015827506542361792
+    }
+   },
+   "time_s": 35.9145610332489
+  },
+  {
+   "round": 3,
+   "model": "models/fly/round3.npz",
+   "rows": 12269324,
+   "rollout": {
+    "success": 0.1284984181065953,
+    "crash_rate_episode": 0.004638671875,
+    "rms_hold_median_m": 0.1675486198355322,
+    "ttt_median_s": 1.9,
+    "diag_success_on_estimate": 0.7218301289851545,
+    "diag_success_r025": 0.63592114869798,
+    "max_tilt_p99_deg": 29.123091931015864,
+    "sat_hi_mean": 0.01599886148692289
+   },
+   "val_mse_norm": [
+    0.0005665489006787539,
+    0.0005006049177609384,
+    8.372893489649869e-08,
+    0.03934574872255325
+   ],
+   "val": {
+    "full": {
+     "success": 0.15775269872423944,
+     "crash_rate_episode": 0.00341796875,
+     "rms_hold_median_m": 0.16784535679775686,
+     "ttt_median_s": 1.88,
+     "diag_success_on_estimate": 0.8155053974484789,
+     "diag_success_r025": 0.6300294406280668,
+     "max_tilt_p99_deg": 29.022274954147967,
+     "sat_hi_mean": 0.02016302249507282
+    },
+    "no_est": {
+     "success": 0.9911678115799804,
+     "crash_rate_episode": 0.0,
+     "rms_hold_median_m": 0.02719004600495803,
+     "ttt_median_s": 1.75,
+     "diag_success_on_estimate": 0.9911678115799804,
+     "diag_success_r025": 0.9997546614327772,
+     "max_tilt_p99_deg": 28.577494932422645,
+     "sat_hi_mean": 0.019298331697742886
+    }
+   },
+   "time_s": 42.15826988220215
+  },
+  {
+   "round": 4,
+   "model": "models/fly/round4.npz",
+   "rows": 14723986,
+   "rollout": {
+    "success": 0.16002914035939778,
+    "crash_rate_episode": 0.004150390625,
+    "rms_hold_median_m": 0.1605315783349357,
+    "ttt_median_s": 1.9,
+    "diag_success_on_estimate": 0.8136231180184555,
+    "diag_success_r025": 0.6537153958232151,
+    "max_tilt_p99_deg": 29.25722802477133,
+    "sat_hi_mean": 0.02012787842253451
+   },
+   "val_mse_norm": [
+    0.0004762220778502524,
+    0.00045892104390077293,
+    9.997831540431434e-08,
+    0.042721204459667206
+   ],
+   "val": {
+    "full": {
+     "success": 0.15996074582924436,
+     "crash_rate_episode": 0.00390625,
+     "rms_hold_median_m": 0.1681503135785724,
+     "ttt_median_s": 1.88,
+     "diag_success_on_estimate": 0.8292443572129539,
+     "diag_success_r025": 0.6300294406280668,
+     "max_tilt_p99_deg": 29.10590148090291,
+     "sat_hi_mean": 0.01918143412966213
+    },
+    "no_est": {
+     "success": 0.9938665358194309,
+     "crash_rate_episode": 0.0,
+     "rms_hold_median_m": 0.025846592074231747,
+     "ttt_median_s": 1.75,
+     "diag_success_on_estimate": 0.9938665358194309,
+     "diag_success_r025": 0.9997546614327772,
+     "max_tilt_p99_deg": 28.62369856664321,
+     "sat_hi_mean": 0.018179894504416094
+    }
+   },
+   "time_s": 48.76129603385925
+  },
+  {
+   "round": 5,
+   "model": "models/fly/round5.npz",
+   "rows": 17178014,
+   "rollout": {
+    "success": 0.16075563680682511,
+    "crash_rate_episode": 0.004638671875,
+    "rms_hold_median_m": 0.16231625204417358,
+    "ttt_median_s": 1.88,
+    "diag_success_on_estimate": 0.8247410115783059,
+    "diag_success_r025": 0.6482632541133455,
+    "max_tilt_p99_deg": 29.13159924094253,
+    "sat_hi_mean": 0.01840335544700504
+   },
+   "val_mse_norm": [
+    0.00036586401984095573,
+    0.0003749227907974273,
+    5.187147067431397e-08,
+    0.047018811106681824
+   ],
+   "val": {
+    "full": {
+     "success": 0.1619234543670265,
+     "crash_rate_episode": 0.00390625,
+     "rms_hold_median_m": 0.16797365244020418,
+     "ttt_median_s": 1.88,
+     "diag_success_on_estimate": 0.8299803729146222,
+     "diag_success_r025": 0.6302747791952895,
+     "max_tilt_p99_deg": 29.09927308444986,
+     "sat_hi_mean": 0.01797177756051399
+    },
+    "no_est": {
+     "success": 0.9955839057899902,
+     "crash_rate_episode": 0.0,
+     "rms_hold_median_m": 0.025799350831088433,
+     "ttt_median_s": 1.75,
+     "diag_success_on_estimate": 0.9955839057899902,
+     "diag_success_r025": 0.9997546614327772,
+     "max_tilt_p99_deg": 28.526421026413736,
+     "sat_hi_mean": 0.017205900392541707
+    }
+   },
+   "time_s": 55.41827178001404
+  }
+ ],
+ "config": {
+  "rounds": 5,
+  "n": 4096,
+  "batches": 1,
+  "stride": 2,
+  "epochs": 30,
+  "val_n": 2048,
+  "pick": "best",
+  "dir": "models/fly"
+ },
+ "expert_val": {
+  "full": {
+   "success": 0.17737978410206084,
+   "crash_rate_episode": 0.00439453125,
+   "rms_hold_median_m": 0.16710366987917946,
+   "ttt_median_s": 1.87,
+   "diag_success_on_estimate": 0.8994111874386653,
+   "diag_success_r025": 0.6319921491658489,
+   "max_tilt_p99_deg": 29.168728561579073,
+   "sat_hi_mean": 0.03443582924371902
+  },
+  "no_est": {
+   "success": 0.9980372914622179,
+   "crash_rate_episode": 0.0,
+   "rms_hold_median_m": 0.022270095885426208,
+   "ttt_median_s": 1.74,
+   "diag_success_on_estimate": 0.9980372914622179,
+   "diag_success_r025": 0.9997546614327772,
+   "max_tilt_p99_deg": 28.84559983827933,
+   "sat_hi_mean": 0.032890701668302255
+  }
+ },
+ "final": {
+  "picked": "models/fly/round5.npz",
+  "rule": "best",
+  "total_time_s": 234.6684968471527
+ }
+}
