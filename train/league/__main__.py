@@ -38,6 +38,25 @@ class Settings:
     residual_lr: float = 3e-5
     delta_penalty: float = 0.01
     phase_a_kl: float = 0.01
+    # Residual authority check interval in league updates (OPEN; user 2026-12-05: train it jointly, widen bit by bit).
+    widen_every: int = 25
+
+
+# Residual authority stages: plan-policy §4 and the phase-A curriculum (5 -> 20 -> 50 -> 100 %).
+RESIDUAL_STAGES = (0.05, 0.2, 0.5, 1.0)
+
+
+@torch.no_grad()
+def widen(pilot, fraction):
+    """Re-express a residual's learned offsets and exploration in the wider authority (train.pilot.model.widen)."""
+    old = pilot.cfg.authority_fraction
+    if old:
+        scale = old / fraction
+        output = pilot.net[-1]
+        output.weight.mul_(scale)
+        output.bias.mul_(scale)
+        pilot.log_std.add_(output.bias.new_tensor(scale).log())
+    pilot.cfg = replace(pilot.cfg, authority_fraction=fraction)
 
 
 def checkpoint(directory, brains, label, phase, update, run_update, elapsed_s, pilot=None):
@@ -112,7 +131,13 @@ def imitation(args, cfg, resources, brains, started):
 
 def league(args, cfg, resources, brains, started, offset):
     use_residual, qualification = qualify(args.pilot_checkpoint, args.pilot_reports)
+    if not use_residual and args.residual_always and args.pilot_checkpoint is not None:
+        use_residual = True
+        qualification = f"forced on by user decision (2026-12-05), phase-A gate: {qualification}"
     pilot = load_pilot(args.pilot_checkpoint, resources[0][2], args.device) if use_residual else None
+    if pilot is not None and pilot.cfg.authority_fraction == 0:
+        # Phase A kept 0 % (LQR won its gate). Open at the first stage; a zero output layer flies exactly as LQR.
+        widen(pilot, RESIDUAL_STAGES[0])
     reference = freeze(pilot) if pilot is not None else None
     atomic_json(args.out / "residual.json", dict(enabled=use_residual, qualification=qualification))
     print(f"Residual pilot enabled={use_residual}: {qualification}", flush=True)
@@ -136,6 +161,10 @@ def league(args, cfg, resources, brains, started, offset):
 
     launch = perf_counter()
     update = 0
+    # Widen the residual's authority when the fixed-wing learner's physical-failure rate at the current stage is no
+    # worse than at the previous stage (counts from its own training games).
+    window = [0, 0]  # [fixed-wing crashes, episodes] since the last check
+    baseline = None
     while (args.updates is None or update < args.updates) and perf_counter() - launch < args.seconds:
         update += 1
         wall = perf_counter()
@@ -156,6 +185,24 @@ def league(args, cfg, resources, brains, started, offset):
                 for side, opponent_pool in zip(SIDES, pool, strict=True)
             },
         }
+        if pilot is not None:
+            for summary in stats[0]["maps"].values():
+                window[0] += summary.get("outcomes", {}).get("crash_fw", 0) + summary.get("outcomes", {}).get("crash_both", 0)
+                window[1] += summary.get("episodes", 0)
+            record["residual_authority"] = pilot.cfg.authority_fraction
+            if update % cfg.widen_every == 0 and window[1]:
+                rate = window[0] / window[1]
+                stages = [f for f in RESIDUAL_STAGES if f > pilot.cfg.authority_fraction]
+                if stages and (baseline is None or rate <= baseline):
+                    widen(pilot, stages[0])
+                    if reference is not None:
+                        widen(reference, stages[0])
+                    record["residual_widened_to"] = stages[0]
+                    print(f"Residual authority -> {stages[0]} (fixed-wing crash rate {rate:.3f}, baseline {baseline})",
+                          flush=True)
+                record["residual_window_crash_rate"] = rate
+                baseline = rate if "residual_widened_to" in record else baseline
+                window = [0, 0]
         append_json(args.out / "metrics.jsonl", record)
         print(json.dumps(record), flush=True)
 
@@ -204,6 +251,8 @@ def main():
     parser.add_argument("--pilot-reports", type=Path)
     parser.add_argument("--confirmed-bank", type=Path, help="optional dual-density, packed truth bank")
     parser.add_argument("--exchange", action="store_true", help="atomically publish archives for periodic download")
+    parser.add_argument("--residual-always", action="store_true",
+                        help="train the phase-A residual jointly even if it missed its gate (user, 2026-12-05)")
     parser.add_argument("--skip-g3", action="store_true",
                         help="start the league even if the BC brains miss G3 (experiment, user 2026-12-05)")
     parser.add_argument("--ppo-epochs", type=int, default=PPOConfig.epochs)

@@ -9,7 +9,7 @@ mkdir -p "$3"
 out=$(cd "$3" && pwd)
 shift 3
 remote_root=/workspace/project
-remote_out="$remote_root/runs/league"
+remote_out=${AIRLEAGUE_REMOTE_OUT:-$remote_root/runs/league}
 aether_root=${AIRLEAGUE_AETHER_ROOT:-airleague-job-r}
 # OPEN: no source. Transport poll interval and fixed eval seed.
 poll=${AIRLEAGUE_LEAGUE_POLL_S:-30}
@@ -95,17 +95,22 @@ from train.league.__main__ import validate_geometry
 validate_geometry(Path(sys.argv[2]), Path(sys.argv[1]))
 ' "$config" "$g1"
 ssh -o BatchMode=yes aether "mkdir -p '$aether_root/runs/league' && test ! -e '$aether_root/runs/league/training_done.json'"
-rsync -aR --exclude '__pycache__' train/evals train/league train/codesign policy \
-    sim/config.py sim/env.py sim/rules.py sim/rewards.py \
+# Ship every runtime package the run imports (the safety layer lives in fixedwing/ and contracts/).
+rsync -aR --exclude '__pycache__' --exclude 'sim/replays' --exclude 'fixedwing/bank' \
+    train policy sim fixedwing contracts quadcopter \
     external/cfsim/ui/static/vendor/three-0.170.0 "aether:$aether_root/"
 
-antioch session new --idle-timeout 10m --verbose --json > "$out/session.json" 2> "$out/session.log"
+if [[ -n "${AIRLEAGUE_SESSION:-}" ]]; then
+    # Reuse a live session (capacity is scarce); it is still released at the end.
+    printf '{"session_id":"%s","reused":true}\n' "$AIRLEAGUE_SESSION" > "$out/session.json"
+else
+    antioch session new --idle-timeout 10m --verbose --json > "$out/session.json" 2> "$out/session.log"
+fi
 session=$(jq -er .session_id "$out/session.json")
 remote env AIRLEAGUE_SITE_BANK=fixedwing/bank/bank_v0_truth.pt \
     bash train/ops/antioch/remote.sh prepare > "$out/prepare.log" 2>&1
-COPYFILE_DISABLE=1 tar czf "$out/source.tar.gz" --exclude '__pycache__' \
-    train/ppo.py train/pilot train/league train/evals train/codesign policy \
-    sim/config.py sim/env.py sim/rules.py sim/rewards.py
+COPYFILE_DISABLE=1 tar czf "$out/source.tar.gz" --exclude '__pycache__' --exclude 'sim/replays' \
+    --exclude 'fixedwing/bank' train policy sim fixedwing contracts quadcopter
 copy_to "$out/source.tar.gz" "$remote_root/league-source.tar.gz"
 remote mkdir -p "$remote_out"
 remote tar xzf "$remote_root/league-source.tar.gz" -C "$remote_root"
