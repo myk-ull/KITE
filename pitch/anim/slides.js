@@ -71,7 +71,7 @@
     const chart = name => document.querySelector('[data-chart="' + name + '"]');
     const trainingAxes = { xLabel: 'Training round', yTicks: [0, .2, .4, .6] };
     lineChart(chart('fix'), {
-      ...trainingAxes, yLabel: 'Fixed-wing reach rate', xMax: lastComparison, xTicks: [1, 4, 7, 10, lastComparison],
+      ...trainingAxes, yLabel: 'Attacker reach rate', xMax: lastComparison, xTicks: [1, 4, 7, 10, lastComparison],
       series: [
         { points: before, label: 'Before the fix', color: colors.red },
         { points: reach, label: 'After the fix', color: colors.green },
@@ -80,12 +80,12 @@
     lineChart(chart('league'), {
       ...trainingAxes, yLabel: 'Share of finished games', xMax: lastLeague, xTicks: [1, 3, 5, lastLeague],
       series: [
-        { points: reach, label: 'Fixed-wing reach', color: colors.blue },
-        { points: tag, label: 'Quad tags', color: colors.orange },
+        { points: reach, label: 'Attacker reaches', color: colors.blue },
+        { points: tag, label: 'Interceptor catches', color: colors.orange },
       ],
     });
     lineChart(chart('designs'), {
-      xLabel: 'Design round', yLabel: 'Average fixed-wing reach rate', xMax: lastDesign,
+      xLabel: 'Design round', yLabel: 'Average attacker reach rate', xMax: lastDesign,
       xTicks: [1, 8, 16, 24, lastDesign], yTicks: [.68, .7, .72, .74, .76, .78],
       series: [
         { points: data.designs.starting, label: 'Starting designs', color: colors.gray, reference: true },
