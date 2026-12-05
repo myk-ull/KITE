@@ -59,6 +59,13 @@ _PARAM_SPECS = {
     "draft_tau": (3.0, "s", _DRAFTS_SOURCE, ("uniform", 1.0, 10.0)),
 }
 
+# Optional global calibrations. Leaving these unset preserves the nominal v1 response.
+_FIT_FIELDS = {
+    "attitude_damping": "Damping ratio of the second-order roll/pitch response (docs/plan-quad.md §5)",
+    "thrust_gain": "Collective force slope relative to firmware's battery-compensated map",
+    "thrust_trim": "Collective force offset at hover, in units of the quad's weight",
+}
+
 
 @dataclass(frozen=True)
 class PlantParams:
@@ -86,6 +93,10 @@ class PlantParams:
     attitude_delay_ticks: int = 0
     drafts_enabled: bool = False  # J4 brief. Each environment represents one room.
     metadata: dict = field(default_factory=dict, compare=False, repr=False)
+    attitude_damping: torch.Tensor | None = None
+    thrust_gain: torch.Tensor | None = None
+    thrust_trim: torch.Tensor | None = None
+    thrust_lag_on_speed: bool = False
 
     @classmethod
     def nominal(cls, n: int = 1, device="cpu") -> PlantParams:
@@ -96,8 +107,10 @@ class PlantParams:
 
     def for_batch(self, n: int, device) -> PlantParams:
         updates = {}
-        for name in _PARAM_SPECS:
+        for name in (*_PARAM_SPECS, *_FIT_FIELDS):
             value = getattr(self, name)
+            if value is None:
+                continue
             if value.shape not in ((1,), (n,)):
                 raise ValueError(f"{name} must have shape (1,) or ({n},)")
             updates[name] = value.to(device=device, dtype=torch.float32).expand(n)
@@ -126,7 +139,7 @@ class PlantParams:
         }
         description.update({
             "attitude_order": {
-                "description": "First-order or two equal real poles for roll and pitch",
+                "description": "First- or second-order roll/pitch response; unset damping uses equal real poles",
                 "source": "Reduced response model in docs/plan-quad.md §5, seeded from cfsim matched step data",
             },
             "attitude_delay_ticks": {
@@ -134,13 +147,25 @@ class PlantParams:
                 "source": "docs/plan-quad.md §1.6/§5; nominal transit rounds to zero ticks",
             },
             "drafts_enabled": {"description": "Enable spatially uniform OU drafts", "source": "J4 brief"},
+            "thrust_lag_on_speed": {
+                "description": "Apply the collective lag to sqrt(force) instead of force",
+                "source": "external/cfsim/cfsim/dynamics.py rotor lag on sqrt(thrust)",
+            },
+        })
+        description.update({
+            name: {"description": field_doc, "source": made_by}
+            for name, field_doc in _FIT_FIELDS.items() if getattr(self, name) is not None
         })
         metadata = {"source_sha256": source_sha256, "made_by": made_by, "fields": description}
-        values = {name: getattr(self, name).detach().cpu().contiguous().clone() for name in _PARAM_SPECS}
+        values = {
+            name: value.detach().cpu().contiguous().clone()
+            for name in (*_PARAM_SPECS, *_FIT_FIELDS) if (value := getattr(self, name)) is not None
+        }
         config = {
             "attitude_order": self.attitude_order,
             "attitude_delay_ticks": self.attitude_delay_ticks,
             "drafts_enabled": self.drafts_enabled,
+            "thrust_lag_on_speed": self.thrust_lag_on_speed,
         }
         torch.save({"format": 1, "tensors": values, "config": config, "metadata": metadata}, path)
 
@@ -183,7 +208,11 @@ def decode_rpyt(action: torch.Tensor) -> torch.Tensor:
 
 def hover_thrust_u16(params: PlantParams) -> torch.Tensor:
     """cfsim CrazyflieParams.hover_thrust_u16, including the per-quad thrust scale."""
-    return params.mass * GRAVITY / (_COLLECTIVE_N_PER_U16 * params.thrust_scale)
+    hover = params.mass * GRAVITY
+    if params.thrust_trim is not None:
+        trim = params.thrust_trim if params.thrust_gain is None else params.thrust_trim / params.thrust_gain
+        hover = hover * (1.0 - trim)
+    return hover / (_COLLECTIVE_N_PER_U16 * params.thrust_scale)
 
 
 def _wrap_pi(angle: torch.Tensor) -> torch.Tensor:
@@ -315,17 +344,31 @@ class Plant:
         rp = old.rpy[:, :2]
         rp_target = torch.where(powered[:, None], rp_target, rp)
         rp_tau = torch.stack((p.tau_roll, p.tau_pitch), dim=1)
-        rp_log_decay = -DT / rp_tau
-        rp_gain = -torch.expm1(rp_log_decay)
-        rp_next = rp + rp_gain * (rp_target - rp)
-        if p.attitude_order == 2:
-            # Exact zero-order hold for two equal poles driven in series.
-            stage = self._rp_stage
-            rp_next = rp_next + (-rp_log_decay * rp_log_decay.exp()) * (stage - rp_target)
-            stage = stage + rp_gain * (rp_target - stage)
-            rp_dot = (stage - rp_next) / rp_tau
+        if p.attitude_order == 2 and p.attitude_damping is not None:
+            # Trapezoidal integration of tau² angle'' + 2 zeta tau angle' + angle = setpoint.
+            # Store angle + tau * angle' in the same state as the equal-pole response.
+            h = DT / rp_tau
+            drag = h * p.attitude_damping[:, None]
+            stiffness = (0.5 * h).square()
+            scaled_rate = self._rp_stage - rp
+            scaled_next = ((1.0 - drag - stiffness) * scaled_rate + h * (rp_target - rp)) / (
+                1.0 + drag + stiffness
+            )
+            rp_next = rp + (0.5 * h) * (scaled_rate + scaled_next)
+            rp_dot = scaled_next / rp_tau
+            stage = rp_next + scaled_next
         else:
-            rp_dot = (rp_target - rp_next) / rp_tau
+            rp_log_decay = -DT / rp_tau
+            rp_gain = -torch.expm1(rp_log_decay)
+            rp_next = rp + rp_gain * (rp_target - rp)
+            if p.attitude_order == 2:
+                # Exact zero-order hold for two equal poles driven in series.
+                stage = self._rp_stage
+                rp_next = rp_next + (-rp_log_decay * rp_log_decay.exp()) * (stage - rp_target)
+                stage = stage + rp_gain * (rp_target - stage)
+                rp_dot = (stage - rp_next) / rp_tau
+            else:
+                rp_dot = (rp_target - rp_next) / rp_tau
 
         yaw_target = torch.where(powered, cmd_yaw_rate, 0.0)
         yaw_rate = self._yaw_rate - torch.expm1(-DT / p.tau_yaw) * (yaw_target - self._yaw_rate)
@@ -333,8 +376,25 @@ class Plant:
         rpy = torch.cat((rp_next, yaw[:, None]), dim=1)
 
         thrust_target = cmd_thrust * _COLLECTIVE_N_PER_U16 * p.thrust_scale
+        if p.thrust_gain is not None or p.thrust_trim is not None:
+            hover = GRAVITY * p.mass
+            if p.thrust_gain is not None:
+                thrust_target = hover + p.thrust_gain * (thrust_target - hover)
+            if p.thrust_trim is not None:
+                thrust_target = thrust_target + p.thrust_trim * hover
+            thrust_target = torch.where(powered, thrust_target.clamp_min(0.0), 0.0)  # Force cannot be negative.
         thrust_tau = torch.where(thrust_target > old.thrust, p.tau_up, p.tau_down)
-        thrust = old.thrust - torch.expm1(-DT / thrust_tau) * (thrust_target - old.thrust)
+        thrust_gain = -torch.expm1(-DT / thrust_tau)
+        if p.thrust_lag_on_speed:
+            # Stay differentiable at motor-off zero. The unused branch below takes sqrt(1 N).
+            def speed(force):
+                positive = force > 0.0
+                return torch.where(positive, torch.where(positive, force, 1.0).sqrt(), 0.0)
+
+            old_speed = speed(old.thrust)
+            thrust = (old_speed + thrust_gain * (speed(thrust_target) - old_speed)).square()
+        else:
+            thrust = old.thrust + thrust_gain * (thrust_target - old.thrust)
 
         roll, pitch = rp_next.unbind(1)
         sr, cr = roll.sin(), roll.cos()
