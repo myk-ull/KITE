@@ -15,6 +15,8 @@ Hackathon build, Sat 5 Dec 2026. These are the user's standing calls; they overr
   to physically collide with another aircraft when that policy is meant for real hardware, even with a stage proximity
   guard (job X, three attempts). The user's call: Claude takes over that slice (league training: G1 calibration, BC,
   league runs) and Codex keeps everything else. Do not reword briefs to get around a refusal; route the slice to Claude.
+  It also declines sim-to-real transfer checks for the quad (job AD: it did checkpoint provenance and flight analysis,
+  not plant replay or command parity); route those to Claude too.
 - Several Codex jobs may run in parallel in one working tree: each brief names the files that job owns; jobs do not
   run state-changing git commands; the orchestrator commits.
 
