@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 from enum import IntEnum
+from math import ceil
+
 import torch
 
 from aerodeck import schema
@@ -210,7 +212,7 @@ def _refine(deck, flow, good, bad, seed, reason, rho, config, active):
 
 def envelope(deck, rho=RHO0, *, config=EnvelopeConfig(), with_initial=False,
              tier1_covered_envelope=False):
-    """Find the first bracketed stops in each direction in the shared table domain.
+    """Find the first bracketed stops in the sim's flight domain in each direction.
 
     The historical tier1_covered_envelope keyword is accepted for report callers.
     Both call forms use continuation coverage.
@@ -263,16 +265,17 @@ def envelope(deck, rho=RHO0, *, config=EnvelopeConfig(), with_initial=False,
         if not bool(((up_stop == 0) & deck.valid[:, None]).any()):
             break
 
-    down_active = seen & (down_stop != StopReason.TABLE_LIMIT)
-    # Re-solve the lower bracket from the seed on the same branch.
-    _, _, downward = _point(deck, flow, down_bad, rho, first_seed)
-    down_stop = torch.where(down_active, downward, down_stop)
-    recovered = down_active & (down_stop == 0)
-    # The fresh lower solve can fail even though the warm solve succeeds.
-    # Continue downward from the recovered point to the table edge.
-    if bool(recovered.any()):
+    retry = seen & (first > lower)
+    # A cold start at the previous speed can fail even when continuation
+    # from the first equilibrium succeeds. Keep that warm solution if found.
+    v, _, downward = _point(deck, flow, down_bad, rho, first_seed)
+    recovered = retry & (downward == 0)
+    first = torch.where(recovered, down_bad, first)
+    first_seed = torch.where(recovered[..., None], v, first_seed)
+    down_stop = torch.where(retry, downward, down_stop)
+    if bool((recovered & (first > lower)).any()):
         for speed in reversed(grid.unbind()):
-            active = recovered & (speed <= down_bad)
+            active = recovered & (speed < first)
             if not bool(active.any()):
                 continue
             v, _, reason = _point(deck, flow, speed.expand_as(first), rho, first_seed)
@@ -283,10 +286,33 @@ def envelope(deck, rho=RHO0, *, config=EnvelopeConfig(), with_initial=False,
             down_bad = torch.where(bad, speed, down_bad)
             down_stop = torch.where(bad, reason, down_stop)
             recovered = recovered & ~bad
-        down_stop = torch.where(recovered, StopReason.TABLE_LIMIT, down_stop)
+
+    # SIM §6.5 allows Reynolds-clamped coefficients at true V below the
+    # aero floor. Continue to the power grid's static-thrust knot (V=0),
+    # using the same configured maximum spacing as the upward grid.
+    slow = seen & (first == lower)
+    down_stop = torch.where(slow, StopReason.TABLE_LIMIT, down_stop)
+    if bool(slow.any() & (vpower[0] < lower)):
+        interval = (upper - lower) / (config.continuation_points - 1)
+        steps = ceil(float((lower - vpower[0]) / interval))
+        fractions = torch.linspace(0, 1, steps + 1, device=lower.device, dtype=lower.dtype)[1:]
+        for speed in torch.lerp(lower, vpower[0], fractions):
+            v, full, reason = _point(deck, flow, speed.expand_as(first), rho, first_seed)
+            good = slow & (reason == 0)
+            bad = slow & ~good
+            first = torch.where(good, speed, first)
+            first_seed = torch.where(good[..., None], v, first_seed)
+            down_bad = torch.where(bad, speed, down_bad)
+            down_stop = torch.where(bad, reason, down_stop)
+            states.append(full)
+            accepted.append(good)
+            sample_speeds.append(speed)
+            slow = good
+            if not bool(slow.any()):
+                break
 
     first, _, down_stop = _refine(deck, flow, first, down_bad, first_seed, down_stop, rho, config,
-                                   down_active & (down_stop != StopReason.TABLE_LIMIT))
+                                   seen & (down_stop != StopReason.TABLE_LIMIT))
     last, up_bad, up_stop = _refine(deck, flow, last, up_bad, seed, up_stop, rho, config,
                                      seen & (up_stop != 0))
     up_stop = torch.where(seen & (up_stop == 0), StopReason.TABLE_LIMIT, up_stop)

@@ -8,10 +8,12 @@ The flat map uses sea-level density. [Terrain manifest](../../sim/terrain/blue_m
 | Blue Mountains | 1.1705 | `bank_v0.pt` | `bank_v0_truth.pt` |
 | Flat | 1.225 | `bank_v0_sealevel.pt` | `bank_v0_sealevel_truth.pt` |
 
-`aerodeck-9.1-9.3` is the gate version. The surrogate bank applies geometry and the current trust
+`aerodeck-9.1-9.3-sim-6.5` is the gate version. The surrogate bank applies geometry and the current trust
 region. Both decks must pass continuation-based Tier 1, LQR, numerical validity, battery fit,
 balance and the SIM §5 RK4 check. Tier 1 uses the three operating-envelope probes and a 30 s
-closed-loop reference flight from each probe. Legacy step-response measurements are in
+closed-loop reference flight from each probe. Trim continuation can cross the 8 m/s aerodynamic
+table floor. Coefficients clamp to that knot while dynamic pressure and propulsion use the actual
+speed. Legacy step-response measurements are in
 `diagnostics` and `truth_diagnostics`. [Gate specification](../../docs/plan-aerodeck.md#91-tier-1-envelope-v03-2026-12-05-replaces-the-trim-and-step-test-parts-of-tier-1) · [Measured counts and configuration](truth_check.md)
 
 ## Re-gate existing banks
@@ -25,9 +27,9 @@ twin-fin and tailless layouts.
 
 ```sh
 OMP_NUM_THREADS=4 uv run python -m fixedwing.bank.build --device cpu --rho 1.1705 \
-  --batch-size 2048 --regate-from runs/job-m/legacy-bank_v0.pt --out runs/job-m/bank_v0.pt
+  --batch-size 2048 --regate-from runs/job-m/legacy-bank_v0.pt --out runs/job-s/bank_v0.pt
 uv run python -m fixedwing.bank.build --device cuda --rho 1.225 \
-  --batch-size 4096 --regate-from runs/job-m/legacy-bank_v0_sealevel.pt --out runs/job-m/bank_v0_sealevel.pt
+  --batch-size 4096 --regate-from runs/job-m/legacy-bank_v0_sealevel.pt --out runs/job-s/bank_v0_sealevel.pt
 ```
 
 For a fresh candidate bank, omit `--regate-from`. The sampler draws the grammar seeds and local
@@ -36,25 +38,24 @@ each layout.
 
 ## Truth confirmation on aether
 
-The Job M run uses `~/airleague-job-d` with source banks and audit state in `runs/job-m`.
-It shares one design-hash table cache across both maps. Cache entries and locks are scoped to
-the schema and truth generator versions. Keep the cache when restarting. Each density needs a
-separate `--work` directory. Job D's shards remain archived because they contain the old gate decisions.
-The sea-level job used fewer workers while the site audit ran. It resumed with 28 workers
-after the site finished and kept its lower CPU scheduling priority.
+Job S uses `~/airleague-job-d` with the re-gated source banks and audit state in `runs/job-s`.
+On aether the original candidates are `runs/job-d/bank_v0.pt` and `fixedwing/bank/bank_v0_sealevel.pt`
+in that checkout. Both jobs share the existing `runs/aerodeck-truth-cache` directory. Cache entries
+and locks are scoped to the schema and truth generator versions. Keep the cache when restarting.
+Each density needs a separate `--work` directory and a new gate needs new audit shards.
 
 ```sh
 cd ~/airleague-job-d
 export PYTHONPATH="$PWD" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 checkpoint="$HOME/cfsim-aerodeck/data/bulk1/deploy-all.pt"
-nohup ~/aerodeck-venv/bin/python -m fixedwing.bank.truth --device cuda --workers 24 \
-  --bank runs/job-m/bank_v0.pt --out runs/job-m/bank_v0_truth.pt --work runs/job-m/site-audit \
+nohup ~/aerodeck-venv/bin/python -m fixedwing.bank.truth --device cuda --workers 16 \
+  --bank runs/job-s/bank_v0.pt --out runs/job-s/bank_v0_truth.pt --work runs/job-s/site-audit \
   --checkpoint "$checkpoint" --trust-region runs/job-m/trust_region.json \
-  > runs/job-m/site-truth.log 2>&1 </dev/null &
-nohup nice -n 10 ~/aerodeck-venv/bin/python -m fixedwing.bank.truth --device cuda --workers 16 \
-  --bank runs/job-m/bank_v0_sealevel.pt --out runs/job-m/bank_v0_sealevel_truth.pt --work runs/job-m/sea-audit \
+  > runs/job-s/site-truth.log 2>&1 </dev/null &
+nohup ~/aerodeck-venv/bin/python -m fixedwing.bank.truth --device cuda --workers 16 \
+  --bank runs/job-s/bank_v0_sealevel.pt --out runs/job-s/bank_v0_sealevel_truth.pt --work runs/job-s/sea-audit \
   --checkpoint "$checkpoint" --trust-region runs/job-m/trust_region.json \
-  > runs/job-m/sea-truth.log 2>&1 </dev/null &
+  > runs/job-s/sea-truth.log 2>&1 </dev/null &
 ```
 
 Full confirmation shuffles each layout with seed 0 and checks them round-robin from the first
@@ -65,14 +66,14 @@ Omit `--out` to check up to 50 deterministic sample rows per family. Give the sa
 its own work directory when a full run is in progress. Resume an interrupted audit with the same
 source and work directory to reuse its completed shards.
 
-From the Mac, pull a later snapshot with the corresponding source bank. A running writer
-publishes each snapshot by atomic rename.
+From the Mac, download snapshots into a staging directory. Each remote snapshot is written by
+atomic rename. Confirm its `truth.source_sha256` matches the source bank, its retained row count
+exceeds the installed truth snapshot's, and the tables and gate flags align with `raw` before
+moving it over the installed artifact on the same filesystem.
 
 ```sh
-rsync -t aether:airleague-job-d/runs/job-m/bank_v0.pt fixedwing/bank/bank_v0.pt
-rsync -t aether:airleague-job-d/runs/job-m/bank_v0_truth.pt fixedwing/bank/bank_v0_truth.pt
-rsync -t aether:airleague-job-d/runs/job-m/bank_v0_sealevel.pt fixedwing/bank/bank_v0_sealevel.pt
-rsync -t aether:airleague-job-d/runs/job-m/bank_v0_sealevel_truth.pt fixedwing/bank/bank_v0_sealevel_truth.pt
+mkdir -p runs/job-s/pull
+rsync -t 'aether:airleague-job-d/runs/job-s/bank_v0*.pt' runs/job-s/pull/
 ```
 
 ## Inspect a density
@@ -98,6 +99,7 @@ rho = bank["rho"]
 `design_hash`, `layout_family`, each `gate_flags` tensor and each `diagnostics` tensor align with
 `raw`. Envelope speeds `v_s`, `v_omin` and `v_omax` are in m/s. Stop codes are 0 for unevaluated,
 1 for thrust, 2 for pitch control, 3 for attached flow, 4 for no equilibrium and 5 for the table edge.
+Below-grid Reynolds clamping never produces a lower table-edge stop on the current axes.
 An unknown speed is stored as NaN. `trim_solver_failed` and the flight and step fields align with
 the three probes.
 

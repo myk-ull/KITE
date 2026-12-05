@@ -22,9 +22,91 @@ a Newton derivative at the flat parts of the throttle map.
 
 **OPEN** Top probe spacing defaults to 10% of the distance from `V_omax` to the geometric
 midpoint until the sim defines command increments. Continuation granularity also awaits calibration.
-`EnvelopeConfig` uses 25 initial samples over the shared speed grid and 10 bisections per
-transition. The choice of Category B phase for a generic operating envelope is also open. This
-implementation uses the Descent row.
+`EnvelopeConfig` uses 25 initial samples over 8–32 m/s, extends the same spacing downward,
+and uses 10 bisections per transition. The choice of Category B phase for a generic operating
+envelope is also open. This implementation uses the Descent row.
+
+## Continuation below 8 m/s
+
+The downward sweep crosses the aerodynamic speed grid floor at the same initial spacing as the
+upward sweep. It reuses the last equilibrium as its seed and refines the first stop with the
+existing bisection. `Deck.evaluate` clamps the coefficient lookups at the 8 m/s knot while
+using true speed for dynamic pressure and powertrain interpolation. Both trim solvers permit
+the resulting low-speed lookup flag while checking the other table axes. The upper edge still
+limits continuation. [Simulator §6.5](../../docs/plan-sim.md#65-the-models-validity-envelope)
+
+### No-equilibrium sample
+
+On aether's RTX 3090, replayed the previous gate on 50 site truth rows per direction, drawn
+without replacement from the previous audit's code-4 stops with PyTorch seed 0. The replay used
+the cached regenerated tables and the original 1 m/s sweep. Each reproduced stop was retried at
+the exact failed speed with the nearest successful bracket seed and a fresh trim seed. A retry
+counts only if it meets the §9.2 residual tolerances with alpha, pitch and thrust in the interior.
+The half-spacing column counts changes out of code 4 in a separate 0.5 m/s sweep. Counts overlap.
+
+| Direction | Previous stops | Reproduced / sampled | Warm, 8 iterations | Fresh, 8 iterations | Warm, 32 iterations | Fresh, 32 iterations | Any exact-speed retry | Half spacing changed stop |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Up | 278 | 48/50 | 23 | 21 | 23 | 21 | 35 | 10 |
+| Down | 402 | 50/50 | 7 | 19 | 8 | 21 | 26 | 3 |
+
+For tandem `7865ae7e5c86b646`, a fresh seed recovered the upward failure at 17.131836 m/s
+where the warm retry still failed. For tandem `481ee7c8293152b8`, the nearest successful seed
+recovered the downward failure at 10.875000 m/s. These cases establish solver sensitivity.
+Rows that remained unresolved in the sample have an undetermined cause. The denser sweep and
+longer solves were diagnostic runs. The production continuation keeps the existing settings.
+
+<!-- job-s-results-start -->
+### Bank snapshots
+
+Both surrogate re-gates ran on aether’s RTX 3090 at the stored map densities, using the same
+candidate banks as Job M. The truth columns show joint passes over checked rows. The audits
+interleave layouts in seed-0 order and share the existing design-hash table cache. The truth
+cohorts differ across gate versions. The new columns describe the exact snapshots published
+to the simulator’s default paths. The full audits continue on aether.
+
+| Layout | Site surrogate before → after | Site truth before → after | Sea-level surrogate before → after | Sea-level truth before → after |
+| --- | ---: | ---: | ---: | ---: |
+| canard | 0 → 0 | 0/0 → 0/0 | 0 → 0 | 0/0 → 0/0 |
+| conventional | 2 → 3 | 0/2 → 0/3 | 102 → 162 | 2/102 → 2/128 |
+| tailless | 1,372 → 4,874 | 45/1,372 → 195/196 | 1,465 → 8,119 | 14/1,465 → 127/128 |
+| tandem | 395 → 411 | 66/395 → 34/195 | 409 → 487 | 21/409 → 3/128 |
+| twin-fin | 84 → 118 | 0/84 → 4/118 | 622 → 1,198 | 124/622 → 58/128 |
+| v-tail | 0 → 0 | 0/0 → 0/0 | 0 → 0 | 0/0 → 0/0 |
+| **Total** | 1,853 → 5,406 | 111/1,853 → 233/512 | 2,598 → 9,966 | 161/2,598 → 190/512 |
+
+| Stop reason | Site surrogate up / down | Site truth up / down | Sea-level surrogate up / down | Sea-level truth up / down |
+| --- | ---: | ---: | ---: | ---: |
+| Thrust | 8,270 / 2,577 → 8,337 / 3,043 | 1,558 / 4 → 336 / 8 | 27,742 / 16,571 → 27,742 / 17,648 | 2,467 / 352 → 475 / 220 |
+| Pitch control | 331 / 650 → 355 / 727 | 17 / 58 → 10 / 79 | 722 / 886 → 722 / 986 | 14 / 30 → 3 / 11 |
+| Attached flow | 8 / 26 → 7 / 1,099 | 0 / 10 → 0 / 102 | 23 / 106 → 23 / 3,372 | 0 / 18 → 0 / 101 |
+| No equilibrium found | 712 / 1,936 → 790 / 4,620 | 278 / 402 → 166 / 323 | 1,082 / 2,468 → 1,082 / 7,755 | 117 / 533 → 34 / 180 |
+| Table edge | 0 / 4,132 → 0 / 0 | 0 / 1,379 → 0 / 0 | 192 / 9,730 → 192 / 0 | 0 / 1,665 → 0 / 0 |
+| Unevaluated | 7,658 / 7,658 → 7,490 / 7,490 | 0 / 0 → 0 / 0 | 11,756 / 11,756 → 11,756 / 11,756 | 0 / 0 → 0 / 0 |
+
+Each stop cell shows before → after. Surrogate counts cover the full candidate cohorts. Truth counts
+cover checked rows in the published snapshots. Unevaluated rows have no continuation result.
+The Job M site re-gate used the Mac CPU. The site comparison also includes a difference of 168
+pre-trim exclusions between the two runs.
+
+The remaining site conventional bottleneck was downward thrust saturation. The re-gate classified
+2,741 of the 2,744 original conventional rows as downward thrust stops.
+
+Site re-gate took 64.8 s. 3,546 of 5,406 retained surrogate rows and 194 of 233 confirmed truth rows have a stall endpoint below 8 m/s. The published truth slice reused 268 cached records among 512 checks.
+
+Sea level re-gate took 175.6 s. 7,364 of 9,966 retained surrogate rows and 178 of 190 confirmed truth rows have a stall endpoint below 8 m/s. The published truth slice reused 271 cached records among 512 checks.
+
+The separate 30 s closed-loop flight check can still reject speeds below 8 m/s. Across all covered
+surrogate candidates, the lowest probe was 9.190 m/s at the site (5,558 covered) and 9.012 m/s at sea
+level (10,295 covered). The audited truth cohorts had minima of 8.973 m/s (265 covered) and 8.724 m/s
+(254 covered), respectively. The closed-loop floor therefore had no sub-8 m/s starting probes in
+these cohorts.
+
+The Mac CPU simulator loaded three truth-deck rows from each default path and advanced all six
+lanes through 30 physics ticks.
+
+<!-- job-s-results-end -->
+
+## Previous continuation gate (Job M)
 
 <!-- job-m-results-start -->
 The surrogate comparison re-gates each map's existing rows at its stored density. The truth columns show joint passes over checked rows. Legacy and new truth snapshots cover different subsets, so their rates describe their respective audited cohorts. Both new audits finished and published their complete banks.

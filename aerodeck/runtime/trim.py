@@ -101,6 +101,24 @@ def _residual(deck, speed, variables, rho):
     return torch.cat((f / weight + gravity / GRAVITY, m / (weight * lengths)), -1), outside
 
 
+def flight_table_outside(deck, outside, speed, alpha, beta, deflections, throttle):
+    """Apply plan-sim §6.5 to the deck's combined interpolation flag."""
+    agrid, bgrid, vgrid = deck._static_interp.axes
+    pgrid, tgrid = deck._power_interp.axes
+    dgrid = deck._control_interp.axes[0]
+    mask = deck.broadcast(deck.mask, speed.ndim)
+    limits = deck.broadcast(deck.deflection_max, speed.ndim)
+    delta = deflections / torch.where(limits > 0, limits, 1)
+    # Below the aero floor the combined flag is always set. Retain the
+    # other table checks there. Deck.evaluate uses the true V for forces.
+    other_inside = ((speed >= pgrid[0]) & (speed <= pgrid[-1])
+                    & (alpha >= agrid[0]) & (alpha <= agrid[-1])
+                    & (beta >= bgrid[0]) & (beta <= bgrid[-1])
+                    & (throttle >= tgrid[0]) & (throttle <= tgrid[-1])
+                    & (((delta >= dgrid[0]) & (delta <= dgrid[-1])) | ~mask).all(-1))
+    return outside & ~((speed < vgrid[0]) & other_inside)
+
+
 def _initial(deck, speeds, rho):
     a_grid, _, v_grid = deck._static_interp.axes
     middle = len(v_grid) // 2
@@ -149,7 +167,8 @@ def longitudinal_initial(deck, speeds, rho):
     return _initial(deck, speeds, rho)[..., LONGITUDINAL_VARIABLES]
 
 
-def longitudinal_trim(deck, speeds, alpha_min, alpha_max, rho, *, initial=None):
+def longitudinal_trim(deck, speeds, alpha_min, alpha_max, rho, *, initial=None,
+                      iterations=TRIM_ITERATIONS):
     """Wings-level, zero-sideslip continuation using alpha, pitch surfaces and throttle."""
     indices = LONGITUDINAL_VARIABLES
     throttle = _thrust_axis(deck, speeds)
@@ -168,14 +187,21 @@ def longitudinal_trim(deck, speeds, alpha_min, alpha_max, rho, *, initial=None):
         error, outside = _residual(deck, speed, _with_throttle(expand(variables), throttle), rho)
         return error[..., (0, 2, 4)], outside
 
-    variables = _newton(speeds, initial.clamp(low, high), low, high, residual, TRIM_ITERATIONS)
-    error, outside = residual(speeds, variables)
+    variables = _newton(speeds, initial.clamp(low, high), low, high, residual, iterations)
+    full = expand(variables)
+    physical = _with_throttle(full, throttle)
+    error, outside = _residual(deck, speeds, physical, rho)
+    _, controls, alpha, beta = _from_variables(deck, speeds, physical)
+    outside = flight_table_outside(deck, outside, speeds, alpha, beta, controls[..., :-1], controls[..., -1])
+    error = error[..., (0, 2, 4)]
     solved = ((error[..., :2].abs().amax(-1) <= FORCE_TOL) & (error[..., 2].abs() <= MOMENT_TOL)
-              & ~outside & deck.valid[:, None])
+              & ~outside & (speeds > 0) & deck.valid[:, None])
+    # At rest q is zero and there is no attached level-flight branch.
+    flying = speeds > 0
     at_thrust = (variables[..., -1] == high[..., -1]) & (solved | (error[..., 0] < -FORCE_TOL))
     at_pitch = ((variables[..., 1:-1].abs() >= present) & present.bool()).any(-1)
     at_alpha = (variables[..., 0] <= alpha_min) | (variables[..., 0] >= alpha_max)
-    return variables, expand(variables), solved, at_thrust, at_pitch, at_alpha
+    return variables, full, solved, flying & at_thrust, flying & at_pitch, flying & at_alpha
 
 
 def trim(deck, speeds, rho=RHO0, iterations=TRIM_ITERATIONS, *, initial=None, alpha_max=None):
@@ -201,6 +227,7 @@ def trim(deck, speeds, rho=RHO0, iterations=TRIM_ITERATIONS, *, initial=None, al
     force_error = f[..., :3].abs().amax(-1)
     moment_error = f[..., 3:].abs().amax(-1)
     state, controls, alpha, beta = _from_variables(deck, speeds, _with_throttle(v, throttle))
+    outside = flight_table_outside(deck, outside, speeds, alpha, beta, controls[..., :-1], controls[..., -1])
     solver_failed = ~(force_error.le(FORCE_TOL) & moment_error.le(MOMENT_TOL))
     ok = ~solver_failed & ~outside & deck.valid[:, None]
     return Trim(speeds, alpha, beta, state, controls, ok, force_error, moment_error, outside, solver_failed)

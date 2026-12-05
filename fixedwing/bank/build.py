@@ -24,7 +24,7 @@ DEFAULT_TRUST_REGION = ROOT / "aerodeck/validate/reports/production_v2/trust_reg
 DT_S = 0.01
 RK4_LIMIT = 2.785
 DECK_GATES = ("tier1", "lqr_ok", "valid", "battery_fits", "balance_ok", "rk4_ok")
-GATE_VERSION = "aerodeck-9.1-9.3"
+GATE_VERSION = "aerodeck-9.1-9.3-sim-6.5"
 DIAGNOSTIC_FIELDS = (*ENVELOPE_FIELDS, "trim_solver_failed", "closed_loop_ok", "step_test_attempted",
                      "step_test_ok", "step_test_outside", *STEP_DIAGNOSTICS)
 
