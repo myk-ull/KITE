@@ -270,8 +270,8 @@ Pilot.act(slots, state, goal) -> controls           # (N, 6) rad surfaces + (N, 
   `LQRPilot(goal)` + δ, with δ from a small MLP at 100 Hz (inputs: state, Goal, design). δ starts at exactly zero, so
   it flies as the LQR on day one. It is trained by the adversarial reward inside self-play once the brains are
   competent (after G3), with a fading penalty on |δ|, and δ = 0 is the kill switch back to a known-good pilot. Its
-  authority (how far δ may move the surfaces) starts small and is widened if time allows, toward full surface
-  control (decision A4). Sources: residual policy learning (Silver et al. 2018; Johannink et al. 2019).
+  authority (how far δ may move the surfaces) is widened in stages 5 % → 20 % → 50 % → **100 %** of each channel's
+  travel (user, 13:20), each stage checked against the LQR baseline, so it ends with full surface control (A4). Sources: residual policy learning (Silver et al. 2018; Johannink et al. 2019).
 - The fixed-wing Goal has no speed cap (A10); the pilot saturates at what the airframe can fly. Non-finite Goals
   are replaced by the last finite Goal and counted (monitor).
 
