@@ -78,3 +78,14 @@ uv sync --extra aero --extra data --extra dev
 
 Add `--extra crazyflie` on the laptop that flies the Crazyflie. GPU hosts install the CUDA build of torch that
 matches their driver (`train/ops/`).
+
+## AI tools used
+- **OpenAI Codex** (`gpt-6.2-sol`, ultrafast tier): wrote most of the code from written specs (simulator, aero
+  surrogate runtime, safety layer, co-design, viewers, figures, deck animation).
+- **Claude Code** (Claude Opus 5.5): planning, specs, orchestration and review; wrote the league training slice
+  (behaviour cloning, league runs, the PPO trust-region fix, the in-league airframe policy) where Codex declined
+  collision-objective training for hardware.
+- **NVIDIA RTX Pro 6000 on Antioch** and an RTX 3090 for training; the Crazyflie and Tello for the stage demo.
+
+Mocked or illustrative parts (labelled): the counters on the core-loop slide are illustrative; the Tello replays a
+sim path open-loop; there is no physical contact on stage (0.5 m guard).
