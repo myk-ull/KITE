@@ -30,3 +30,4 @@ aerodeck/checkpoints/deploy-all.pt
 
 # Source recordings of the physical recreations (small; needed to re-export from git)
 !real/tello/alloy_hackathon_drone/trajectories/games/*/recording/*.parquet
+pitch/recordings/

@@ -1022,7 +1022,23 @@
       next.disabled = current === slides.length - 1;
       if (updateLocation) history.replaceState(null, '', '#' + slides[current].id);
       slides[current].dispatchEvent(new Event('slideshown', { bubbles: true }));
+      announce();
     }
+
+    // Presenter notes (press N) and slide-change timing log for rebuilding the video (pitch/present_server.py).
+    const deckChannel = 'BroadcastChannel' in window ? new BroadcastChannel('kite-deck') : null;
+    function announce() {
+      const event = { t: Date.now(), index: current, id: slides[current].id, total: slides.length,
+                      next: slides[current + 1] ? slides[current + 1].id : null };
+      if (deckChannel) deckChannel.postMessage(event);
+      fetch('/log', { method: 'POST', body: JSON.stringify(event), keepalive: true }).catch(() => {});
+    }
+    window.addEventListener('keydown', event => {
+      if ((event.key === 'n' || event.key === 'N') && !event.metaKey && !event.ctrlKey) {
+        window.open('notes.html', 'kite-notes', 'width=900,height=600');
+        setTimeout(announce, 600);
+      }
+    });
 
     function readLocation() {
       const index = slides.findIndex(slide => '#' + slide.id === location.hash);
