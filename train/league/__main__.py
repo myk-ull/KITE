@@ -204,6 +204,8 @@ def main():
     parser.add_argument("--pilot-reports", type=Path)
     parser.add_argument("--confirmed-bank", type=Path, help="optional dual-density, packed truth bank")
     parser.add_argument("--exchange", action="store_true", help="atomically publish archives for periodic download")
+    parser.add_argument("--skip-g3", action="store_true",
+                        help="start the league even if the BC brains miss G3 (experiment, user 2026-12-05)")
     parser.add_argument("--ppo-epochs", type=int, default=PPOConfig.epochs)
     parser.add_argument("--minibatches", type=int, default=PPOConfig.minibatches)
     for name, value in asdict(Settings()).items():
@@ -243,7 +245,7 @@ def main():
         brains = [load(args.out / "bc" / f"{side}.pt", device=args.device, sim_version=SIM_VERSION).train()
                   for side in SIDES]
     updates = 0
-    if gate["passed"] and args.phase != "bc":
+    if (gate["passed"] or args.skip_g3) and args.phase != "bc":
         updates = league(args, cfg, resources, brains, started, gate["update"])
     atomic_json(args.out / "training_done.json", dict(g3_passed=gate["passed"], league_updates=updates))
     if args.exchange:
