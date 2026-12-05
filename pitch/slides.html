@@ -216,6 +216,108 @@
     }
     #fig-airframe-comparison .airframe-progress .is-current { background: #315f87; }
     #fig-airframe-comparison .fig-sub { font-size: 1.72cqw; }
+    #what-we-built {
+      background: #f1f1ef;
+      font-family: var(--deck-font);
+      --what-plane: #1658a8;
+      --what-drone: #a64412;
+    }
+    #what-we-built .what-layout {
+      position: absolute;
+      inset: 5% 5.5% 4.2%;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto auto;
+      gap: 1.12cqw;
+      margin: 0;
+    }
+    #what-we-built h2 {
+      margin: 0;
+      font-size: 5cqw;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -.045em;
+    }
+    #what-we-built .what-sky {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      overflow: hidden;
+      border: 1px solid #c9d8e0;
+      border-radius: 1.1cqw;
+      background: linear-gradient(170deg, #eef6fa 6%, #dbeaf3 68%, #f2f7f8);
+    }
+    #what-we-built .what-callouts {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.45fr;
+      padding: 1.55cqw 2.05cqw .55cqw;
+      margin: 0;
+      list-style: none;
+      font-size: 1.85cqw;
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -.02em;
+    }
+    #what-we-built .what-callouts li {
+      padding: 0 1.15cqw;
+      border-left: .25cqw solid currentColor;
+      transition: opacity 240ms ease-out;
+    }
+    #what-we-built .what-callouts .what-pending {
+      opacity: 0;
+      transition: none;
+    }
+    #what-we-built .what-callouts span {
+      display: block;
+      margin-top: .22em;
+      color: #263542;
+      font-size: .92em;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+    #what-we-built .what-callouts li:nth-child(1) { color: var(--what-plane); }
+    #what-we-built .what-callouts li:nth-child(2) { color: var(--what-drone); }
+    #what-we-built .what-callouts li:nth-child(3) { color: #243642; }
+    #what-we-built .what-flight {
+      display: block;
+      width: 100%;
+      height: 100%;
+      font-weight: 700;
+    }
+    #what-we-built .what-caught, #what-we-built .what-reached { visibility: hidden; }
+    #what-we-built[data-outcome="caught"] .what-caught,
+    #what-we-built[data-outcome="reached"] .what-reached { visibility: visible; }
+    #what-we-built[data-outcome="caught"] .what-contact {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: what-contact-flash 460ms ease-out both;
+    }
+    @keyframes what-contact-flash {
+      from { opacity: 1; transform: scale(.4); }
+      to { opacity: 0; transform: scale(2); }
+    }
+    #what-we-built .what-real {
+      display: flex;
+      align-items: center;
+      gap: 1.15cqw;
+      font-size: 1.72cqw;
+      font-weight: 700;
+    }
+    #what-we-built .what-real img {
+      display: block;
+      width: 8.8cqw;
+      height: auto;
+      border-radius: .42cqw;
+    }
+    #what-we-built .what-caption {
+      margin: 0;
+      padding-top: .95cqw;
+      border-top: 1px solid #c8cdcc;
+      color: #27333b;
+      font-size: 1.8cqw;
+      line-height: 1.2;
+    }
+    @media print {
+      #what-we-built .what-callouts .what-pending { opacity: 1; }
+    }
   </style>
   <link rel="stylesheet" href="anim/slides.css">
 </head>
@@ -260,6 +362,201 @@
         <li><b>No data for new geometry</b> — a physics solver takes ~4 s per design</li>
         <li><b>Policies need millions of flights</b> with a checkable outcome — and a way back to real hardware</li>
       </ol>
+    </section>
+    <section class="slide" id="what-we-built" aria-labelledby="what-title">
+      <figure class="what-layout">
+        <h2 id="what-title">What we built</h2>
+        <div class="what-sky">
+          <ul class="what-callouts">
+            <li>Plane AI: <span>reach the marker</span></li>
+            <li>Drone AI: <span>catch the plane</span></li>
+            <li>They train against each other — <span>millions of games on a GPU</span></li>
+          </ul>
+          <svg class="what-flight" viewBox="0 0 1260 354" role="img" aria-label="In the game, a blue plane changes wing shape as an orange drone chases it. The drone catches the plane in one round, and the plane reaches the green marker in the next.">
+            <defs>
+              <radialGradient id="what-marker-light" cx="35%" cy="28%" r="70%">
+                <stop stop-color="#effcf6"/>
+                <stop offset=".7" stop-color="#a8e1c9"/>
+                <stop offset="1" stop-color="#5cab8a"/>
+              </radialGradient>
+            </defs>
+            <g fill="#fff" opacity=".57">
+              <path d="M39 78a22 22 0 0 1 20-14 32 32 0 0 1 61 2 19 19 0 0 1 21 17H35Z"/>
+              <path d="M466 296a24 24 0 0 1 24-16 38 38 0 0 1 71-1 24 24 0 0 1 28 24H458Z"/>
+              <path d="M945 51a17 17 0 0 1 18-12 24 24 0 0 1 45 0 19 19 0 0 1 22 15h-89Z"/>
+            </g>
+            <g transform="translate(212 287)" fill="none" stroke="#a64412" opacity=".43">
+              <ellipse rx="49" ry="17" fill="#f1d3bf" stroke-width="2" stroke-dasharray="4 6"/>
+              <ellipse rx="22" ry="7" stroke-width="2"/>
+            </g>
+            <g transform="translate(1124 149)">
+              <circle r="42" fill="#ccebdd" fill-opacity=".6" stroke="#53a082" stroke-width="2" stroke-dasharray="3 5"/>
+              <circle r="29" fill="url(#what-marker-light)" stroke="#087253" stroke-width="3"/>
+              <circle r="7" fill="#087253"/>
+              <text y="71" fill="#075941" font-size="23" text-anchor="middle">Marker</text>
+            </g>
+            <g fill="none" stroke-width="4" opacity=".53">
+              <path data-what-trail="plane" stroke="#1658a8" pathLength="1"/>
+              <path data-what-trail="drone" stroke="#a64412" pathLength="1"/>
+            </g>
+            <g data-what-drone transform="translate(212 287)" fill="#a64412" stroke="#a64412">
+              <path d="M-27-20 27 20M-27 20 27-20" fill="none" stroke-width="9" stroke-linecap="round"/>
+              <g fill="#f9e7d9" stroke-width="3">
+                <circle cx="-27" cy="-20" r="13"/><circle cx="27" cy="-20" r="13"/>
+                <circle cx="-27" cy="20" r="13"/><circle cx="27" cy="20" r="13"/>
+              </g>
+              <path d="M-34-17l14-6m40 6 14-6m-68 46 14-6m40 6 14-6" stroke-width="3" stroke-linecap="round"/>
+              <rect x="-13" y="-12" width="26" height="24" rx="6" stroke="#f9e7d9" stroke-width="2"/>
+              <circle r="3" fill="#fff5ed" stroke="none"/>
+            </g>
+            <g data-what-plane transform="translate(150 151) rotate(-20)" stroke="#f8fbff" stroke-width="1.7" stroke-linejoin="round">
+              <polygon data-what-wing points="12,-11 -9,-53 -28,-52 -18,-10 -18,10 -28,52 -9,53 12,11" fill="#1658a8"/>
+              <path d="M-36-5-48-23h-10l4 23-4 23h10l12-18Z" fill="#1658a8"/>
+              <path d="M49 0C39-16 4-12-17-9L-55-4v8l38 5C4 12 39 16 49 0Z" fill="#1658a8"/>
+              <path d="M36 0q-10-8-21-5v10q11 3 21-5Z" fill="#a9d5fc" stroke="none"/>
+            </g>
+            <g class="what-caught">
+              <g transform="translate(848 160)">
+                <path class="what-contact" d="M0-26 5-7 23-13 11 0 23 13 5 7 0 26-5 7-23 13-11 0-23-13-5-7Z" fill="#fff5c7" stroke="#d37022" stroke-width="2"/>
+              </g>
+              <rect x="780" y="48" width="162" height="47" rx="23.5" fill="#a64412"/>
+              <text x="861" y="80" fill="#fff" font-size="29" text-anchor="middle">Caught</text>
+            </g>
+            <g class="what-reached">
+              <circle cx="1124" cy="149" r="45" fill="none" stroke="#087253" stroke-width="4"/>
+              <rect x="1033" y="42" width="182" height="47" rx="23.5" fill="#087253"/>
+              <text x="1124" y="74" fill="#fff" font-size="29" text-anchor="middle">Reached</text>
+            </g>
+            <g transform="translate(938 323)" fill="#1658a8">
+              <path d="m-45 3 13-7 17 7m-25 6 8-4 11 4" fill="none" stroke="#1658a8" stroke-width="2"/>
+              <text y="10" font-size="22">its airframe is learned too</text>
+            </g>
+          </svg>
+        </div>
+        <div class="what-real">
+          <img src="anim/what/crazyflie.jpg" width="400" height="224" alt="Still from a solo Crazyflie flight with a simulation overlay">
+          <span>then the drone AI flies on a real Crazyflie</span>
+        </div>
+        <figcaption class="what-caption">A plane and a drone learn against each other, and the plane's body evolves with its brain.</figcaption>
+      </figure>
+      <script>
+        (() => {
+          const slide = document.querySelector('#what-we-built');
+          const callouts = Array.from(slide.querySelectorAll('.what-callouts li'));
+          const motion = matchMedia('(prefers-reduced-motion: reduce)');
+          const plane = slide.querySelector('[data-what-plane]');
+          const drone = slide.querySelector('[data-what-drone]');
+          const wing = slide.querySelector('[data-what-wing]');
+          const planeTrail = slide.querySelector('[data-what-trail="plane"]');
+          const droneTrail = slide.querySelector('[data-what-trail="drone"]');
+
+          // Illustrated game rounds. The SVG curves only control the slide animation.
+          const planeStart = 'M150 151 C270 77 411 77 543 141';
+          const droneStart = 'M212 287 C212 214 334 264 427 226';
+          const rounds = [
+            {
+              outcome: 'caught',
+              planePath: planeStart + ' C655 195 743 204 861 145',
+              dronePath: droneStart + ' C551 181 698 249 835 177',
+            },
+            {
+              outcome: 'reached',
+              planePath: planeStart + ' C666 200 679 54 809 65 S1006 125 1124 149',
+              dronePath: droneStart + ' C551 181 715 280 922 218',
+            },
+          ];
+          // Each outline holds the same eight points so sweep and span morph together.
+          const wings = [
+            [[12, -11], [-9, -53], [-28, -52], [-18, -10], [-18, 10], [-28, 52], [-9, 53], [12, 11]],
+            [[12, -11], [-41, -70], [-54, -65], [-25, -10], [-25, 10], [-54, 65], [-41, 70], [12, 11]],
+          ];
+          const flightTime = 5200;
+          const launchTime = 950;
+          const roundTime = 7100;
+          const calloutTimes = [0, launchTime, 2350];
+          const clamp = value => Math.max(0, Math.min(1, value));
+          let frame;
+          let startedAt;
+          let roundIndex;
+          let planeLength;
+          let droneLength;
+
+          function setRound(index) {
+            roundIndex = index;
+            const round = rounds[index];
+            planeTrail.setAttribute('d', round.planePath);
+            droneTrail.setAttribute('d', round.dronePath);
+            planeLength = planeTrail.getTotalLength();
+            droneLength = droneTrail.getTotalLength();
+            slide.removeAttribute('data-outcome');
+          }
+
+          function drawFlight(vehicle, trail, length, progress, turnsWithPath) {
+            const distance = length * progress;
+            const point = trail.getPointAtLength(distance);
+            let angle = 0;
+            if (turnsWithPath) {
+              const before = trail.getPointAtLength(Math.max(0, distance - 1));
+              const after = trail.getPointAtLength(Math.min(length, distance + 1));
+              angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI;
+            }
+            vehicle.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${angle})`);
+            trail.setAttribute('stroke-dasharray', `${progress} 1`);
+          }
+
+          function draw(time) {
+            const planeProgress = clamp(time / flightTime);
+            const chaseProgress = clamp((time - launchTime) / (flightTime - launchTime));
+            drawFlight(plane, planeTrail, planeLength, planeProgress, true);
+            drawFlight(drone, droneTrail, droneLength, Math.pow(chaseProgress, 1.3), false);
+
+            const blend = clamp((time - 500) / 2300);
+            const eased = blend * blend * (3 - 2 * blend);
+            const from = wings[roundIndex];
+            const to = wings[1 - roundIndex];
+            wing.setAttribute('points', from.map(([x, y], index) => {
+              const [nextX, nextY] = to[index];
+              return `${x + (nextX - x) * eased},${y + (nextY - y) * eased}`;
+            }).join(' '));
+
+            callouts.forEach((callout, index) => {
+              callout.classList.toggle('what-pending', time < calloutTimes[index] && !motion.matches);
+            });
+            if (time >= flightTime && !slide.hasAttribute('data-outcome')) {
+              slide.dataset.outcome = rounds[roundIndex].outcome;
+            }
+          }
+
+          function tick(now) {
+            const elapsed = Math.max(0, now - startedAt);
+            const index = Math.floor(elapsed / roundTime) % rounds.length;
+            if (index !== roundIndex) setRound(index);
+            draw(elapsed % roundTime);
+            frame = requestAnimationFrame(tick);
+          }
+
+          function restart() {
+            cancelAnimationFrame(frame);
+            frame = undefined;
+            if (slide.hidden) return;
+            setRound(0);
+            startedAt = performance.now();
+            draw(motion.matches ? 3200 : 0);
+            if (!motion.matches) frame = requestAnimationFrame(tick);
+          }
+
+          let active = false;
+          document.addEventListener('slideshown', event => {
+            const entering = event.target === slide;
+            if (entering === active) return;
+            active = entering;
+            restart();
+          });
+          motion.addEventListener('change', () => {
+            if (active) restart();
+          });
+        })();
+      </script>
     </section>
     <section class="slide" id="slide-8" aria-labelledby="title-8">
       <h2 class="fig-title" id="title-8">The missing piece: one loop</h2>
@@ -420,11 +717,11 @@
       <h2 class="fig-title" id="fig-airframe-comparison-t">The airframe evolves</h2>
       <figure class="fig">
         <div class="airframe-stage">
-          <img class="is-current" src="anim/airframes/tandem-wide.png" alt="Tandem airframe at a shared camera angle and scale">
+          <img class="is-current" src="anim/airframes/tl-start.png" alt="Starting tailless airframe">
         </div>
         <div class="airframe-label">Tandem · explored</div>
         <div class="airframe-progress" aria-hidden="true"></div>
-        <figcaption class="fig-sub">The search flies many shapes; the best tailless design wins — today the differences are near noise.</figcaption>
+        <figcaption class="fig-sub">Tailless, round by round: from the starting design to the evolved best.</figcaption>
       </figure>
     </section>
     <section class="slide" id="sim-to-real" aria-labelledby="title-sim-to-real">
