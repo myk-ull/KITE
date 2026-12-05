@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SkySim Flight Viewer</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+<div id="app">
+  <!-- ============ LEFT: environment controls ============ -->
+  <aside id="controls" class="panel">
+    <header class="brand">
+      <div class="logo">SKY<span>SIM</span></div>
+      <div class="sub">fixed-wing UAV · marker run</div>
+    </header>
+
+    <section class="block">
+      <label class="lbl" for="scenario">Scenario</label>
+      <select id="scenario"></select>
+      <p id="scenario-desc" class="desc"></p>
+    </section>
+
+    <section class="block" id="policy-block" hidden>
+      <label class="lbl" for="policy">Pilot</label>
+      <select id="policy">
+        <option value="autopilot">Autopilot</option>
+        <option value="bc_v1">Network (BC)</option>
+        <option value="bc_gps">Network (BC+GPS)</option>
+        <option value="bc_dagger">Network (DAgger)</option>
+        <option value="bc_stack">Network (memory: stacked)</option>
+        <option value="bc_gru">Network (memory: GRU)</option>
+      </select>
+    </section>
+
+    <div class="lock-hint">
+      <span><b class="pill set">SET</b> fixed · <b class="pill rnd">RND</b> sampled by sim</span>
+      <span class="lock-all">
+        <button id="fix-all" class="link" title="Fix every condition at its current value">fix all</button>
+        <button id="rnd-all" class="link" title="Let the sim sample every condition">rnd all</button>
+      </span>
+    </div>
+
+    <div id="sliders"></div>
+
+    <section class="block fly-block">
+      <div class="seed-row">
+        <label class="lbl" for="seed">Seed</label>
+        <input id="seed" type="number" min="0" step="1" value="1">
+        <button id="seed-rnd" class="btn ghost" title="Random seed">⚄</button>
+      </div>
+      <button id="fly" class="btn primary">Fly <kbd>F</kbd></button>
+      <div class="batch-row">
+        <button id="batch" class="btn">Batch test</button>
+        <select id="batch-n" title="Number of flights">
+          <option value="32">32</option>
+          <option value="64" selected>64</option>
+          <option value="128">128</option>
+          <option value="256">256</option>
+        </select>
+        <span class="dim">flights</span>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ============ CENTER: 3D view ============ -->
+  <main id="viewport">
+    <div id="three-root"></div>
+
+    <div id="source-badge" class="badge" hidden></div>
+    <div id="banner" class="banner" hidden>
+      <div class="banner-title"></div>
+      <div class="banner-detail"></div>
+    </div>
+    <div id="loading" class="loading" hidden><div class="spinner"></div><span>Simulating…</span></div>
+    <div id="toast" class="toast" hidden></div>
+
+    <div class="legend">
+      <span><i class="sw marker"></i>marker</span>
+      <span><i class="sw trail"></i>track</span>
+      <span><i class="sw wind"></i>wind</span>
+      <span><i class="sw thermal"></i>thermal</span>
+      <span><i class="sw cloud"></i>cloud base</span>
+    </div>
+
+    <div id="playbar">
+      <button id="play" class="btn icon" title="Play / pause (space)">▶</button>
+      <span id="tlabel" class="mono">0.0 / 0.0 s</span>
+      <input id="scrub" type="range" min="0" max="1000" value="0" step="1">
+      <div class="seg" id="speed-seg" title="Playback speed">
+        <button data-v="0.5">½×</button><button data-v="1" class="on">1×</button><button data-v="2">2×</button><button data-v="4">4×</button><button data-v="8">8×</button>
+      </div>
+      <div class="seg" id="cam-seg" title="Camera (C)">
+        <button data-v="orbit" class="on">Orbit</button><button data-v="follow">Follow</button><button data-v="chase">Chase</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ RIGHT: HUD ============ -->
+  <aside id="hud" class="panel">
+    <div class="hud-top">
+      <div>
+        <div class="lbl">Flight time</div>
+        <div id="h-t" class="big mono">0.0<small>s</small></div>
+      </div>
+      <div id="outcome-chip" class="chip">—</div>
+    </div>
+
+    <div class="instruments">
+      <figure><canvas id="adi" width="128" height="128"></canvas><figcaption>attitude</figcaption></figure>
+      <figure><canvas id="hsi" width="128" height="128"></canvas><figcaption>track · wind</figcaption></figure>
+    </div>
+
+    <div class="status" id="status">
+      <span data-k="stall">STALL</span>
+      <span data-k="cloud">IN CLOUD</span>
+      <span data-k="pitot">PITOT BLOCKED</span>
+      <span data-k="icing">ICING</span>
+      <span data-k="batt">LOW BATT</span>
+    </div>
+
+    <div class="readouts">
+      <div class="ro"><span class="k">IAS</span><span class="v mono" id="r-ias">—</span><span class="u">m/s</span></div>
+      <div class="ro"><span class="k">IAS sensor</span><span class="v mono" id="r-iasm">—</span><span class="u">m/s</span></div>
+      <div class="ro"><span class="k">TAS</span><span class="v mono" id="r-tas">—</span><span class="u">m/s</span></div>
+      <div class="ro"><span class="k">Groundspeed</span><span class="v mono" id="r-gs">—</span><span class="u">m/s</span></div>
+      <div class="ro"><span class="k">Alt AGL</span><span class="v mono" id="r-alt">—</span><span class="u">m</span></div>
+      <div class="ro"><span class="k">Vert speed</span><span class="v mono" id="r-vs">—</span><span class="u">m/s</span></div>
+      <div class="ro"><span class="k">Bank</span><span class="v mono" id="r-bank">—</span><span class="u">°</span></div>
+      <div class="ro"><span class="k">Load</span><span class="v mono" id="r-n">—</span><span class="u">g</span></div>
+      <div class="ro"><span class="k">Density alt</span><span class="v mono" id="r-da">—</span><span class="u">m</span></div>
+      <div class="ro"><span class="k">ρ air</span><span class="v mono" id="r-rho">—</span><span class="u">kg/m³</span></div>
+      <div class="ro"><span class="k">OAT</span><span class="v mono" id="r-oat">—</span><span class="u">°C</span></div>
+      <div class="ro"><span class="k">Wind</span><span class="v mono" id="r-wind">—</span><span class="u" id="r-wind-u">m/s</span></div>
+      <div class="ro"><span class="k">Ice</span><span class="v mono" id="r-ice">—</span><span class="u">%</span></div>
+      <div class="ro"><span class="k">Battery</span><span class="v mono" id="r-soc">—</span><span class="u">%</span></div>
+      <div class="ro"><span class="k">Throttle</span><span class="v mono" id="r-thr">—</span><span class="u">%</span></div>
+      <div class="ro"><span class="k">To marker</span><span class="v mono" id="r-dist">—</span><span class="u">m</span></div>
+    </div>
+
+    <div class="chart-wrap">
+      <div class="chart-head"><span>Altitude AGL</span><span class="keys"><i class="k-alt"></i>alt <i class="k-mk"></i>marker <i class="k-cb"></i>cloud</span></div>
+      <canvas id="chart-alt"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-head"><span>Airspeed</span><span class="keys"><i class="k-ias"></i>IAS <i class="k-tas"></i>TAS <i class="k-iasm"></i>sensor</span></div>
+      <canvas id="chart-spd"></canvas>
+    </div>
+
+    <div class="env">
+      <div class="lbl">Environment (this flight)</div>
+      <div id="env-list" class="env-list"></div>
+    </div>
+  </aside>
+</div>
+
+<!-- ============ Batch modal ============ -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-card">
+    <header>
+      <h2>Batch test</h2>
+      <button id="modal-close" class="btn icon ghost" title="Close (Esc)">✕</button>
+    </header>
+    <div id="batch-body"></div>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

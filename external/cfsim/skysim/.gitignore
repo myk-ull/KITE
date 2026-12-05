@@ -1,0 +1,11 @@
+# environment and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+MUJOCO_LOG.TXT
+.DS_Store
+.claude/settings.local.json
+
+# training data (832 MB; regenerate with collect.py)
+data/

@@ -1,0 +1,18 @@
+# per-sim virtualenvs (recreate with the commands in refs/README.md)
+**/.venv/
+# upstream clones (pinned commits in refs/README.md) and their build products
+crazyflow/src/
+gpd/src/
+gpd/pycffirmware/
+l2f/learning-to-fly/
+**/build/
+*.so
+*.o
+__pycache__/
+# generated outputs
+logs/
+l2f/hover_eval/train_and_eval
+l2f/hover_eval/out/
+l2f/hover_eval/logs/
+l2f/hover_eval/checkpoints/
+MUJOCO_LOG.TXT

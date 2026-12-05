@@ -1,0 +1,8 @@
+{
+  "_doc": "Per-drone settings for real Crazyflies, keyed by radio address (last part of the URI). thrust_base is the hover thrust the EXPERT assumes (PositionExpert/TrackingExpert, when it flies, as the calibration expert and as the fallback); the MLPs' internal shadow expert keeps the training value 41000. Measure it with calib.run C4 + calib.fit --check-expert. Drones not listed use 41000.",
+  "E7E7E7E701": {
+    "name": "drone 1",
+    "thrust_base": 38800,
+    "source": "C4 flights/20261204-215454_calib_C4_h1.0: hover 38797 +-168 u16 at 1 m (-5.4 % vs 41000), 30.5-31 g, battery R_int 0.133 ohm"
+  }
+}

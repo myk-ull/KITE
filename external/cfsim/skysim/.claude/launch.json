@@ -1,0 +1,15 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "skysim-ui",
+      "runtimeExecutable": "/Users/ezo/skysim/.venv/bin/python",
+      "runtimeArgs": [
+        "/Users/ezo/skysim/server.py",
+        "--port",
+        "8765"
+      ],
+      "port": 8765
+    }
+  ]
+}

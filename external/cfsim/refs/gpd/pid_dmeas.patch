@@ -1,0 +1,46 @@
+--- refs/gpd/pycffirmware/src/modules/src/pid.c	2026-12-03 23:11:52
++++ refs/gpd/pycffirmware_dmeas/src/modules/src/pid.c	2026-12-04 00:06:02
+@@ -36,7 +36,7 @@
+              bool enableDFilter)
+ {
+   pid->error         = 0;
+-  pid->prevError     = 0;
++  pid->prevError     = NAN;  /* cfsim compare patch: holds previous MEASUREMENT (NAN = none yet) */
+   pid->integ         = 0;
+   pid->deriv         = 0;
+   pid->desired       = desired;
+@@ -65,7 +65,15 @@
+     pid->outP = pid->kp * pid->error;
+     output += pid->outP;
+ 
+-    float deriv = (pid->error - pid->prevError) / pid->dt;
++    /* cfsim compare patch: derivative on MEASUREMENT as in current bitcraze firmware (pid.c: delta =
++       -(measured - prevMeasured), wrapped to +-180 for angles); the 2021 fork used derivative on error. */
++    float deriv = 0.0f;
++    if (!isnan(pid->prevError)) {
++      float delta = -(measured - pid->prevError);
++      if (delta > 180.0f) delta -= 360.0f;
++      else if (delta < -180.0f) delta += 360.0f;
++      deriv = delta / pid->dt;
++    }
+     if (pid->enableDFilter)
+     {
+       pid->deriv = lpf2pApply(&pid->dFilter, deriv);
+@@ -96,7 +104,7 @@
+     }
+ 
+ 
+-    pid->prevError = pid->error;
++    pid->prevError = measured;
+ 
+     return output;
+ }
+@@ -109,7 +117,7 @@
+ void pidReset(PidObject* pid)
+ {
+   pid->error     = 0;
+-  pid->prevError = 0;
++  pid->prevError = NAN;
+   pid->integ     = 0;
+   pid->deriv     = 0;
+ }

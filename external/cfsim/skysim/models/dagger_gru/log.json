@@ -1,0 +1,600 @@
+[
+ {
+  "round": 0,
+  "model": "models/dagger_gru/round0.pt",
+  "eval_success": {
+   "calm_standard": 34.375,
+   "hot_and_high": 31.25,
+   "cold_dense": 21.875,
+   "strong_crosswind": 7.03125,
+   "gusty_turbulent": 9.375,
+   "thermals": 32.03125,
+   "icing_cloud": 14.0625,
+   "storm": 1.5625,
+   "random": 14.84375
+  },
+  "eval_mean_success": 18.489583333333332,
+  "eval_median_abs_dz_m": 4.75908321833046,
+  "eval_near_miss_pct": 66.66666666666666,
+  "n_samples": 8640000,
+  "val_r2": [
+   0.9784817301692149,
+   0.981408501695679,
+   0.996837811985752
+  ],
+  "resumed": true
+ },
+ {
+  "round": 1,
+  "model": "models/dagger_gru/round1.pt",
+  "arch": "gru",
+  "beta": 0.0,
+  "n_samples": 12960000,
+  "n_new": 4320000,
+  "rollout": {
+   "calm_standard": {
+    "flights_finished": 224,
+    "rollout_success_pct": 33.92857142857143,
+    "mean_abs_label_minus_net": [
+     0.2878206628612758,
+     0.09810101695857014,
+     0.23931731645612384
+    ]
+   },
+   "hot_and_high": {
+    "flights_finished": 218,
+    "rollout_success_pct": 35.77981651376147,
+    "mean_abs_label_minus_net": [
+     0.2861024930315419,
+     0.1259284315298784,
+     0.14630794262272026
+    ]
+   },
+   "cold_dense": {
+    "flights_finished": 202,
+    "rollout_success_pct": 33.16831683168317,
+    "mean_abs_label_minus_net": [
+     0.2944583436829522,
+     0.0877781794983352,
+     0.25172245482543676
+    ]
+   },
+   "strong_crosswind": {
+    "flights_finished": 161,
+    "rollout_success_pct": 15.527950310559007,
+    "mean_abs_label_minus_net": [
+     0.3185012924981387,
+     0.08609787103544492,
+     0.1681744790317804
+    ]
+   },
+   "gusty_turbulent": {
+    "flights_finished": 168,
+    "rollout_success_pct": 23.80952380952381,
+    "mean_abs_label_minus_net": [
+     0.32451538481880254,
+     0.08907905290751685,
+     0.15009151736819246
+    ]
+   },
+   "thermals": {
+    "flights_finished": 230,
+    "rollout_success_pct": 40.869565217391305,
+    "mean_abs_label_minus_net": [
+     0.2769482711903582,
+     0.12448550158459622,
+     0.15610899916470228
+    ]
+   },
+   "icing_cloud": {
+    "flights_finished": 199,
+    "rollout_success_pct": 9.547738693467336,
+    "mean_abs_label_minus_net": [
+     0.3339625490372559,
+     0.22408831120662231,
+     0.29076742898905883
+    ]
+   },
+   "storm": {
+    "flights_finished": 175,
+    "rollout_success_pct": 1.1428571428571428,
+    "mean_abs_label_minus_net": [
+     0.45454219903121734,
+     0.15617012373165337,
+     0.0585607434622449
+    ]
+   },
+   "random": {
+    "flights_finished": 718,
+    "rollout_success_pct": 19.77715877437326,
+    "mean_abs_label_minus_net": [
+     0.3551124477486864,
+     0.11281380846429728,
+     0.15037400178677007
+    ]
+   }
+  },
+  "rollout_success_pct": 23.660130718954246,
+  "val_r2": [
+   0.708477766010552,
+   0.9277028342263636,
+   0.8650317741258362
+  ],
+  "train_time_s": 187.8657212909311,
+  "warm_start": false,
+  "eval_success": {
+   "calm_standard": 92.96875,
+   "hot_and_high": 77.34375,
+   "cold_dense": 85.9375,
+   "strong_crosswind": 48.4375,
+   "gusty_turbulent": 48.4375,
+   "thermals": 85.15625,
+   "icing_cloud": 66.40625,
+   "storm": 6.25,
+   "random": 51.5625
+  },
+  "eval_mean_success": 62.5,
+  "eval_median_abs_dz_m": 1.7016886948550152,
+  "eval_near_miss_pct": 59.72222222222222,
+  "time_s": 207.17368416604586,
+  "resumed": true
+ },
+ {
+  "round": 2,
+  "model": "models/dagger_gru/round2.pt",
+  "arch": "gru",
+  "beta": 0.0,
+  "n_samples": 17280000,
+  "n_new": 4320000,
+  "rollout": {
+   "calm_standard": {
+    "flights_finished": 318,
+    "rollout_success_pct": 93.08176100628931,
+    "mean_abs_label_minus_net": [
+     0.08618710664390472,
+     0.03851595114390239,
+     0.11776078052912702
+    ]
+   },
+   "hot_and_high": {
+    "flights_finished": 310,
+    "rollout_success_pct": 85.80645161290323,
+    "mean_abs_label_minus_net": [
+     0.11163183353666166,
+     0.055947321074214636,
+     0.10217102113040671
+    ]
+   },
+   "cold_dense": {
+    "flights_finished": 278,
+    "rollout_success_pct": 89.20863309352518,
+    "mean_abs_label_minus_net": [
+     0.10251193088667626,
+     0.041807069285091765,
+     0.16848095426585644
+    ]
+   },
+   "strong_crosswind": {
+    "flights_finished": 200,
+    "rollout_success_pct": 57.5,
+    "mean_abs_label_minus_net": [
+     0.13504255285948666,
+     0.054277213530682544,
+     0.12999725673168588
+    ]
+   },
+   "gusty_turbulent": {
+    "flights_finished": 210,
+    "rollout_success_pct": 52.857142857142854,
+    "mean_abs_label_minus_net": [
+     0.1675147811817238,
+     0.0829968811823938,
+     0.162122304411862
+    ]
+   },
+   "thermals": {
+    "flights_finished": 319,
+    "rollout_success_pct": 87.46081504702194,
+    "mean_abs_label_minus_net": [
+     0.11020710714892795,
+     0.05731094592034216,
+     0.13240455307927673
+    ]
+   },
+   "icing_cloud": {
+    "flights_finished": 227,
+    "rollout_success_pct": 66.07929515418502,
+    "mean_abs_label_minus_net": [
+     0.15772346986465285,
+     0.08965431373275827,
+     0.20392287637676862
+    ]
+   },
+   "storm": {
+    "flights_finished": 256,
+    "rollout_success_pct": 3.90625,
+    "mean_abs_label_minus_net": [
+     0.29715775912663966,
+     0.1908246982566927,
+     0.05071094015376649
+    ]
+   },
+   "random": {
+    "flights_finished": 955,
+    "rollout_success_pct": 50.78534031413613,
+    "mean_abs_label_minus_net": [
+     0.1738190843143227,
+     0.09381584821965176,
+     0.11647173903924708
+    ]
+   }
+  },
+  "rollout_success_pct": 63.781321184510254,
+  "val_r2": [
+   0.6999811749390437,
+   0.9182214591484659,
+   0.8488767055836539
+  ],
+  "train_time_s": 248.7682100420352,
+  "warm_start": false,
+  "eval_success": {
+   "calm_standard": 97.65625,
+   "hot_and_high": 74.21875,
+   "cold_dense": 91.40625,
+   "strong_crosswind": 48.4375,
+   "gusty_turbulent": 47.65625,
+   "thermals": 89.84375,
+   "icing_cloud": 75.78125,
+   "storm": 6.25,
+   "random": 52.34375
+  },
+  "eval_mean_success": 64.84375,
+  "eval_median_abs_dz_m": 1.865551213902016,
+  "eval_near_miss_pct": 58.2716049382716,
+  "time_s": 267.9668151669903,
+  "resumed": true
+ },
+ {
+  "round": 3,
+  "model": "models/dagger_gru/round3.pt",
+  "arch": "gru",
+  "beta": 0.0,
+  "n_samples": 21600000,
+  "n_new": 4320000,
+  "rollout": {
+   "calm_standard": {
+    "flights_finished": 340,
+    "rollout_success_pct": 98.82352941176471,
+    "mean_abs_label_minus_net": [
+     0.054925597887745516,
+     0.02835575728784546,
+     0.08672498139471874
+    ]
+   },
+   "hot_and_high": {
+    "flights_finished": 270,
+    "rollout_success_pct": 76.66666666666667,
+    "mean_abs_label_minus_net": [
+     0.13555924014652174,
+     0.04581477302121934,
+     0.07748606265225232
+    ]
+   },
+   "cold_dense": {
+    "flights_finished": 279,
+    "rollout_success_pct": 93.18996415770609,
+    "mean_abs_label_minus_net": [
+     0.08742318651547802,
+     0.03626032770154383,
+     0.11216727092112518
+    ]
+   },
+   "strong_crosswind": {
+    "flights_finished": 204,
+    "rollout_success_pct": 52.450980392156865,
+    "mean_abs_label_minus_net": [
+     0.12367608181908146,
+     0.03950819595277872,
+     0.0916145894605535
+    ]
+   },
+   "gusty_turbulent": {
+    "flights_finished": 191,
+    "rollout_success_pct": 43.97905759162304,
+    "mean_abs_label_minus_net": [
+     0.16853864500158258,
+     0.05288109297861778,
+     0.09046911167598615
+    ]
+   },
+   "thermals": {
+    "flights_finished": 325,
+    "rollout_success_pct": 90.76923076923077,
+    "mean_abs_label_minus_net": [
+     0.08785008711057883,
+     0.04044500736566694,
+     0.0854601503857063
+    ]
+   },
+   "icing_cloud": {
+    "flights_finished": 227,
+    "rollout_success_pct": 76.2114537444934,
+    "mean_abs_label_minus_net": [
+     0.13778412832777542,
+     0.06569899293558061,
+     0.13881064900382498
+    ]
+   },
+   "storm": {
+    "flights_finished": 235,
+    "rollout_success_pct": 5.957446808510638,
+    "mean_abs_label_minus_net": [
+     0.23136653825387707,
+     0.1330699232031302,
+     0.04227693814415192
+    ]
+   },
+   "random": {
+    "flights_finished": 930,
+    "rollout_success_pct": 54.83870967741935,
+    "mean_abs_label_minus_net": [
+     0.15473388344429584,
+     0.06432491885004638,
+     0.08777846444072583
+    ]
+   }
+  },
+  "rollout_success_pct": 66.17794068643785,
+  "val_r2": [
+   0.6767472746626269,
+   0.9091610619092184,
+   0.8599878671186049
+  ],
+  "train_time_s": 312.53299533296376,
+  "warm_start": false,
+  "eval_success": {
+   "calm_standard": 98.4375,
+   "hot_and_high": 89.84375,
+   "cold_dense": 99.21875,
+   "strong_crosswind": 73.4375,
+   "gusty_turbulent": 60.9375,
+   "thermals": 93.75,
+   "icing_cloud": 85.9375,
+   "storm": 4.6875,
+   "random": 62.5
+  },
+  "eval_mean_success": 74.30555555555556,
+  "eval_median_abs_dz_m": 1.6820107912061388,
+  "eval_near_miss_pct": 48.64864864864865,
+  "time_s": 331.4056149580283,
+  "resumed": true
+ },
+ {
+  "round": 4,
+  "model": "models/dagger_gru/round4.pt",
+  "arch": "gru",
+  "beta": 0.0,
+  "n_samples": 25920000,
+  "n_new": 4320000,
+  "rollout": {
+   "calm_standard": {
+    "flights_finished": 355,
+    "rollout_success_pct": 99.43661971830986,
+    "mean_abs_label_minus_net": [
+     0.04135758744830763,
+     0.022804007643683316,
+     0.07405063169199298
+    ]
+   },
+   "hot_and_high": {
+    "flights_finished": 360,
+    "rollout_success_pct": 90.55555555555556,
+    "mean_abs_label_minus_net": [
+     0.08161349948704849,
+     0.03721037256414059,
+     0.057786182196011504
+    ]
+   },
+   "cold_dense": {
+    "flights_finished": 321,
+    "rollout_success_pct": 97.50778816199377,
+    "mean_abs_label_minus_net": [
+     0.053417758293337385,
+     0.02509858422494198,
+     0.08233167829701993
+    ]
+   },
+   "strong_crosswind": {
+    "flights_finished": 252,
+    "rollout_success_pct": 74.60317460317461,
+    "mean_abs_label_minus_net": [
+     0.09412306602083503,
+     0.034404185074859275,
+     0.071269297860913
+    ]
+   },
+   "gusty_turbulent": {
+    "flights_finished": 244,
+    "rollout_success_pct": 67.21311475409836,
+    "mean_abs_label_minus_net": [
+     0.11325803898709813,
+     0.04506830132507391,
+     0.0789594607435165
+    ]
+   },
+   "thermals": {
+    "flights_finished": 349,
+    "rollout_success_pct": 93.40974212034384,
+    "mean_abs_label_minus_net": [
+     0.06818251916906869,
+     0.033475089170327314,
+     0.08193979276163357
+    ]
+   },
+   "icing_cloud": {
+    "flights_finished": 255,
+    "rollout_success_pct": 85.09803921568627,
+    "mean_abs_label_minus_net": [
+     0.09910242112362806,
+     0.05242250455932745,
+     0.13337727890031845
+    ]
+   },
+   "storm": {
+    "flights_finished": 253,
+    "rollout_success_pct": 9.486166007905139,
+    "mean_abs_label_minus_net": [
+     0.24005705217924087,
+     0.11966210203179824,
+     0.03918988993568725
+    ]
+   },
+   "random": {
+    "flights_finished": 1062,
+    "rollout_success_pct": 64.59510357815442,
+    "mean_abs_label_minus_net": [
+     0.12883617979964787,
+     0.055894052374960444,
+     0.07194805266223292
+    ]
+   }
+  },
+  "rollout_success_pct": 75.25354969574036,
+  "val_r2": [
+   0.6471037304076572,
+   0.9185795640871935,
+   0.8662978336094963
+  ],
+  "train_time_s": 380.512988875038,
+  "warm_start": false,
+  "eval_success": {
+   "calm_standard": 96.09375,
+   "hot_and_high": 88.28125,
+   "cold_dense": 96.875,
+   "strong_crosswind": 74.21875,
+   "gusty_turbulent": 58.59375,
+   "thermals": 94.53125,
+   "icing_cloud": 77.34375,
+   "storm": 8.59375,
+   "random": 62.5
+  },
+  "eval_mean_success": 73.00347222222223,
+  "eval_median_abs_dz_m": 1.4182240427697081,
+  "eval_near_miss_pct": 54.019292604501615,
+  "time_s": 402.69284462498035
+ },
+ {
+  "round": 5,
+  "model": "models/dagger_gru/round5.pt",
+  "arch": "gru",
+  "beta": 0.0,
+  "n_samples": 30240000,
+  "n_new": 4320000,
+  "rollout": {
+   "calm_standard": {
+    "flights_finished": 357,
+    "rollout_success_pct": 99.71988795518207,
+    "mean_abs_label_minus_net": [
+     0.047325886274303015,
+     0.02226290663154132,
+     0.07494930873590959
+    ]
+   },
+   "hot_and_high": {
+    "flights_finished": 318,
+    "rollout_success_pct": 87.73584905660377,
+    "mean_abs_label_minus_net": [
+     0.11132037857786363,
+     0.03636174152095893,
+     0.05952582164549337
+    ]
+   },
+   "cold_dense": {
+    "flights_finished": 303,
+    "rollout_success_pct": 95.37953795379538,
+    "mean_abs_label_minus_net": [
+     0.06203268129945961,
+     0.02370481862053171,
+     0.08206527629284002
+    ]
+   },
+   "strong_crosswind": {
+    "flights_finished": 228,
+    "rollout_success_pct": 68.85964912280701,
+    "mean_abs_label_minus_net": [
+     0.09750520937884137,
+     0.031289168591993446,
+     0.07990632971727721
+    ]
+   },
+   "gusty_turbulent": {
+    "flights_finished": 236,
+    "rollout_success_pct": 60.59322033898305,
+    "mean_abs_label_minus_net": [
+     0.12740574205190855,
+     0.04155163298974417,
+     0.08023650185018333
+    ]
+   },
+   "thermals": {
+    "flights_finished": 354,
+    "rollout_success_pct": 94.35028248587571,
+    "mean_abs_label_minus_net": [
+     0.07776960844977031,
+     0.03294248913275281,
+     0.07335845186535196
+    ]
+   },
+   "icing_cloud": {
+    "flights_finished": 254,
+    "rollout_success_pct": 82.67716535433071,
+    "mean_abs_label_minus_net": [
+     0.11160333590977634,
+     0.0489093060793827,
+     0.1263368157270373
+    ]
+   },
+   "storm": {
+    "flights_finished": 220,
+    "rollout_success_pct": 6.363636363636363,
+    "mean_abs_label_minus_net": [
+     0.22936246174994027,
+     0.10766391565668604,
+     0.033295002294131223
+    ]
+   },
+   "random": {
+    "flights_finished": 982,
+    "rollout_success_pct": 62.42362525458248,
+    "mean_abs_label_minus_net": [
+     0.13775466396158798,
+     0.05106518083113129,
+     0.0738532200033853
+    ]
+   }
+  },
+  "rollout_success_pct": 73.6469864698647,
+  "val_r2": [
+   0.6792106398886649,
+   0.9208509286736074,
+   0.8912303296849395
+  ],
+  "train_time_s": 443.75073195807636,
+  "warm_start": false,
+  "eval_success": {
+   "calm_standard": 97.65625,
+   "hot_and_high": 86.71875,
+   "cold_dense": 96.09375,
+   "strong_crosswind": 64.0625,
+   "gusty_turbulent": 61.71875,
+   "thermals": 92.96875,
+   "icing_cloud": 86.71875,
+   "storm": 8.59375,
+   "random": 63.28125
+  },
+  "eval_mean_success": 73.09027777777777,
+  "eval_median_abs_dz_m": 1.3933697965986909,
+  "eval_near_miss_pct": 52.903225806451616,
+  "time_s": 463.44182066607755
+ }
+]

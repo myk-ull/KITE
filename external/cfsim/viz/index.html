@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cfsim viewer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three-0.170.0/build/three.module.js",
+  "three/addons/": "./vendor/three-0.170.0/examples/jsm/" } }
+</script>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --text:#e6e8ee; --dim:#8a91a0;
+          --expert:#4ea1ff; --model:#ff9f43; --tgt:#3ddc84; --est:#c792ea; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
+               font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  #app { display:grid; grid-template-columns: 1fr 320px; height:100%; }
+  #view { position:relative; min-width:0; }
+  #view canvas { display:block; }
+  #side { background:var(--panel); border-left:1px solid var(--line); padding:14px; overflow:auto; }
+  h1 { font-size:15px; margin:0 0 2px; }
+  .sub { color:var(--dim); margin-bottom:12px; }
+  label.row { display:flex; align-items:center; gap:8px; margin:6px 0; }
+  select, button { background:#222733; color:var(--text); border:1px solid var(--line); border-radius:6px;
+                   padding:5px 8px; font:inherit; cursor:pointer; }
+  button.on { border-color:#5b6475; background:#2c3341; }
+  .grp { display:flex; gap:4px; flex-wrap:wrap; }
+  .card { border:1px solid var(--line); border-radius:8px; padding:10px; margin-top:10px; }
+  .card h2 { font-size:13px; margin:0 0 6px; display:flex; align-items:center; gap:6px; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+  .kv { display:grid; grid-template-columns: 1fr auto; gap:2px 8px; font-variant-numeric: tabular-nums; }
+  .kv span:nth-child(odd) { color:var(--dim); }
+  .bar { height:6px; background:#252a35; border-radius:3px; overflow:hidden; margin-top:4px; }
+  .bar i { display:block; height:100%; }
+  .segs { display:flex; gap:4px; margin-top:6px; }
+  .seg { flex:1; text-align:center; padding:3px 0; border-radius:4px; font-size:11px; background:#252a35; }
+  .seg.cur { outline:1px solid #8a91a0; }
+  .legend div { display:flex; align-items:center; gap:6px; margin:3px 0; color:var(--dim); }
+  #bottom { position:absolute; left:12px; right:12px; bottom:12px; display:flex; gap:10px; align-items:center;
+            background:rgba(23,26,33,.85); border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  #scrub { flex:1; }
+  #clock { font-variant-numeric: tabular-nums; min-width:70px; text-align:right; }
+  .note { color:var(--dim); font-size:12px; margin-top:12px; }
+  @media (max-width: 800px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: 60vh auto; height:auto; }
+    #view { height:60vh; }
+    #side { border-left:0; border-top:1px solid var(--line); }
+  }
+  .good { color:#3ddc84; } .bad { color:#ff6b6b; } .mid { color:#ffd166; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="view">
+    <div id="bottom">
+      <button id="play">Pause</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0">
+      <span id="clock">0.00 s</span>
+      <select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select>
+    </div>
+  </div>
+  <div id="side">
+    <h1>Crazyflie sim viewer</h1>
+    <div class="sub" id="meta">loading…</div>
+    <label class="row">Episode <select id="ep"></select></label>
+    <div class="row grp" id="who">
+      <button data-w="both" class="on">Both</button><button data-w="expert">Expert</button><button data-w="model">Model</button>
+    </div>
+    <div class="row grp" style="margin-top:6px">
+      <button id="follow" class="on">Follow drone</button><button id="showEst" class="on">Show estimate</button>
+    </div>
+    <div id="cards"></div>
+    <div class="card legend">
+      <div><span class="dot" style="background:var(--expert)"></span>Expert (hand-tuned PID)</div>
+      <div><span class="dot" style="background:var(--model)"></span>Model (MLP copy)</div>
+      <div><span class="dot" style="background:var(--tgt)"></span>Target: solid 10 cm (pass), ring 25 cm</div>
+      <div><span class="dot" style="background:var(--est)"></span>Where the drone thinks it is (Flow deck estimate)</div>
+    </div>
+    <div class="note">The drone steers its <i>estimate</i> onto the target. The purple line is the drift between
+      that estimate and the true position. Drag to orbit, scroll to zoom.</div>
+  </div>
+</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const C = { expert: 0x4ea1ff, model: 0xff9f43, tgt: 0x3ddc84, est: 0xc792ea };
+const data = await (await fetch("flights.json")).json();
+const view = document.getElementById("view");
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0f1115);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 100);
+camera.position.set(2.2, 1.9, 2.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1, 0);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(3, 6, 2); scene.add(sun);
+
+// Sim frame is z-up; put everything in a group rotated so z-up shows as y-up.
+const world = new THREE.Group(); world.rotation.x = -Math.PI / 2; scene.add(world);
+const R = data.room;
+{
+  const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(R.x, R.y, R.h)),
+    new THREE.LineBasicMaterial({ color: 0x6b7489 }));
+  box.position.z = R.h / 2; world.add(box);
+  const grid = new THREE.GridHelper(Math.max(R.x, R.y), Math.max(R.x, R.y) * 2, 0x4a5263, 0x2c3240);
+  grid.rotation.x = Math.PI / 2; world.add(grid);
+}
+
+function makeDrone(color) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: .5, metalness: .2, transparent: true });
+  const arm = 0.046;
+  for (const a of [Math.PI / 4, -Math.PI / 4]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(2 * arm * 1.15, 0.008, 0.005), mat);
+    m.rotation.z = a; g.add(m);
+  }
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.012), mat); g.add(body);
+  for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.002, 20),
+      new THREE.MeshStandardMaterial({ color: sx > 0 ? 0xff5555 : 0xdddddd, transparent: true, opacity: .55 }));
+    r.rotation.x = Math.PI / 2; r.position.set(sx * arm * .707, sy * arm * .707, 0.01); g.add(r);
+  }
+  g.scale.setScalar(3.5);  // real size is tiny in a 6 m room
+  return g;
+}
+function makeTrail(color, n = 300) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: .7 }));
+  l.frustumCulled = false; return l;
+}
+
+const P = {};
+for (const w of ["expert", "model"]) {
+  const drone = makeDrone(C[w]);
+  const trail = makeTrail(C[w]);
+  const est = new THREE.Mesh(new THREE.SphereGeometry(0.025, 16, 12),
+    new THREE.MeshBasicMaterial({ color: C.est, transparent: true, opacity: .8 }));
+  const link = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+    new THREE.LineBasicMaterial({ color: C.est }));
+  link.frustumCulled = false;
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.06, 24),
+    new THREE.MeshBasicMaterial({ color: C[w], transparent: true, opacity: .25 }));
+  world.add(drone, trail, est, link, shadow);
+  P[w] = { drone, trail, est, link, shadow };
+}
+const tgt = new THREE.Group();
+tgt.add(new THREE.Mesh(new THREE.SphereGeometry(0.10, 24, 16),
+  new THREE.MeshBasicMaterial({ color: C.tgt, transparent: true, opacity: .22, depthWrite: false })));
+const ring = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.004, 8, 64), new THREE.MeshBasicMaterial({ color: C.tgt }));
+tgt.add(ring);
+const pole = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]),
+  new THREE.LineDashedMaterial({ color: C.tgt, dashSize: .05, gapSize: .05 }));
+tgt.add(pole); world.add(tgt);
+
+// ---------------------------------------------------------------- UI state
+const $ = id => document.getElementById(id);
+let ep = 0, t = 0, playing = true, who = "both", follow = true, showEst = true;
+const hz = data.hz;
+$("meta").textContent = `${data.n} episodes · seed ${data.seed} · both pilots fly the same targets and noise`;
+data.pilots.expert.forEach((e, i) => {
+  const hits = s => s.segments.filter(x => x.ok).length;
+  const o = document.createElement("option"); o.value = i;
+  o.textContent = `#${i + 1} · ${e.segments.length} target${e.segments.length > 1 ? "s" : ""} · ${e.spawn_air ? "air start" : "takeoff"}`
+    + (e.crash || data.pilots.model[i].crash ? " · CRASH" : "");
+  $("ep").append(o);
+});
+const len = () => Math.max(data.pilots.expert[ep].pos.length, data.pilots.model[ep].pos.length);
+$("ep").onchange = e => { ep = +e.target.value; t = 0; };
+$("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "Pause" : "Play";
+  if (playing && t >= (len() - 1) / hz) t = 0; };
+$("scrub").oninput = e => { t = (e.target.value / 1000) * (len() - 1) / hz; };
+$("follow").onclick = e => { follow = !follow; e.target.classList.toggle("on", follow); };
+$("showEst").onclick = e => { showEst = !showEst; e.target.classList.toggle("on", showEst); };
+document.querySelectorAll("#who button").forEach(b => b.onclick = () => {
+  who = b.dataset.w; document.querySelectorAll("#who button").forEach(x => x.classList.toggle("on", x === b)); });
+addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); $("play").click(); } });
+
+const fmt = (x, d = 2) => (x == null ? "–" : x.toFixed(d));
+function card(w, e, i) {
+  const k = Math.min(i, e.pos.length - 1);
+  const err = e.err[k], ee = e.err_est[k], thr = e.thrust[k];
+  const cls = x => x <= .10 ? "good" : x <= .25 ? "mid" : "bad";
+  const segT = Math.floor(t / 4 + 1e-9);
+  let acc = 0, cur = 0;
+  e.segments.forEach((s, j) => { if (t >= acc) cur = j; acc += s.len; });
+  const segs = e.segments.map((s, j) => `<div class="seg ${j === cur ? "cur" : ""}" title="RMS hold ${fmt(s.rms)} m">
+      ${s.crash ? "💥" : s.ok ? "<span class=good>hit</span>" : s.ok25 ? "<span class=mid>~25cm</span>" : "<span class=bad>miss</span>"}
+      <br><span style="color:var(--dim)">est ${s.ok_est ? "✓" : "✗"}</span></div>`).join("");
+  return `<div class="card"><h2><span class="dot" style="background:${w === "expert" ? "var(--expert)" : "var(--model)"}"></span>
+    ${w === "expert" ? "Expert" : "Model"}${e.crash ? ' <span class="bad">crashed</span>' : ""}</h2>
+    <div class="kv"><span>True distance to target</span><b class="${cls(err)}">${fmt(err * 100, 1)} cm</b>
+    <span>Distance by its own estimate</span><b class="${cls(ee)}">${fmt(ee * 100, 1)} cm</b>
+    <span>Height</span><b>${fmt(e.pos[k][2])} m</b>
+    <span>Thrust command</span><b>${thr}</b></div>
+    <div class="bar"><i style="width:${Math.max(0, Math.min(100, thr / 655.35))}%;background:${w === "expert" ? "var(--expert)" : "var(--model)"}"></i></div>
+    <div style="margin-top:8px;color:var(--dim)">Targets (last 1 s within 10 cm = hit):</div>
+    <div class="segs">${segs}</div></div>`;
+}
+
+function resize() {
+  const r = view.getBoundingClientRect();
+  renderer.setSize(r.width, r.height); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+
+const q = new THREE.Quaternion();
+let last = performance.now(), uiTick = 0;
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  const n = len();
+  if (playing) { t += dt * +$("speed").value; if (t >= (n - 1) / hz) { t = (n - 1) / hz; playing = false; $("play").textContent = "Replay"; } }
+  const i = Math.round(t * hz);
+  $("scrub").value = Math.round(1000 * i / Math.max(1, n - 1));
+  $("clock").textContent = `${t.toFixed(2)} s`;
+  let focus = null;
+  for (const w of ["expert", "model"]) {
+    const e = data.pilots[w][ep], o = P[w];
+    const vis = who === "both" || who === w;
+    const k = Math.min(i, e.pos.length - 1);
+    const [x, y, z] = e.pos[k], [qw, qx, qy, qz] = e.quat[k];
+    o.drone.visible = o.trail.visible = o.shadow.visible = vis;
+    o.est.visible = o.link.visible = vis && showEst;
+    o.drone.position.set(x, y, z); o.drone.quaternion.set(qx, qy, qz, qw);
+    o.shadow.position.set(x, y, 0.002);
+    const ep_ = e.est[k]; o.est.position.set(...ep_);
+    const lp = o.link.geometry.attributes.position; lp.setXYZ(0, x, y, z); lp.setXYZ(1, ...ep_); lp.needsUpdate = true;
+    const tp = o.trail.geometry.attributes.position, start = Math.max(0, k - 299);
+    for (let j = 0; j < 300; j++) { const s = e.pos[Math.min(start + j, k)]; tp.setXYZ(j, s[0], s[1], s[2]); }
+    tp.needsUpdate = true;
+    if (vis && !focus) focus = new THREE.Vector3(x, z, -y);
+    if (w === "expert" || who === "model") { const g = e.tgt[k]; tgt.position.set(...g); pole.scale.z = g[2]; }
+  }
+  pole.computeLineDistances();
+  ring.lookAt(camera.position.clone().applyMatrix4(new THREE.Matrix4().copy(world.matrixWorld).invert()));
+  if (follow && focus) { const d = focus.clone().sub(controls.target); controls.target.add(d.multiplyScalar(.15)); camera.position.add(d); }
+  controls.update();
+  renderer.render(scene, camera);
+  if (++uiTick % 6 === 0)
+    $("cards").innerHTML = ["expert", "model"].filter(w => who === "both" || who === w)
+      .map(w => card(w, data.pilots[w][ep], i)).join("");
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

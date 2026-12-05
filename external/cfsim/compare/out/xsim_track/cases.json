@@ -1,0 +1,869 @@
+{
+ "version": 1,
+ "kind": "track",
+ "seed": 20261205,
+ "cmd_hz": 100,
+ "seg_s": 12.0,
+ "start": [
+  0.0,
+  0.0,
+  1.0
+ ],
+ "episode_s": 12.0,
+ "marker_file": "markers.npz",
+ "replay_bank": "models/track/data/replay_test.npz",
+ "volume": {
+  "lo": [
+   -2.2,
+   -2.2,
+   0.3
+  ],
+  "hi": [
+   2.2,
+   2.2,
+   2.0
+  ]
+ },
+ "room": {
+  "size_x": 6.0,
+  "size_y": 6.0,
+  "height": 3.0,
+  "body_radius": 0.07,
+  "top_clearance": 0.03
+ },
+ "note": "markers (C, 1201, 6) [x, y, z, vx, vy, vz] takeoff frame at 100 Hz",
+ "cases": [
+  {
+   "id": 0,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 1,
+   "path_name": "line",
+   "speed": 0.2589,
+   "slow": 1.0
+  },
+  {
+   "id": 1,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 1,
+   "path_name": "line",
+   "speed": 0.2935,
+   "slow": 1.0
+  },
+  {
+   "id": 2,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 1,
+   "path_name": "line",
+   "speed": 0.1754,
+   "slow": 1.0
+  },
+  {
+   "id": 3,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 1,
+   "path_name": "line",
+   "speed": 0.2711,
+   "slow": 1.0
+  },
+  {
+   "id": 4,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 1,
+   "path_name": "line",
+   "speed": 0.2996,
+   "slow": 1.0
+  },
+  {
+   "id": 5,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 1,
+   "path_name": "line",
+   "speed": 0.487,
+   "slow": 1.0
+  },
+  {
+   "id": 6,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 1,
+   "path_name": "line",
+   "speed": 0.3658,
+   "slow": 1.0
+  },
+  {
+   "id": 7,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 1,
+   "path_name": "line",
+   "speed": 0.2921,
+   "slow": 1.0
+  },
+  {
+   "id": 8,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 1,
+   "path_name": "line",
+   "speed": 0.3598,
+   "slow": 1.0
+  },
+  {
+   "id": 9,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 1,
+   "path_name": "line",
+   "speed": 0.2336,
+   "slow": 1.0
+  },
+  {
+   "id": 10,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 1,
+   "path_name": "line",
+   "speed": 0.2919,
+   "slow": 1.0
+  },
+  {
+   "id": 11,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 1,
+   "path_name": "line",
+   "speed": 0.3616,
+   "slow": 1.0
+  },
+  {
+   "id": 12,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 1,
+   "path_name": "line",
+   "speed": 0.26,
+   "slow": 1.0
+  },
+  {
+   "id": 13,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 1,
+   "path_name": "line",
+   "speed": 0.2002,
+   "slow": 1.0
+  },
+  {
+   "id": 14,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 1,
+   "path_name": "line",
+   "speed": 0.3044,
+   "slow": 1.0
+  },
+  {
+   "id": 15,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 1,
+   "path_name": "line",
+   "speed": 0.1086,
+   "slow": 1.0
+  },
+  {
+   "id": 16,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 2,
+   "path_name": "circle8",
+   "speed": 0.4842,
+   "slow": 1.0
+  },
+  {
+   "id": 17,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 2,
+   "path_name": "circle8",
+   "speed": 0.2297,
+   "slow": 1.0
+  },
+  {
+   "id": 18,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 2,
+   "path_name": "circle8",
+   "speed": 0.3767,
+   "slow": 1.0
+  },
+  {
+   "id": 19,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 2,
+   "path_name": "circle8",
+   "speed": 0.4077,
+   "slow": 1.0
+  },
+  {
+   "id": 20,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 2,
+   "path_name": "circle8",
+   "speed": 0.2527,
+   "slow": 1.0
+  },
+  {
+   "id": 21,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 2,
+   "path_name": "circle8",
+   "speed": 0.1734,
+   "slow": 1.0
+  },
+  {
+   "id": 22,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 2,
+   "path_name": "circle8",
+   "speed": 0.1584,
+   "slow": 1.0
+  },
+  {
+   "id": 23,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 2,
+   "path_name": "circle8",
+   "speed": 0.3413,
+   "slow": 1.0
+  },
+  {
+   "id": 24,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 2,
+   "path_name": "circle8",
+   "speed": 0.1587,
+   "slow": 1.0
+  },
+  {
+   "id": 25,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 2,
+   "path_name": "circle8",
+   "speed": 0.365,
+   "slow": 1.0
+  },
+  {
+   "id": 26,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 2,
+   "path_name": "circle8",
+   "speed": 0.195,
+   "slow": 1.0
+  },
+  {
+   "id": 27,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 2,
+   "path_name": "circle8",
+   "speed": 0.2847,
+   "slow": 1.0
+  },
+  {
+   "id": 28,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 2,
+   "path_name": "circle8",
+   "speed": 0.3106,
+   "slow": 1.0
+  },
+  {
+   "id": 29,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 2,
+   "path_name": "circle8",
+   "speed": 0.24,
+   "slow": 1.0
+  },
+  {
+   "id": 30,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 2,
+   "path_name": "circle8",
+   "speed": 0.4583,
+   "slow": 1.0
+  },
+  {
+   "id": 31,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 2,
+   "path_name": "circle8",
+   "speed": 0.2677,
+   "slow": 1.0
+  },
+  {
+   "id": 32,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 3,
+   "path_name": "wander",
+   "speed": 0.1058,
+   "slow": 1.0
+  },
+  {
+   "id": 33,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 3,
+   "path_name": "wander",
+   "speed": 0.3234,
+   "slow": 1.0
+  },
+  {
+   "id": 34,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 3,
+   "path_name": "wander",
+   "speed": 0.2021,
+   "slow": 1.0
+  },
+  {
+   "id": 35,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 3,
+   "path_name": "wander",
+   "speed": 0.1357,
+   "slow": 1.0
+  },
+  {
+   "id": 36,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 3,
+   "path_name": "wander",
+   "speed": 0.4129,
+   "slow": 1.0
+  },
+  {
+   "id": 37,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 3,
+   "path_name": "wander",
+   "speed": 0.4722,
+   "slow": 1.0
+  },
+  {
+   "id": 38,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 3,
+   "path_name": "wander",
+   "speed": 0.1708,
+   "slow": 1.0
+  },
+  {
+   "id": 39,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 3,
+   "path_name": "wander",
+   "speed": 0.2321,
+   "slow": 1.0
+  },
+  {
+   "id": 40,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 3,
+   "path_name": "wander",
+   "speed": 0.2592,
+   "slow": 1.0
+  },
+  {
+   "id": 41,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 3,
+   "path_name": "wander",
+   "speed": 0.4893,
+   "slow": 1.0
+  },
+  {
+   "id": 42,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 3,
+   "path_name": "wander",
+   "speed": 0.2818,
+   "slow": 1.0
+  },
+  {
+   "id": 43,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 3,
+   "path_name": "wander",
+   "speed": 0.2396,
+   "slow": 1.0
+  },
+  {
+   "id": 44,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 3,
+   "path_name": "wander",
+   "speed": 0.1053,
+   "slow": 1.0
+  },
+  {
+   "id": 45,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 3,
+   "path_name": "wander",
+   "speed": 0.2012,
+   "slow": 1.0
+  },
+  {
+   "id": 46,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 3,
+   "path_name": "wander",
+   "speed": 0.271,
+   "slow": 1.0
+  },
+  {
+   "id": 47,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 3,
+   "path_name": "wander",
+   "speed": 0.2466,
+   "slow": 1.0
+  },
+  {
+   "id": 48,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 4,
+   "path_name": "replay",
+   "speed": 0.2184,
+   "slow": 8.38
+  },
+  {
+   "id": 49,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 4,
+   "path_name": "replay",
+   "speed": 0.3163,
+   "slow": 6.815
+  },
+  {
+   "id": 50,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 4,
+   "path_name": "replay",
+   "speed": 0.1469,
+   "slow": 13.614
+  },
+  {
+   "id": 51,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 4,
+   "path_name": "replay",
+   "speed": 0.2327,
+   "slow": 7.82
+  },
+  {
+   "id": 52,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 4,
+   "path_name": "replay",
+   "speed": 0.1152,
+   "slow": 17.862
+  },
+  {
+   "id": 53,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 4,
+   "path_name": "replay",
+   "speed": 0.4045,
+   "slow": 3.138
+  },
+  {
+   "id": 54,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 4,
+   "path_name": "replay",
+   "speed": 0.3835,
+   "slow": 4.917
+  },
+  {
+   "id": 55,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 4,
+   "path_name": "replay",
+   "speed": 0.4595,
+   "slow": 3.767
+  },
+  {
+   "id": 56,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 4,
+   "path_name": "replay",
+   "speed": 0.4905,
+   "slow": 3.645
+  },
+  {
+   "id": 57,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 4,
+   "path_name": "replay",
+   "speed": 0.399,
+   "slow": 3.702
+  },
+  {
+   "id": 58,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 4,
+   "path_name": "replay",
+   "speed": 0.2871,
+   "slow": 6.094
+  },
+  {
+   "id": 59,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 4,
+   "path_name": "replay",
+   "speed": 0.1108,
+   "slow": 15.467
+  },
+  {
+   "id": 60,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 4,
+   "path_name": "replay",
+   "speed": 0.323,
+   "slow": 6.464
+  },
+  {
+   "id": 61,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 4,
+   "path_name": "replay",
+   "speed": 0.4477,
+   "slow": 4.373
+  },
+  {
+   "id": 62,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 4,
+   "path_name": "replay",
+   "speed": 0.3537,
+   "slow": 6.097
+  },
+  {
+   "id": 63,
+   "start": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "start_yaw": 0.0,
+   "path_type": 4,
+   "path_name": "replay",
+   "speed": 0.3182,
+   "slow": 5.795
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+# Python / tooling
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+cache/
+MUJOCO_LOG.TXT
+.DS_Store
+.claude/settings.local.json
+
+# Third-party clones: re-fetch at the pinned commits listed in refs/README.md
+# (our only patch to one of them is refs/gpd/pid_dmeas.patch)
+refs/crazyflow/src/
+refs/gpd/src/
+refs/gpd/pycffirmware/
+refs/gpd/pycffirmware_dmeas/
+refs/l2f/learning-to-fly/
+
+# Regenerable training data (~5 GB; rebuilt by train/collect.py + train/dagger.py from the seeds in models/fly/*/log.json)
+# (the per-round checkpoints, logs and final student of every version stay tracked)
+models/fly/*/data/
+
+# Bulky regenerable outputs (summaries such as results.md / results.json / metrics.json stay tracked)
+compare/out/**/traj_*.npz
+compare/out/native/
+compare/out/matched/
+
+# Flight records from sim test runs (real-drone calibration flights: copy the ones worth keeping into calib/ data)
+flights/
+
+# MLP #2 "track" (plan-track.md): replay banks + training data (regenerable from the seeds in models/track/*/log.json
+# and train/track_bank.py); per-round checkpoints, logs, students and eval summaries stay tracked
+models/track/data/
+models/track/*/data/
+models/track/eval/*.npz
+compare/out/xsim_track/markers.npz
