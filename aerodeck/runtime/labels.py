@@ -5,12 +5,23 @@ import math
 import torch
 
 from .deck import GRAVITY, RHO0
+from .envelope import ENVELOPE_FIELDS
 from .spectrum import eigvals, lateral_vector
 from .trim import DIFF
 
 # Beard & McLain (2012), §5.4: symmetric-flight longitudinal/lateral modes.
 LONGITUDINAL = (0, 2, 4, 7)  # u, w, q, theta
 LATERAL = (1, 3, 5, 6)       # v, p, r, phi
+
+
+STEP_DIAGNOSTICS = (
+    "step_test_peak_roll_rad", "step_test_peak_pitch_rad", "step_test_speed_error_fraction",
+    "step_test_rate_error_rad_s", "step_test_attitude_error_rad",
+)
+PROBE_DIAGNOSTICS = (
+    "closed_loop_attempted", "closed_loop_ok", "step_test_attempted", "step_test_ok",
+    "step_test_outside", *STEP_DIAGNOSTICS,
+)
 
 
 def density_values(densities):
@@ -40,29 +51,36 @@ def label_densities(build_at_density, densities, *, rho=None):
 
     The returned Deck uses rho for flight (the lowest sample by default).
     Each entry in labels['by_density'] has shape (designs, densities).
+    Probe diagnostics add a trailing probe axis.
     """
     densities = density_values(densities)
     site = densities[0] if rho is None else float(rho)
     if site not in densities:
         raise ValueError("rho must be one of the densities when both are supplied")
 
-    profiles = []
+    profiles, probes = [], []
     for density in densities:
         deck = build_at_density(density)
         labels = deck.labels
         profile = {key: labels[key] for key in ("tier1", "tier1_evaluated")}
-        for key in ("lqr_ok", "step_test_ok"):
+        profile.update({key: deck.descriptors[key] for key in ENVELOPE_FIELDS})
+        profile["trim_solver_failed"] = deck.trim.solver_failed.any(-1)
+        for key in ("lqr_ok", "step_test_ok", "step_test_attempted", "closed_loop_ok"):
             if key in labels:
                 profile[key] = labels[key].all(-1)
         profile.update(valid=deck.valid, battery_fits=deck.validity["battery_fits"],
                        balance_ok=deck.balance_ok, max_abs_eigenvalue=deck.eigenvalues.abs().amax(-1).amax(-1))
         profiles.append(profile)
+        probes.append({"trim_solver_failed": deck.trim.solver_failed}
+                      | {key: labels[key] for key in PROBE_DIAGNOSTICS if key in labels})
         if density == site:
             reference = deck
 
     by_density = {key: torch.stack([profile[key] for profile in profiles], -1) for key in profiles[0]}
+    by_probe = {key: torch.stack([profile[key] for profile in probes], dim=1) for key in probes[0]}
     passed, evaluated = by_density["tier1"], by_density["tier1_evaluated"]
-    reference.labels.update(densities=densities, by_density=by_density, tier1=passed.all(-1),
+    reference.labels.update(densities=densities, by_density=by_density, probe_diagnostics_by_density=by_probe,
+                            tier1=passed.all(-1),
                             tier1_evaluated=(((~passed) & evaluated).any(-1) | evaluated.all(-1)),
                             density_margin=density_margin(densities, passed))
     return reference
@@ -216,7 +234,7 @@ def controllable(A, B, speed):
     return (info == 0).to(destination)
 
 
-def linear_labels(deck, rho=RHO0, *, tier1_covered_envelope=False):
+def linear_labels(deck, rho=RHO0):
     eig, identified = modes(deck.A, deck.trim.speed)
     accel = normal_accel_slope(deck, deck.trim, rho)
     level, by_mode, cap = handling_levels(identified, accel)
@@ -238,13 +256,10 @@ def linear_labels(deck, rho=RHO0, *, tier1_covered_envelope=False):
             travel = torch.where(torch.isfinite(servo_lag), torch.maximum(travel, servo_lag), travel)
         servo_response = travel.amax(-1)
     actuator_ok = (unstable <= 0) | (rates_known[:, None] & (time_double > servo_response[:, None]))
-    envelope_key = "tier1_envelope_available" if tier1_covered_envelope else "envelope_covered"
-    covered = deck.descriptors[envelope_key] & deck.valid
+    covered = deck.descriptors["envelope_covered"] & deck.valid
     linear_pass = (deck.trim.ok & control_ok & actuator_ok).all(-1) & covered
     proven_failure = (~deck.trim.ok | ~control_ok | (rates_known[:, None] & ~actuator_ok)).any(-1)
-    evaluated = covered & proven_failure
-    if tier1_covered_envelope:
-        evaluated |= deck.valid & ~covered
+    evaluated = deck.valid & (~covered | proven_failure)
     deck.labels = dict(tier1=torch.zeros_like(linear_pass), tier1_evaluated=evaluated,
                        tier1_linear=linear_pass, trim_ok=deck.trim.ok, controllable=control_ok,
                        actuator_ok=actuator_ok, servo_rates_known=rates_known,

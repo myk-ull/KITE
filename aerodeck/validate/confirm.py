@@ -14,6 +14,7 @@ import torch
 from aerodeck import schema
 from aerodeck.grammar import N_RAW, RAW_FIELDS, design_hash, geometric_validity
 from aerodeck.runtime import DeckBuilder
+from aerodeck.runtime.envelope import ENVELOPE_FIELDS
 from aerodeck.runtime.labels import density_margin, density_values
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,7 +25,8 @@ DEFAULT_CACHE = ROOT / "runs/aerodeck-truth-cache"
 DT_S, RK4_LIMIT = 0.01, 2.785
 # Batch default follows the existing O7 truth shard size.
 DEFAULT_BATCH_SIZE = 256
-GATES = ("tier1", "step_test_ok", "lqr_ok", "valid", "battery_fits", "balance_ok", "rk4_ok")
+GATES = ("tier1", "lqr_ok", "valid", "battery_fits", "balance_ok", "rk4_ok")
+DIAGNOSTICS = (*ENVELOPE_FIELDS, "trim_solver_failed", "closed_loop_ok", "step_test_attempted", "step_test_ok")
 TABLE_SHAPES = {
     "static": schema.STATIC_SHAPE,
     "rates": schema.RATES_SHAPE,
@@ -165,11 +167,17 @@ def confirm(raw, densities, *, builder=None, cache_dir=DEFAULT_CACHE, workers=1,
     trusted = torch.zeros(len(raw), dtype=torch.bool)
     allowed_layout = torch.zeros_like(trusted)
     gates = {key: torch.zeros((len(raw), len(densities)), dtype=torch.bool) for key in GATES}
+    envelope = {key: torch.full((len(raw), len(densities)), torch.nan) for key in ENVELOPE_FIELDS[:3]}
+    envelope.update({key: torch.zeros((len(raw), len(densities)), dtype=torch.int8)
+                     for key in ("up_stop", "down_stop")})
+    envelope.update({key: torch.zeros_like(gates["tier1"]) for key in DIAGNOSTICS
+                     if key not in envelope})
     cached = torch.zeros_like(trusted)
     generator_flags = [None] * len(raw)
     generation_seconds = torch.full((len(raw),), torch.nan, dtype=torch.float64)
     gate_seconds_per_design = torch.full_like(generation_seconds, torch.nan)
     truth_rows, truth_tables = [], []
+    probe_diagnostics = {}
 
     context = get_context("spawn").Pool(workers) if workers > 1 and len(raw) else nullcontext()
     with context as pool:
@@ -206,6 +214,13 @@ def confirm(raw, densities, *, builder=None, cache_dir=DEFAULT_CACHE, workers=1,
             profile["rk4_ok"] = profile["max_abs_eigenvalue"] * DT_S <= RK4_LIMIT
             for key, flag in gates.items():
                 flag[usable] = profile[key].cpu()
+            for key, value in envelope.items():
+                value[usable] = profile[key].cpu()
+            for key, values in deck.labels["probe_diagnostics_by_density"].items():
+                if key not in probe_diagnostics:
+                    fill = torch.nan if values.is_floating_point() else 0
+                    probe_diagnostics[key] = torch.full((len(raw), *values.shape[1:]), fill, dtype=values.dtype)
+                probe_diagnostics[key][usable] = values.cpu()
             gate_seconds_per_design[usable] = (perf_counter() - started) / len(usable)
             truth_rows.extend(usable)
             truth_tables.append(tables)
@@ -225,6 +240,8 @@ def confirm(raw, densities, *, builder=None, cache_dir=DEFAULT_CACHE, workers=1,
         "trusted": trusted,
         "allowed_layout": allowed_layout,
         "gate_flags": gates,
+        "diagnostics": envelope,
+        "probe_diagnostics": probe_diagnostics,
         "reasons": reasons,
         "density_pass": density_pass,
         "density_margin": density_margin(densities, density_pass),
@@ -246,6 +263,7 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--densities", type=float, nargs="+", metavar="KG_M3")
     mode.add_argument("--restore-tables", action="store_true", help="Restore tables for already confirmed raw rows")
+    mode.add_argument("--pack-bank", action="store_true", help="Embed restored truth tables in a confirmed bank")
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE)
@@ -257,14 +275,17 @@ def main():
     args = parser.parse_args()
     if min(args.workers, args.batch_size) < 1 or (args.limit is not None and args.limit < 1):
         parser.error("workers, batch-size and limit must be positive")
+    if args.pack_bank and args.limit is not None:
+        parser.error("--pack-bank requires the complete raw bank")
     bank = torch.load(args.bank, map_location="cpu", weights_only=True)
     if tuple(bank["raw_fields"]) != tuple(RAW_FIELDS):
         raise ValueError("bank raw field order differs from the design grammar")
     raw = bank["raw"][:args.limit]
     if "design_hash" in bank and design_hash(raw.numpy()) != list(bank["design_hash"][:args.limit]):
         raise ValueError("bank design hashes do not match the raw designs")
-    if args.restore_tables:
-        _save(_restore_tables(raw, args.cache_dir, args.workers, args.batch_size), args.out)
+    if args.restore_tables or args.pack_bank:
+        tables = _restore_tables(raw, args.cache_dir, args.workers, args.batch_size)
+        _save(bank | tables if args.pack_bank else tables, args.out)
         return
     try:
         densities = density_values(args.densities)

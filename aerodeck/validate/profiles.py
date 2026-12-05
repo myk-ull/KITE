@@ -17,9 +17,10 @@ from aerodeck.analytic.catalogue import load as load_catalogue
 from aerodeck.grammar import FIELD_INDEX, RAW_FIELDS, design_hash, layout_family, sample
 from aerodeck.grammar.geometry import reference_values
 from aerodeck.runtime import DeckBuilder
-from aerodeck.runtime.builder import derive
-from aerodeck.runtime.deck import GRAVITY
-from aerodeck.runtime.sim import STEP_SPEED_FRAC_TOL
+from aerodeck.runtime.builder import STEP_DIAGNOSTICS, derive
+from aerodeck.runtime.deck import GRAVITY, RHO0
+from aerodeck.runtime.envelope import StopReason
+from aerodeck.runtime.labels import density_values
 from aerodeck.surrogate.data import SPLITS, corner_mask, make_splits
 from .reporting import report_header
 
@@ -50,6 +51,7 @@ DESCRIPTORS = {
     "max_ld": "Maximum L/D",
     "stall_speed_m_s": "Stall speed (m/s)",
     "max_level_speed_m_s": "Maximum level speed (m/s)",
+    "v_omin_m_s": "Minimum operating airspeed (m/s)",
     "best_climb_rate_m_s": "Best climb rate (m/s)",
     "sustained_turn_rate_rad_s": "Sustained turn rate (rad/s)",
     "endurance_s": "Endurance (s)",
@@ -187,6 +189,7 @@ def source_profile(deck, *, step_test):
         }),
         "force_residual": arrow(t.force_residual), "moment_residual": arrow(t.moment_residual),
         "out_of_grid": arrow(t.outside), "trim_ok": arrow(t.ok),
+        "solver_failed": arrow(t.solver_failed),
         "controllable": arrow(labels["controllable"], known=t.ok),
         "actuator_ok": arrow(labels["actuator_ok"], known=t.ok),
         "unstable_double_time_s": arrow(labels["time_to_double"], known=t.ok),
@@ -196,17 +199,16 @@ def source_profile(deck, *, step_test):
         }),
         "modes": struct({key: arrow(d["modes"][name], known=t.ok) for name, key in MODE_METRICS.items()}),
     }
-    for field in ("lqr_ok", "step_test_ok", "step_test_outside"):
-        prefix = "lqr" if field == "lqr_ok" else "step_test"
+    for field in ("lqr_ok", "closed_loop_ok", "step_test_ok", "step_test_outside", *STEP_DIAGNOSTICS):
+        prefix = field.removesuffix("_ok") if field in ("lqr_ok", "closed_loop_ok") else "step_test"
         attempted = labels[f"{prefix}_attempted"] if step_test else torch.zeros_like(t.ok)
-        trim[field] = arrow(labels.get(field, attempted), known=attempted)
+        absent = torch.full_like(t.speed, torch.nan) if field in STEP_DIAGNOSTICS else attempted
+        trim[field] = arrow(labels.get(field, absent), known=attempted)
 
     # Deck.out_of_grid tracks the last interactive force lookup. The profile
-    # combines actual trim/step grid exits and the polar envelope's edge flags.
+    # combines trim grid exits with the continuation coverage flags.
     outside = t.outside.any(-1) | d["max_level_speed_censored"]
     outside |= deck.valid & d["stall_outside_grid"]
-    if step_test:
-        outside |= labels["step_test_outside"].any(-1)
     validity = {key: arrow(deck.validity[key]) for key in
                 ("numerical", "balance_ok", "structural_ok", "within_mtow", "battery_fits",
                  "powertrain_compatible")}
@@ -230,7 +232,8 @@ def source_profile(deck, *, step_test):
     }
     scalars = {
         "static_margin_mac": d["static_margin"][:, MID_SPEED], "max_ld": d["max_LD"],
-        "stall_speed_m_s": d["stall_speed"], "max_level_speed_m_s": d["max_level_speed"],
+        "stall_speed_m_s": d["v_s"], "max_level_speed_m_s": d["v_omax"],
+        "v_omin_m_s": d["v_omin"],
         "best_climb_rate_m_s": d["best_climb_rate"], "sustained_turn_rate_rad_s": d["sustained_turn_rate"],
         "endurance_s": d["endurance_seconds"], "best_endurance_speed_m_s": d["best_endurance_speed"],
         "max_level_speed_lower_bound_m_s": d["max_level_speed_lower_bound"],
@@ -243,6 +246,12 @@ def source_profile(deck, *, step_test):
         "static_margin_grid_mac": arrow(d["static_margin"], known=deck.valid[:, None]),
         "stall_outside_grid": arrow(d["stall_outside_grid"], known=deck.valid),
         "max_level_speed_censored": arrow(d["max_level_speed_censored"], known=deck.valid),
+        "up_stop": pa.array([StopReason(int(code)).name.lower() for code in d["up_stop"].cpu()]),
+        "down_stop": pa.array([StopReason(int(code)).name.lower() for code in d["down_stop"].cpu()]),
+        "control_limited": arrow(d["control_limited"], known=deck.valid),
+        "trim_solver_failed": arrow(t.solver_failed.any(-1), known=deck.valid),
+        "closed_loop_all_ok": arrow(labels["closed_loop_ok"].all(-1), known=labels["closed_loop_attempted"].all(-1))
+        if step_test else pa.nulls(len(deck), pa.bool_()),
         "tier1": arrow(labels["tier1"], known=tier1),
         "tier1_evaluated": arrow(tier1),
         "tier1_envelope_censored": arrow(d["tier1_envelope_censored"], known=deck.valid),
@@ -263,7 +272,7 @@ def source_profile(deck, *, step_test):
 
 
 @torch.no_grad()
-def profile_batch(batch, builder, sources, *, step_test=True):
+def profile_batch(batch, builder, sources, *, step_test=True, rho=RHO0):
     raw, index = batch.raw, batch.indexed
     cat = builder.catalogue
     area, span, _, _ = reference_values(raw)
@@ -283,10 +292,10 @@ def profile_batch(batch, builder, sources, *, step_test=True):
 
     for source in sources:
         if source == "surrogate":
-            deck = builder.build(raw, derive_quantities=False)
+            deck = builder.build(raw, derive_quantities=False, rho=rho)
         else:
-            deck = builder.build_from_tables(raw, batch.aero, derive_quantities=False)
-        derive(deck, with_step_test=step_test, tier1_covered_envelope=True)
+            deck = builder.build_from_tables(raw, batch.aero, derive_quantities=False, rho=rho)
+        derive(deck, with_step_test=step_test, envelope_config=builder.envelope_config)
         cols[source] = source_profile(deck, step_test=step_test)
         del deck
     return pa.table(cols)
@@ -300,7 +309,7 @@ CRITERIA = {
     "actuator_all_ok": "Actuator response at all trim speeds",
     "servo_rates_known": "Servo transit rates known",
     "lqr_all_ok": "LQR solved at all trim speeds",
-    "step_test_all_ok": "Closed-loop step passed at all trim speeds",
+    "step_test_all_ok": "Legacy step diagnostic passed at all trim speeds",
 }
 TIER2 = {"trim.tier2_level": "Overall", **{
     f"trim.tier2_modes.{mode}": mode.replace("_", " ").capitalize() for mode in MODES
@@ -479,7 +488,7 @@ def agreement_summary(lines, truth, surrogate):
         md_table(lines, ("Maximum L/D error", "Pairs", *(f"P{q}" for q in PERCENTILES)), rows)
 
 
-def write_summary(parquet, markdown, sources, *, seconds, step_test, cuda_mib=None):
+def write_summary(parquet, markdown, sources, *, seconds, step_test, cuda_mib=None, rho=RHO0):
     common = pq.read_table(parquet, columns=["hash", "layout", "input_origin"])
     hashes, layouts, origins = (np.asarray(common[key].to_pylist()) for key in common.column_names)
     lines = report_header("Aircraft profiles", MODULE)
@@ -488,23 +497,16 @@ def write_summary(parquet, markdown, sources, *, seconds, step_test, cuda_mib=No
     lines.extend([
         f"{len(common):,} unique designs. Profile generation and Parquet writing took {seconds:.2f} s.",
         "",
-        f"Profile Tier 1 samples {len(schema.V_MS)} speeds from the stall margin to maximum level speed "
-        "within the shared aerodynamic and powertrain speed grid. The top test speed reserves "
-        f"{STEP_SPEED_FRAC_TOL:.0%} of the upper grid speed for the step response, matching the fraction "
-        "used for the step's final speed tolerance. "
-        "`tier1_envelope_censored` marks a grid-limited or guarded endpoint. "
-        "No usable interval, a failed prerequisite, or an out-of-grid step test yields a failed label. "
-        "With step testing enabled, every numerically valid deck gets a decision.",
-        "Closed-loop step testing was enabled." if step_test else
-        "Closed-loop step testing was disabled. Designs still eligible after the linear checks "
+        f"Tier 1 evaluates level-flight continuation at {rho:g} kg/m³. The probes are the minimum "
+        "operating speed, the geometric midpoint and an interior point below the thrust endpoint. "
+        "A grid-censored endpoint or a failed prerequisite fails Tier 1.",
+        "The 30-second closed-loop validity check was enabled. Step responses are diagnostics." if step_test else
+        "Closed-loop flight was disabled. Designs still eligible after the linear checks "
         "have an unevaluated Tier 1 outcome.",
         "",
-        "Continuous descriptors use the runtime neutral-control, zero-sideslip polar estimates at "
-        "standard sea-level density. Maximum L/D uses the same attached-flow angle and covered speed "
-        "samples for truth and surrogate. The climb estimate is signed. Endurance uses nominal catalogue energy. "
-        "A censored maximum level speed has a lower bound and an empty point estimate. A below-grid stall "
-        "estimate uses the lowest-speed lift polar. Out-of-grid includes trim or step exits and envelope "
-        "speed coverage flags. Missing required part data checks mass inputs and servo transit rates. "
+        "Maximum L/D, climb, turn and endurance are neutral-control polar diagnostics. "
+        "A censored maximum level speed has a lower bound and an empty point estimate. "
+        "Missing required part data checks mass inputs and servo transit rates. "
         "Servo lag, APC coverage, and cell AC-impedance substitution have separate fields.",
         "",
     ])
@@ -513,6 +515,14 @@ def write_summary(parquet, markdown, sources, *, seconds, step_test, cuda_mib=No
                       "stored in the Parquet metadata.", ""])
     results = {}
     for source in sources:
+        directions = ("up_stop", "down_stop")
+        stops = pq.read_table(parquet, columns=[f"{source}.{name}" for name in directions])
+        lines.extend([f"### {source.title()} continuation stops", ""])
+        md_table(lines, ("Direction", "Stop reason", "Designs"), [
+            (direction, reason, int(count))
+            for direction, column in zip(directions, stops.columns, strict=True)
+            for reason, count in zip(*np.unique(column.to_pylist(), return_counts=True), strict=True)
+        ])
         results[source] = summary_arrays(parquet, source)
         source_summary(lines, source, hashes, layouts, origins, results[source])
     if len(sources) == 2:
@@ -561,12 +571,13 @@ def run(opts):
                         raise ValueError("duplicate design hash in profile inputs; use a different fresh seed or index")
                     seen.update(unique)
                     tick = perf_counter()
-                    table = profile_batch(batch, builder, sources, step_test=not opts.linear_only)
+                    table = profile_batch(batch, builder, sources, step_test=not opts.linear_only, rho=opts.rho)
                     runtime_seconds += perf_counter() - tick
                     if writer is None:
                         metadata = {
                             "aerodeck_schema_version": schema.SCHEMA_VERSION,
                             "profile_sources": ",".join(sources),
+                            "rho_kg_m3": str(opts.rho),
                             "checkpoint": str(opts.checkpoint or ""),
                             "o7_index": str(opts.data / "index.parquet") if opts.data is not None else "",
                             "split": opts.split or "all",
@@ -584,7 +595,7 @@ def run(opts):
         elapsed = perf_counter() - start
         cuda_mib = (torch.cuda.max_memory_allocated(builder.device) / 1024 ** 2
                     if builder.device.type == "cuda" else None)
-        write_summary(parquet, markdown, sources, seconds=elapsed, step_test=not opts.linear_only, cuda_mib=cuda_mib)
+        write_summary(parquet, markdown, sources, seconds=elapsed, step_test=not opts.linear_only, cuda_mib=cuda_mib, rho=opts.rho)
         parquet.replace(out_parquet)
         markdown.replace(out_markdown)
     print(f"{len(seen):,} profiles in {elapsed:.2f} s ({runtime_seconds:.2f} s build/export); "
@@ -606,9 +617,14 @@ def main(argv=None):
     parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--limit", type=int, help="limit indexed rows for a smoke run")
-    parser.add_argument("--linear-only", action="store_true", help="skip LQR and the Tier 1 closed-loop step test")
+    parser.add_argument("--rho", type=float, default=RHO0, help="Map datum density in kg/m³")
+    parser.add_argument("--linear-only", action="store_true", help="skip nonlinear Tier 1 and step diagnostics")
     parser.add_argument("--out", type=Path, required=True, help="output stem for .parquet and .md")
     opts = parser.parse_args(argv)
+    try:
+        density_values([opts.rho])
+    except ValueError as error:
+        parser.error(str(error))
     if opts.source != "truth" and opts.checkpoint is None:
         parser.error("--checkpoint is required for surrogate profiles")
     if opts.source != "surrogate" and (opts.data is None or opts.fresh):

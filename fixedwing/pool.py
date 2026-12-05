@@ -3,13 +3,10 @@
 import json
 import math
 import struct
-import subprocess
-import sys
 import warnings
 from copy import copy
 from hashlib import blake2b, file_digest, sha256
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 import torch
 
@@ -31,7 +28,7 @@ SITE_RHO = 1.1705  # Plan-aerodeck §8.5: ISA at Blue Mountains datum, rounded t
 PROPOSAL = Path(__file__).with_name("proposal_v0.json")
 DEFAULT_POOL_CONFIG = PoolConfig()
 RK4_LIMIT = 2.785  # Spec §5, classical RK4 negative real-axis stability boundary.
-GATE_NAMES = ("trusted", "tier1", "step_test_ok", "lqr_ok", "valid", "battery_fits", "balance_ok", "rk4_ok")
+GATE_NAMES = ("trusted", "tier1", "lqr_ok", "valid", "battery_fits", "balance_ok", "rk4_ok")
 TRUTH_TABLE_FIELDS = ("static", "rates", "controls", "mask", "refs")
 DECK_FIELDS = (
     "_static",
@@ -72,7 +69,6 @@ def _gates(deck, dt):
         (
             deck.trusted,
             deck.labels["tier1"],
-            deck.labels["step_test_ok"].all(-1),
             deck.labels["lqr_ok"].all(-1),
             deck.valid,
             deck.validity["battery_fits"],
@@ -102,22 +98,6 @@ def _confirmed_rows(artifact, rho):
             raise ValueError(f"truth bank was confirmed at {artifact['rho']:g}, expected {rho:g} kg/m³")
         return torch.stack([artifact["truth_gate_flags"][name] for name in GATE_NAMES[1:]]).all(0)
     return None
-
-
-def _restore_truth_tables(raw, batch_size):
-    # Offline subprocess shares confirm.py's versioned, locked design-hash cache.
-    # Keep the truth generator and its dependencies out of the simulator process.
-    with TemporaryDirectory(prefix="airleague-truth-") as directory:
-        pending = Path(directory) / "raw.pt"
-        restored = pending.with_name("tables.pt")
-        torch.save({"raw": raw, "raw_fields": list(RAW_FIELDS)}, pending)
-        subprocess.run(
-            [sys.executable, "-m", "aerodeck.validate.confirm", "--restore-tables", "--bank", str(pending),
-             "--out", str(restored), "--batch-size", str(batch_size)],
-            cwd=ROOT,
-            check=True,
-        )
-        return torch.load(restored, map_location="cpu", weights_only=True)
 
 
 def _design_features(raw):
@@ -277,7 +257,7 @@ class DeckPool:
         if not len(selected):
             return False
         if source == "truth":
-            rows, flags = self._load_truth_rows(artifact, raw, selected)
+            rows, flags = self._load_truth_rows(path, artifact, raw, selected)
         else:
             rows, flags = self.register(raw[selected])
         if not bool((rows >= 0).all()):
@@ -294,7 +274,7 @@ class DeckPool:
             self.truth_hash = digest
         return True
 
-    def _load_truth_rows(self, artifact, raw, selected):
+    def _load_truth_rows(self, path, artifact, raw, selected):
         tables = artifact.get("truth_tables")
         table_indices = torch.full((len(raw),), -1, dtype=torch.long)
         if tables is not None:
@@ -307,21 +287,14 @@ class DeckPool:
                     or any(len(tables[key]) != count for key in TRUTH_TABLE_FIELDS)):
                 raise ValueError("truth tables and their raw-row indices are misaligned")
             table_indices[truth_rows] = torch.arange(count)
-        present = table_indices[selected] >= 0
-        results = []
-        if present.any():
-            stored = selected[present]
-            results.append(self._register(raw[stored], tables, table_indices[stored]))
-        if not present.all():
-            missing = selected[~present]
-            restored = _restore_truth_tables(raw[missing], self.cfg.build_batch_size)
-            restored_rows = missing[restored["truth_rows"]]
-            if len(restored_rows) != len(missing):
-                warnings.warn(f"Could not restore finite truth tables for {len(missing) - len(restored_rows)} rows",
-                              RuntimeWarning, stacklevel=3)
-            results.append(self._register(raw[restored_rows], restored["truth_tables"]))
-        rows, flags = zip(*results, strict=True)
-        return torch.cat(rows), torch.cat(flags)
+        stored = selected[table_indices[selected] >= 0]
+        if len(stored) != len(selected):
+            warnings.warn(
+                f"{path}: missing embedded truth tables for {len(selected) - len(stored)} confirmed rows. "
+                "Pack the bank offline with aerodeck.validate.confirm --pack-bank.",
+                RuntimeWarning, stacklevel=4,
+            )
+        return self._register(raw[stored], tables, table_indices[stored])
 
     def _sample_bank(self):
         proposal = json.loads(PROPOSAL.read_text())

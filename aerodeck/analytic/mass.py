@@ -6,7 +6,6 @@ import numpy as np
 import torch
 
 from aerodeck.schema import CHANNELS
-from aerodeck.grammar.airfoils import fitted_foil, thickness_profile
 from aerodeck.grammar.design import FIELD_INDEX, FOIL_SLICES, channel_mask
 from aerodeck.grammar.geometry import FIN_TAPER, fuselage_profile, reference_values
 
@@ -34,6 +33,10 @@ SPAR_CAP_SEPARATION = .80
 ULTIMATE_ACCELERATION = 3.8 * 1.5 * 9.80665
 # CASA CASR Dictionary, small RPA upper bound, §15 O1.
 CLASS_MTOW_KG = 25.
+# Fin section from grammar/geometry.py. Regenerate offline with the aero extra:
+# uv run python -c 'from aerodeck.grammar.airfoils import fitted_foil, thickness_profile; \
+# print(float(thickness_profile(fitted_foil("naca0010")).max()))'
+_FIN_THICKNESS_RATIO = 0.1000242911786781
 # Project choice, quadrature resolves taper and moment distributions.
 _NODES, _WEIGHTS = np.polynomial.legendre.leggauss(12)
 _NODES, _WEIGHTS = (_NODES + 1) / 2, _WEIGHTS / 2
@@ -71,7 +74,7 @@ def mass_properties(raw, x_np, cat):
     primary_rt = _airfoil_thickness(raw, "wing_root")
     primary_tt = _airfoil_thickness(raw, "wing_tip")
     second_t = _airfoil_thickness(raw, "second")
-    fin_t = zero + float(thickness_profile(fitted_foil("naca0010")).max())
+    fin_t = zero + _FIN_THICKNESS_RATIO
     masses, positions, variances, spar_coefficients, spar_positions = [], [], [], [], []
 
     def xyz(x, y, z):
