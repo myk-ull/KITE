@@ -302,13 +302,16 @@ class CflibLink(LinkBase):
         lc = LogConfig(name="proptest", period_in_ms=100)
         for k in names:
             lc.add_variable(k, types[k])
-        lc2 = LogConfig(name="proptest_var", period_in_ms=200)
-        for m in range(1, 5):
-            for ax in "XY":
-                lc2.add_variable(f"health.motorVar{ax}M{m}", "float")
+        # 8 floats = 32 bytes > one log packet (LOG_MAX_LEN 26): one block per axis (4 floats = 16 bytes each)
+        var_blocks = []
+        for ax in "XY":
+            c = LogConfig(name=f"proptest_var{ax}", period_in_ms=200)
+            for m in range(1, 5):
+                c.add_variable(f"health.motorVar{ax}M{m}", "float")
+            var_blocks.append(c)
         started = []
         try:
-            for c in (lc, lc2):
+            for c in (lc, *var_blocks):
                 self.cf.log.add_config(c)
                 c.data_received_cb.add_callback(cb)
                 c.start()

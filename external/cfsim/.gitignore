@@ -34,3 +34,9 @@ models/track/data/
 models/track/*/data/
 models/track/eval/*.npz
 compare/out/xsim_track/markers.npz
+
+# sim replays (viz/sim_replay.py, mission control "Save replay"): generated, rebuild from the flight log
+viz/replays/
+
+# sim replays (rebuild with: python -m viz.sim_replay flights/<flight>)
+viz/replays/

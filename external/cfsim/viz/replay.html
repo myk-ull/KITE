@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cfsim replay</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three-0.170.0/build/three.module.js",
+  "three/addons/": "./vendor/three-0.170.0/examples/jsm/" } }
+</script>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --text:#e6e8ee; --dim:#8a91a0; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:#000; color:var(--text);
+               font:13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; overflow:hidden; }
+  #app { display:grid; grid-template-columns:1fr 330px; height:100%; }
+  body.clean #app { grid-template-columns:1fr 0; }
+  body.clean #side, body.clean #bar { display:none; }
+  #view { position:relative; min-width:0; display:flex; align-items:center; justify-content:center; background:#000; }
+  #stage { position:relative; overflow:hidden; }
+  #stage > * { position:absolute; inset:0; width:100%; height:100%; }
+  #refVid, #refImg { object-fit:fill; pointer-events:none; }
+  #stage canvas { display:block; }
+  #side { background:var(--panel); border-left:1px solid var(--line); padding:12px; overflow:auto; }
+  h1 { font-size:15px; margin:0 0 2px; }
+  .sub { color:var(--dim); margin-bottom:8px; font-size:12px; }
+  .card { border:1px solid var(--line); border-radius:8px; padding:9px; margin-top:9px; }
+  .card h2 { font-size:13px; margin:0 0 6px; }
+  .row { display:flex; align-items:center; gap:6px; margin:5px 0; flex-wrap:wrap; }
+  .xyz { display:grid; grid-template-columns:auto 1fr 1fr 1fr; gap:4px 6px; align-items:center; }
+  .xyz span { color:var(--dim); }
+  input[type=number] { width:100%; min-width:0; background:#0f1218; color:var(--text); border:1px solid var(--line);
+                       border-radius:5px; padding:3px 5px; font:inherit; }
+  select, button { background:#222733; color:var(--text); border:1px solid var(--line); border-radius:6px;
+                   padding:4px 8px; font:inherit; cursor:pointer; }
+  button.on { border-color:#6b7487; background:#2f3746; }
+  label.chk { display:flex; align-items:center; gap:5px; color:var(--text); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:3px 8px; }
+  .hint { color:var(--dim); font-size:12px; }
+  #bar { position:absolute; left:10px; right:10px; bottom:10px; display:flex; gap:8px; align-items:center;
+         background:rgba(23,26,33,.88); border:1px solid var(--line); border-radius:8px; padding:7px 9px; z-index:5; }
+  #scrub { flex:1; }
+  #clock { font-variant-numeric:tabular-nums; min-width:150px; text-align:right; color:var(--dim); }
+  #rec { position:absolute; top:10px; left:10px; z-index:6; background:#c0392b; color:#fff; padding:3px 8px;
+         border-radius:5px; display:none; }
+  .legend div { display:flex; align-items:center; gap:6px; margin:2px 0; color:var(--dim); }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="view">
+    <div id="stage">
+      <video id="refVid" muted playsinline hidden></video>
+      <img id="refImg" hidden alt="">
+    </div>
+    <div id="rec">● recording</div>
+    <div id="bar">
+      <button id="play">Play</button>
+      <button id="toStart" title="Back to the start">⏮</button>
+      <input id="scrub" type="range" min="0" max="1000" step="1" value="0">
+      <span id="clock">–</span>
+      <select id="speed" title="Playback speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select>
+    </div>
+  </div>
+  <div id="side">
+    <h1>Sim replay</h1>
+    <div class="sub" id="meta">loading…</div>
+    <div class="row"><select id="pick" style="flex:1"></select></div>
+
+    <div class="card">
+      <h2>Camera <span class="hint">(takeoff frame, m: x forward, y left, z up)</span></h2>
+      <div class="xyz">
+        <span>at</span><input id="cx" type="number" step="0.05"><input id="cy" type="number" step="0.05"><input id="cz" type="number" step="0.05">
+        <span>look</span><input id="lx" type="number" step="0.05"><input id="ly" type="number" step="0.05"><input id="lz" type="number" step="0.05">
+      </div>
+      <div class="grid2" style="margin-top:6px">
+        <label>Vertical FOV° <input id="fov" type="number" step="0.5" min="5" max="150"></label>
+        <label>Roll° <input id="roll" type="number" step="0.5"></label>
+      </div>
+      <div class="row">
+        <select id="lens" title="Sets the vertical FOV for a phone camera">
+          <option value="">phone lens…</option>
+          <option value="1">iPhone 1× (main)</option><option value="0.5">iPhone 0.5× (ultra wide)</option>
+          <option value="2">iPhone 2×</option>
+        </select>
+        <select id="aspect" title="Shape of the picture: match your video">
+          <option value="1.7778">16:9 landscape</option><option value="0.5625">9:16 portrait</option>
+          <option value="1.3333">4:3</option><option value="0.75">3:4</option><option value="0">fill window</option>
+        </select>
+      </div>
+      <div class="row">
+        <button data-view="phone">Corner</button><button data-view="top">Top</button>
+        <button data-view="side">Side</button><button data-view="behind">Behind</button>
+      </div>
+      <div class="row">
+        <button id="copyCam" title="Copy the camera as text">Copy</button><button id="pasteCam">Paste</button>
+        <button id="saveCam" title="Remembered in this browser">Save</button><button id="loadCam">Load saved</button>
+      </div>
+      <div class="hint">Drag = orbit, right-drag = pan, scroll = zoom. Or type exact values.</div>
+    </div>
+
+    <div class="card">
+      <h2>Your video behind it (for lining up)</h2>
+      <div class="row"><input id="refFile" type="file" accept="video/*,image/*" style="max-width:100%"></div>
+      <div class="grid2">
+        <label>Opacity <input id="refOp" type="range" min="0" max="1" step="0.05" value="0.6"></label>
+        <label>Takeoff at (s) <input id="refOff" type="number" step="0.01" value="0" title="Video time when the takeoff command was sent (props start spinning)"></label>
+      </div>
+      <div class="row"><label class="chk"><input id="refOn" type="checkbox" checked>show</label>
+        <label class="chk"><input id="refFront" type="checkbox">on top</label></div>
+      <div class="hint">Stays on this computer (nothing is uploaded). Find the frame where the props start, put its time
+        in "Takeoff at", and the video plays in sync with the replay.</div>
+    </div>
+
+    <div class="card">
+      <h2>Show</h2>
+      <div class="grid2">
+        <label class="chk"><input id="sGrid" type="checkbox" checked>floor grid</label>
+        <label class="chk"><input id="sMark" type="checkbox" checked>takeoff mark</label>
+        <label class="chk"><input id="sAxes" type="checkbox">axes</label>
+        <label class="chk"><input id="sFence" type="checkbox">fence</label>
+        <label class="chk"><input id="sMarker" type="checkbox" checked>marker</label>
+        <label class="chk"><input id="sPath" type="checkbox" checked>marker path</label>
+        <label class="chk"><input id="sTrail" type="checkbox" checked>sim trail</label>
+        <label class="chk"><input id="sShadow" type="checkbox" checked>shadow</label>
+        <label class="chk"><input id="sEst" type="checkbox">sim estimate</label>
+        <label class="chk"><input id="sReal" type="checkbox">real estimate</label>
+      </div>
+      <div class="grid2" style="margin-top:6px">
+        <label>Drone size × <input id="scale" type="number" step="0.5" min="1" max="10" value="3"></label>
+        <label>Trail (s) <input id="trailS" type="number" step="0.5" min="0" value="4"></label>
+      </div>
+      <div class="row">Background
+        <select id="bg"><option value="#0f1115">dark</option><option value="#00b140">green screen</option>
+          <option value="#0047bb">blue screen</option><option value="#000000">black</option><option value="#ffffff">white</option>
+          <option value="none">none (see your video)</option></select>
+      </div>
+      <div class="legend">
+        <div><span class="dot" style="background:#4ea1ff"></span>sim drone (true position)</div>
+        <div><span class="dot" style="background:#3ddc84"></span>marker it chases</div>
+        <div><span class="dot" style="background:#c792ea"></span>sim drone's own estimate</div>
+        <div><span class="dot" style="background:#ff9f43"></span>real drone's estimate (from the log)</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Clean output</h2>
+      <div class="row"><button id="clean">Hide panels (H)</button><button id="record">Record WebM</button></div>
+      <div class="hint">H toggles the panels, Space plays / pauses. Record plays the whole replay once and
+        downloads a video of the picture only, at this window's size.</div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const $ = (id) => document.getElementById(id);
+const stage = $("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(43, 16 / 9, 0.02, 200);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = false;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(2, 3, 6); scene.add(sun);
+
+// ---------------------------------------------------------------- static scene
+const grp = (o) => { const g = new THREE.Group(); scene.add(g); return g; };
+const gGrid = grp(), gMark = grp(), gAxes = grp(), gFence = grp(), gPath = grp();
+function lineSeg(pts, color, opacity = 1) {
+  const g = new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(...p)));
+  return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity }));
+}
+function buildStatic(room) {
+  [gGrid, gMark, gAxes, gFence, gPath].forEach((g) => g.clear());
+  const [x0, x1] = room.x, [y0, y1] = room.y;
+  const minor = [], major = [];
+  for (let x = Math.ceil(x0 * 2) / 2; x <= x1 + 1e-9; x += 0.5) (Math.abs(x % 1) < 1e-9 ? major : minor).push([x, y0, 0], [x, y1, 0]);
+  for (let y = Math.ceil(y0 * 2) / 2; y <= y1 + 1e-9; y += 0.5) (Math.abs(y % 1) < 1e-9 ? major : minor).push([x0, y, 0], [x1, y, 0]);
+  gGrid.add(lineSeg(minor, 0x8a91a0, 0.25), lineSeg(major, 0xb8bfcc, 0.55));
+  const s = 0.12;                                                          // takeoff mark: an X plus a forward tick
+  gMark.add(lineSeg([[-s, -s, 0.002], [s, s, 0.002], [-s, s, 0.002], [s, -s, 0.002], [0, 0, 0.002], [0.25, 0, 0.002]], 0xffd166));
+  const ax = (to, c) => gAxes.add(new THREE.ArrowHelper(new THREE.Vector3(...to), new THREE.Vector3(0, 0, 0.003), 0.6, c, 0.1, 0.05));
+  ax([1, 0, 0], 0xff5555); ax([0, 1, 0], 0x55ff55); ax([0, 0, 1], 0x5599ff);
+  const m = room.margin_xy ?? 0.5, h = room.height - (room.margin_z ?? 0.5);
+  const a = x0 + m, b = x1 - m, c = y0 + m, d = y1 - m, P = [];
+  for (const z of [0, h]) P.push([a, c, z], [b, c, z], [b, c, z], [b, d, z], [b, d, z], [a, d, z], [a, d, z], [a, c, z]);
+  for (const [x, y] of [[a, c], [b, c], [b, d], [a, d]]) P.push([x, y, 0], [x, y, h]);
+  gFence.add(lineSeg(P, 0xff6b6b, 0.5));
+}
+
+// ---------------------------------------------------------------- drone (Crazyflie 2.1: 92 mm motor diagonal, 45 mm props)
+const drone = new THREE.Group(); scene.add(drone);
+const body = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.032, 0.012), new THREE.MeshStandardMaterial({ color: 0x2d6fd6, roughness: 0.5 }));
+drone.add(body);
+const armMat = new THREE.MeshStandardMaterial({ color: 0x1b1f27, roughness: 0.6 });
+const propMat = new THREE.MeshStandardMaterial({ color: 0xcfe3ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+const props = [];
+for (const k of [0, 1, 2, 3]) {
+  const ang = Math.PI / 4 + k * Math.PI / 2, r = 0.046;
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(r * 2, 0.006, 0.004), armMat);
+  arm.rotation.z = ang; drone.add(arm);
+  const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.012, 12), armMat);
+  motor.rotation.x = Math.PI / 2; motor.position.set(r * Math.cos(ang), r * Math.sin(ang), 0.003); drone.add(motor);
+  const prop = new THREE.Mesh(new THREE.CircleGeometry(0.0225, 24), propMat);
+  prop.position.set(r * Math.cos(ang), r * Math.sin(ang), 0.010); drone.add(prop); props.push(prop);
+}
+const nose = new THREE.Mesh(new THREE.SphereGeometry(0.005, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3b3b }));
+nose.position.set(0.02, 0, 0.004); drone.add(nose);
+const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.05, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 }));
+scene.add(shadow);
+const ball = (c, r) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), new THREE.MeshBasicMaterial({ color: c })); scene.add(m); return m; };
+const markerBall = ball(0x3ddc84, 0.03), estBall = ball(0xc792ea, 0.022), realBall = ball(0xff9f43, 0.022);
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.11, 40), new THREE.MeshBasicMaterial({ color: 0x3ddc84, side: THREE.DoubleSide, transparent: true, opacity: 0.6 }));
+markerBall.add(ring);
+function trailLine(color) {
+  const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color }));
+  l.frustumCulled = false; scene.add(l); return l;
+}
+const simTrail = trailLine(0x4ea1ff), estTrail = trailLine(0xc792ea), realTrail = trailLine(0xff9f43);
+
+// ---------------------------------------------------------------- data
+let D = null, N = 0, T = [], idx = 0, playing = false, tNow = 0, lastWall = 0;
+const arr = (rows) => { const a = new Float32Array(rows.length * 3); rows.forEach((r, i) => { for (let k = 0; k < 3; k++) a[3 * i + k] = r && r[k] != null ? r[k] : NaN; }); return a; };
+function setTrailData(line, A) { line.geometry.setAttribute("position", new THREE.BufferAttribute(A, 3)); }
+let POS, EST, REAL, MK;
+async function load(name) {
+  D = await (await fetch(`replays/${encodeURIComponent(name)}.json?${Date.now()}`)).json();
+  T = D.t; N = T.length; POS = arr(D.pos); EST = arr(D.est); REAL = arr(D.real_est); MK = arr(D.marker);
+  setTrailData(simTrail, POS); setTrailData(estTrail, EST); setTrailData(realTrail, REAL);
+  buildStatic(D.room);
+  gPath.clear();
+  const pts = D.path.filter((p) => p && p[0] != null).map((p) => new THREE.Vector3(...p));
+  if (pts.length > 1) gPath.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineDashedMaterial({ color: 0x3ddc84, dashSize: 0.06, gapSize: 0.04 })).computeLineDistances());
+  const ev = D.events.map((e) => `${e.t.toFixed(1)} s ${e.action}`).join(" · ");
+  $("meta").textContent = `${D.name} · policy ${D.policy.split("/").slice(-2).join("/")} · seed ${D.seed} · ${T[N - 1].toFixed(1)} s. ${ev}`;
+  $("scrub").max = N - 1;
+  tNow = T[0]; seek(tNow);
+  if (!localStorage.getItem("cfReplayCam")) setView("phone"); else applyCam(JSON.parse(localStorage.getItem("cfReplayCam")));
+}
+const finite3 = (A, i) => Number.isFinite(A[3 * i]) && Number.isFinite(A[3 * i + 1]) && Number.isFinite(A[3 * i + 2]);
+function frameAt(t) { let lo = 0, hi = N - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (T[m] <= t) lo = m; else hi = m - 1; } return lo; }
+function drawTrail(line, A, i, on) {
+  if (!on) { line.visible = false; return; }
+  const n = Math.round(Math.max(0, +$("trailS").value) * (D.hz || 100));
+  let s = Math.max(0, i - n);
+  while (s < i && !finite3(A, s)) s++;
+  let e = s; while (e < i && finite3(A, e + 1)) e++;
+  line.geometry.setDrawRange(s, Math.max(0, e - s + 1)); line.visible = e > s;
+}
+function seek(t) {
+  if (!D) return;
+  tNow = Math.min(Math.max(t, T[0]), T[N - 1]); idx = frameAt(tNow); const i = idx;
+  const sc = +$("scale").value || 1;
+  drone.position.set(POS[3 * i], POS[3 * i + 1], POS[3 * i + 2]);
+  const r = D.rpy[i], d2r = Math.PI / 180;
+  drone.rotation.set(r[0] * d2r, r[1] * d2r, r[2] * d2r, "ZYX");
+  drone.scale.setScalar(sc);
+  const on = D.motors[i] > 0;
+  props.forEach((p, k) => { p.material.opacity = on ? 0.35 : 0.8; });
+  shadow.visible = $("sShadow").checked; shadow.position.set(POS[3 * i], POS[3 * i + 1], 0.001);
+  shadow.scale.setScalar(sc * Math.max(0.4, 1 - POS[3 * i + 2] * 0.3));
+  markerBall.visible = $("sMarker").checked && finite3(MK, i);
+  if (markerBall.visible) markerBall.position.set(MK[3 * i], MK[3 * i + 1], MK[3 * i + 2]);
+  estBall.visible = $("sEst").checked && finite3(EST, i); if (estBall.visible) estBall.position.set(EST[3 * i], EST[3 * i + 1], EST[3 * i + 2]);
+  realBall.visible = $("sReal").checked && finite3(REAL, i); if (realBall.visible) realBall.position.set(REAL[3 * i], REAL[3 * i + 1], REAL[3 * i + 2]);
+  drawTrail(simTrail, POS, i, $("sTrail").checked); drawTrail(estTrail, EST, i, $("sEst").checked); drawTrail(realTrail, REAL, i, $("sReal").checked);
+  gGrid.visible = $("sGrid").checked; gMark.visible = $("sMark").checked; gAxes.visible = $("sAxes").checked;
+  gFence.visible = $("sFence").checked; gPath.visible = $("sPath").checked;
+  $("scrub").value = i;
+  $("clock").textContent = `t ${tNow.toFixed(2)} s · ${D.phases[D.phase[i]]}`;
+  syncRef(false);
+}
+
+// ---------------------------------------------------------------- camera
+function readCam() {
+  return { pos: [camera.position.x, camera.position.y, camera.position.z].map((v) => +v.toFixed(3)),
+           look: [controls.target.x, controls.target.y, controls.target.z].map((v) => +v.toFixed(3)),
+           fov: +camera.fov.toFixed(2), roll: +(+$("roll").value || 0).toFixed(2), aspect: $("aspect").value };
+}
+function showCam() {
+  const c = readCam();
+  ["cx", "cy", "cz"].forEach((k, j) => { if (document.activeElement !== $(k)) $(k).value = c.pos[j]; });
+  ["lx", "ly", "lz"].forEach((k, j) => { if (document.activeElement !== $(k)) $(k).value = c.look[j]; });
+  if (document.activeElement !== $("fov")) $("fov").value = c.fov;
+}
+function applyRoll() {
+  const r = (+$("roll").value || 0) * Math.PI / 180;
+  camera.up.set(0, 0, 1);
+  camera.lookAt(controls.target);
+  if (r) camera.rotateZ(r);
+}
+function applyCam(c) {
+  if (c.aspect != null) { $("aspect").value = String(c.aspect); layout(); }
+  camera.position.set(...c.pos); controls.target.set(...c.look);
+  camera.fov = c.fov; $("roll").value = c.roll || 0; camera.updateProjectionMatrix();
+  controls.update(); applyRoll(); showCam();
+}
+function camFromFields() {
+  applyCam({ pos: [+$("cx").value, +$("cy").value, +$("cz").value], look: [+$("lx").value, +$("ly").value, +$("lz").value],
+             fov: +$("fov").value, roll: +$("roll").value });
+}
+["cx", "cy", "cz", "lx", "ly", "lz", "fov", "roll"].forEach((k) => $(k).addEventListener("change", camFromFields));
+controls.addEventListener("change", () => { applyRoll(); showCam(); });
+const VIEWS = { phone: { pos: [-1.8, -3.2, 2.2], look: [0, 0, 0.8] }, top: { pos: [0, 0.001, 7], look: [0, 0, 0] },
+                side: { pos: [0, -5.5, 1.0], look: [0, 0, 1.0] }, behind: { pos: [-4.5, 0, 1.6], look: [0.5, 0, 0.9] } };
+function setView(v) { applyCam({ ...VIEWS[v], fov: camera.fov || 43, roll: 0 }); }
+document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+// iPhone video FOV (stabilised video, approximate): long side 1x ~ 69°, 0.5x ~ 104°, 2x ~ 39°
+const LONG = { "1": 69, "0.5": 104, "2": 39 };
+$("lens").addEventListener("change", () => {
+  const L = LONG[$("lens").value]; if (!L) return;
+  const asp = camera.aspect, half = Math.tan(L * Math.PI / 360);
+  const v = asp >= 1 ? 2 * Math.atan(half / asp) : 2 * Math.atan(half);
+  camera.fov = v * 180 / Math.PI; camera.updateProjectionMatrix(); showCam(); $("lens").value = "";
+});
+$("copyCam").addEventListener("click", () => navigator.clipboard.writeText(JSON.stringify(readCam())));
+$("pasteCam").addEventListener("click", async () => {
+  const s = await navigator.clipboard.readText().catch(() => prompt("Paste the camera text"));
+  try { applyCam(JSON.parse(s)); } catch (e) { alert("not a camera: " + e); }
+});
+$("saveCam").addEventListener("click", () => localStorage.setItem("cfReplayCam", JSON.stringify(readCam())));
+$("loadCam").addEventListener("click", () => { const s = localStorage.getItem("cfReplayCam"); if (s) applyCam(JSON.parse(s)); });
+
+// ---------------------------------------------------------------- layout
+function layout() {
+  const v = $("view").getBoundingClientRect(), a = +$("aspect").value;
+  let w = v.width, h = v.height;
+  if (a > 0) { if (w / h > a) w = h * a; else h = w / a; }
+  stage.style.width = `${Math.floor(w)}px`; stage.style.height = `${Math.floor(h)}px`;
+  renderer.setSize(Math.floor(w), Math.floor(h), false);
+  renderer.domElement.style.width = "100%"; renderer.domElement.style.height = "100%";
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", layout);
+$("aspect").addEventListener("change", layout);
+
+// ---------------------------------------------------------------- background + reference video
+function setBg() {
+  const v = $("bg").value;
+  if (v === "none") { scene.background = null; renderer.setClearColor(0x000000, 0); }
+  else { scene.background = new THREE.Color(v); }
+}
+$("bg").addEventListener("change", setBg);
+let refKind = null;
+$("refFile").addEventListener("change", () => {
+  const f = $("refFile").files[0]; if (!f) return;
+  const url = URL.createObjectURL(f);
+  refKind = f.type.startsWith("image/") ? "img" : "vid";
+  $("refVid").hidden = refKind !== "vid"; $("refImg").hidden = refKind !== "img";
+  if (refKind === "vid") { $("refVid").src = url; $("refVid").load(); } else $("refImg").src = url;
+  $("bg").value = "none"; setBg(); refStyle(); syncRef(true);
+});
+function refStyle() {
+  for (const el of [$("refVid"), $("refImg")]) {
+    el.style.opacity = $("refOn").checked ? $("refOp").value : 0;
+    el.style.zIndex = $("refFront").checked ? 2 : 0;
+  }
+  renderer.domElement.style.zIndex = 1;
+}
+["refOp", "refOn", "refFront"].forEach((k) => $(k).addEventListener("input", refStyle));
+$("refOff").addEventListener("change", () => syncRef(true));
+function syncRef(force) {
+  const v = $("refVid"); if (refKind !== "vid" || !v.duration) return;
+  const want = tNow + (+$("refOff").value || 0);
+  v.playbackRate = +$("speed").value;
+  if (playing && v.paused && want >= 0 && want < v.duration) v.play().catch(() => {});
+  if (!playing && !v.paused) v.pause();
+  if (force || !playing || Math.abs(v.currentTime - want) > 0.08) v.currentTime = Math.min(Math.max(want, 0), v.duration);
+}
+
+// ---------------------------------------------------------------- playback
+function setPlaying(p) { playing = p; $("play").textContent = p ? "Pause" : "Play"; lastWall = performance.now(); syncRef(true); }
+$("play").addEventListener("click", () => { if (D && idx >= N - 1) seek(T[0]); setPlaying(!playing); });
+$("toStart").addEventListener("click", () => { seek(T[0]); syncRef(true); });
+$("scrub").addEventListener("input", () => { setPlaying(false); seek(T[+$("scrub").value]); syncRef(true); });
+$("speed").addEventListener("change", () => syncRef(true));
+["scale", "trailS", "sGrid", "sMark", "sAxes", "sFence", "sMarker", "sPath", "sTrail", "sShadow", "sEst", "sReal"]
+  .forEach((k) => $(k).addEventListener("input", () => seek(tNow)));
+$("clean").addEventListener("click", toggleClean);
+function toggleClean() { document.body.classList.toggle("clean"); setTimeout(layout, 0); }
+window.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" && e.target.type !== "checkbox" && e.target.type !== "range") return;
+  if (e.key === "h" || e.key === "H") toggleClean();
+  else if (e.code === "Space") { e.preventDefault(); $("play").click(); }
+});
+
+// ---------------------------------------------------------------- record (picture only)
+let recorder = null;
+$("record").addEventListener("click", () => {
+  if (recorder) { recorder.stop(); return; }
+  const stream = renderer.domElement.captureStream(60);
+  const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
+  const chunks = []; recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 16e6 });
+  recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  recorder.onstop = () => {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(chunks, { type: "video/webm" }));
+    a.download = `${D.name}_sim.webm`; a.click(); recorder = null; $("rec").style.display = "none"; $("record").textContent = "Record WebM";
+  };
+  seek(T[0]); recorder.start(); $("rec").style.display = "block"; $("record").textContent = "Stop recording";
+  setPlaying(true);
+});
+
+function tick(now) {
+  requestAnimationFrame(tick);
+  if (D && playing) {
+    tNow += (now - lastWall) / 1000 * (+$("speed").value);
+    lastWall = now;
+    if (tNow >= T[N - 1]) { tNow = T[N - 1]; setPlaying(false); if (recorder) setTimeout(() => recorder && recorder.stop(), 300); }
+    seek(tNow);
+  } else lastWall = now;
+  if (D && D.motors[idx] > 0) props.forEach((p) => p.rotateZ(0.9));
+  renderer.render(scene, camera);
+}
+
+async function init() {
+  layout(); setBg(); refStyle();
+  const names = await (await fetch(`replays/index.json?${Date.now()}`)).json();
+  names.slice().reverse().forEach((n) => $("pick").add(new Option(n, n)));
+  $("pick").addEventListener("change", () => load($("pick").value));
+  const want = new URLSearchParams(location.search).get("r");
+  if (want && names.includes(want)) $("pick").value = want;
+  await load($("pick").value);
+  requestAnimationFrame(tick);
+}
+init();
+</script>
+</body>
+</html>
