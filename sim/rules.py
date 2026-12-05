@@ -76,7 +76,10 @@ def judge(cfg, timeout_tick, state, fw, quad, active, battery_event, *, fixedwin
     delta_est = fw.pos - quad.est_pos
     sep = delta[:, :2].norm(dim=-1)
     sep_3d = delta.norm(dim=-1)
-    reach = ((fw.pos[:, :2] - state.marker[:, :2]).norm(dim=-1) <= cfg.reach_m) & ~fw_bad
+    to_marker = fw.pos - state.marker
+    if not cfg.reach_in_3d:  # Legacy replay manifests.
+        to_marker = to_marker[:, :2]
+    reach = (to_marker.norm(dim=-1) <= cfg.reach_m) & ~fw_bad
     # Collision: the two spheres touch (fixed-wing: half span; quad: Crazyflie 2.1+ radius with props x50).
     contact_radius = fixedwing_radius_m + QUAD_COLLISION_RADIUS_M
     tag = sep_3d <= contact_radius

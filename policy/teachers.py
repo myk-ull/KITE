@@ -176,7 +176,8 @@ class FixedWingTeacher:
         selected = torch.where(has_feasible, best_feasible, best_clearance)
         direct = feasible.gather(-1, best_aligned).squeeze(-1)
         chosen_course = torch.where(direct, course, ray.gather(-1, selected).squeeze(-1))
-        required = torch.where(valid, -available / duration[:, None], 0).amax(-1).clamp_min(0)
+        required = torch.where(valid, -available / duration[:, None], -torch.inf).amax(-1)
+        required = torch.where(valid.any(-1), required, climb[:, None])
         chosen_climb = required.gather(-1, selected).squeeze(-1).minimum(climb)
         return chosen_course, chosen_climb
 
@@ -189,9 +190,9 @@ class FixedWingTeacher:
         limit_radius = view["capability"]["turn_radius"]
         heading_vector = torch.stack((tokens.heading.cos(), tokens.heading.sin()), -1)
         track = unit(self_track[:, 3:5], heading_vector)
-        to_marker = view["marker"][:, :2] - tokens.position[:, :2]
-        marker = unit(to_marker, track)
-        distance = to_marker.norm(dim=-1)
+        to_marker = view["marker"] - tokens.position
+        marker = unit(to_marker[:, :2], track)
+        distance = to_marker[:, :2].norm(dim=-1)
 
         # Plan-sim §8.4 coordinated-turn radius, with lift proportional to V².
         # Use both the structural load encoded in the view and this deck's
@@ -227,13 +228,23 @@ class FixedWingTeacher:
         error = torch.atan2(error.sin(), error.cos())
         max_correction = course_rate * reach_time
         course = track_course + error.clamp(-max_correction, max_correction)
-        course, climb = self._terrain_course(view, course)
+        course, terrain_climb = self._terrain_course(view, course)
+        if view["reach_in_3d"]:
+            # Fly the vertical line of sight to the sphere centre. The pilot
+            # limits both directions by the deck's excess-power climb rate.
+            climb_limit = view["capability"]["climb_rate"].minimum(trim)
+            horizontal_speed = self_track[:, 3:5].norm(dim=-1)
+            arrival_time = distance / torch.where(horizontal_speed > 0, horizontal_speed, trim)
+            marker_climb = (to_marker[:, 2] / arrival_time.clamp_min(tokens.goal_dt_s)).clamp(-climb_limit, climb_limit)
+            climb = marker_climb.maximum(terrain_climb)
+        else:
+            climb = terrain_climb.clamp_min(0)
         # Climb away from a quad below the fixed-wing using the deck's
         # excess-power climb rate and the time left to gain vertical clearance.
         can_climb_away = near_quad & (away[:, 2] >= 0) & (closest[:, 2] >= 0)
         avoidance_climb = (radius - closest[:, 2]).clamp_min(0) / closest_time.clamp_min(tokens.goal_dt_s)
         avoidance_climb = avoidance_climb.minimum(view["capability"]["climb_rate"])
-        climb = climb.maximum(torch.where(can_climb_away, avoidance_climb, 0))
+        climb = torch.where(can_climb_away, climb.maximum(avoidance_climb), climb)
         previous_xy = unit(view["last_goal"][:, 3:5], track)
         previous_course = torch.atan2(previous_xy[:, 1], previous_xy[:, 0])
         change = course - previous_course
@@ -250,6 +261,7 @@ class FixedWingTeacher:
         acceleration = GRAVITY * view["capability"]["climb_rate"] / trim
         speed_step = acceleration * tokens.goal_dt_s
         speed = previous_speed + (trim - previous_speed).clamp(-speed_step, speed_step)
+        climb = climb.clamp(-speed, speed)  # Total airspeed bounds its vertical component.
         horizontal = (speed.square() - climb.square()).clamp_min(0).sqrt()
         direction = torch.stack((horizontal * course.cos(), horizontal * course.sin(), climb), -1) / speed[:, None]
         # Lead the waypoint by the distance flown during this Goal interval.

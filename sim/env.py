@@ -16,7 +16,7 @@ from .monitors import Monitors
 from .rewards import GameRewards, boundary_proximity, own_failures
 from .rng import EpisodeRNG
 from .rules import fixedwing_collision_radius_m, judge
-from .start import required_half_width, sample_start, timeout_ticks
+from .start import marker_height_band, required_half_width, sample_marker, sample_start, timeout_ticks
 from .state import GameState, merge_quad, to_game_quad
 from .version import manifest
 from .views import ViewHistory, raw_views
@@ -83,6 +83,8 @@ class GameEnv:
             raise ValueError(f"terrain half-width {self.terrain.half_width_m:g} m cannot cover {required:g} m")
         self.slots = DeckSlots(self.pool, n)
         self.fw = FixedWing(self.slots, self.device, terrain=self.terrain, density=rho, dt=cfg.clock.dt)
+        # Marker sphere height band, resolved once (plan-sim §8.4).
+        self._marker_band = marker_height_band(cfg, self.terrain, self.pool)
         self.quad = StubQuad(cfg.quad, n, device) if quad is None else quad
         self.pilot = LQRPilot(cfg.pilot, max_load=cfg.rules.max_load) if pilot is None else pilot
         self._quad_out = None
@@ -191,6 +193,8 @@ class GameEnv:
         state.design_rejected = ~state.design_flags.all(-1)
 
         pos, heading, trim, quad_pos = sample_start(self.cfg, self.terrain, rng, self.slots)
+        marker = sample_marker(self.seed, state.env, state.episode, pos, self._marker_band)
+        state.marker = torch.where(mask[:, None], marker, state.marker)
         fw = self.fw.reset(mask, pos, heading, trim)
         inner, outer = map(game_to_room, self.cfg.quad_start_bounds_m)
         half_width = self.cfg.world.room.half_width_m

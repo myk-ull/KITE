@@ -173,6 +173,7 @@ def load_episode(path, label):
         "tracks": tracks,
         "half_width": room_to_game(room["half_width_m"]),
         "reach": config["rules"]["reach_m"],
+        "reach_in_3d": config["rules"].get("reach_in_3d", False),
         "radii": radii,
         "legacy_tag": legacy_tag,
         "events": replay_events(path, header, times, tracks, radii, legacy_tag),
@@ -204,8 +205,11 @@ def find_episodes(root):
 
 def visible_bounds(episode):
     half = episode["half_width"]
+    reach = episode["reach"] if episode["reach_in_3d"] else 0
+    marker = episode["marker"]
     points = [
-        episode["marker"],
+        [v - reach for v in marker],
+        [v + reach for v in marker],
         [-half, -half, 0],
         [half, half, 0],
     ]
@@ -434,19 +438,18 @@ THE SOFTWARE. -->
       <ul class="legend">
         <li><span class="swatch"></span>Quad truth</li>
         <li><span class="swatch estimate"></span>Quad estimate</li>
-        <li><span class="swatch marker"></span>Marker reach cylinder</li>
+        <li><span class="swatch marker"></span><span id="reach-legend"></span></li>
         <li><span class="swatch box"></span>Quad Goal footprint</li>
         <li id="collision-legend"><span class="swatch sphere"></span>Collision spheres</li>
         <li><span class="swatch ghost"></span>Event ghosts</li>
       </ul>
-      <p class="note">Reach uses horizontal distance at any height.</p>
     </section>
     <section class="block live">
       <h2>At playhead</h2>
       <dl>
         <div><dt>Airspeed</dt><dd id="speed"></dd></div>
         <div><dt title="3D centre separation minus the sum of both radii">3D sphere gap</dt><dd id="gap"></dd></div>
-        <div><dt>Marker distance (XY)</dt><dd id="reach-distance"></dd></div>
+        <div><dt id="reach-distance-label"></dt><dd id="reach-distance"></dd></div>
         <div><dt>Fixed-wing above terrain</dt><dd id="wing-agl"></dd></div>
         <div><dt>Quad above terrain</dt><dd id="quad-agl"></dd></div>
         <div><dt>Quad above room floor</dt><dd id="quad-floor"></dd></div>
@@ -660,7 +663,15 @@ APP = r"""
     pin.position.copy(v3(episode.marker));
     group.add(pin);
 
-    // Horizontal reach applies at any altitude. Clip the drawing to the flight view.
+    if (episode.reach_in_3d) {
+      const sphere = sphereVolume(episode.reach, color);
+      sphere.position.copy(pin.position);
+      group.add(sphere);
+      updateDrop(groundDrop("marker", episode.reach), pin.position);
+      return;
+    }
+
+    // Historical horizontal reach applies at any altitude. Clip it to the flight view.
     const column = new Group();
     const [x, y] = episode.marker;
     const base = Math.min(episode.marker[2], groundHeight(x, y) ?? episode.marker[2]);
@@ -724,9 +735,7 @@ APP = r"""
     return symbol;
   }
 
-  function collisionSphere(key, ghost = false) {
-    const radius = episode.radii[key];
-    const color = ghost ? "#d9e1e5" : data.colors[key];
+  function sphereVolume(radius, color, ghost = false) {
     const sphere = new Group();
     const shell = new Mesh(new SphereGeometry(radius, 32, 16),
       new MeshBasicMaterial({color, transparent: true, opacity: ghost ? 0.04 : 0.13, depthWrite: false}));
@@ -738,14 +747,19 @@ APP = r"""
       outline.renderOrder = ghost ? 5 : 4;
       sphere.add(outline);
     }
+    return sphere;
+  }
+
+  function collisionSphere(key, ghost = false) {
+    const color = ghost ? "#d9e1e5" : data.colors[key];
+    const sphere = sphereVolume(episode.radii[key], color, ghost);
     sphere.visible = false;
     group.add(sphere);
     return sphere;
   }
 
-  function groundDrop(key) {
+  function groundDrop(key, radius = episode.radii[key]) {
     const color = data.colors[key];
-    const radius = episode.radii[key];
     const shadow = new Group();
     shadow.add(new Mesh(new CircleGeometry(radius, 24),
       new MeshBasicMaterial({color: 0x080f12, opacity: 0.55, transparent: true, depthWrite: false, depthTest: false})));
@@ -759,8 +773,7 @@ APP = r"""
     return {shadow, line};
   }
 
-  function updateDrop(key, pos) {
-    const {shadow, line} = drops[key];
+  function updateDrop({shadow, line}, pos) {
     const ground = pos ? groundHeight(pos.x, pos.y, true) : null;
     shadow.visible = line.visible = ground !== null;
     if (ground === null) return null;
@@ -852,6 +865,8 @@ APP = r"""
     byId("outcome").textContent = episode.legacy_tag && episode.outcome === "tagged" ? "Legacy tag" : title(episode.outcome);
     byId("reason").textContent = title(episode.reason);
     byId("legacy-note").hidden = !episode.legacy_tag;
+    byId("reach-legend").textContent = episode.reach_in_3d ? "Marker reach sphere" : "Marker reach cylinder";
+    byId("reach-distance-label").textContent = episode.reach_in_3d ? "Marker distance (3D)" : "Marker distance (XY)";
     byId("collision-legend").title = `Fixed-wing radius ${episode.radii.wing.toFixed(3)} m · Quad radius ${episode.radii.quad.toFixed(3)} m`;
     byId("duration").textContent = `${episode.t_end.toFixed(2)} s`;
     timeline.max = episode.t_end;
@@ -869,7 +884,10 @@ APP = r"""
         if (ground !== null) flightBox.min.z = Math.min(flightBox.min.z, ground);
       }
     }
-    flightBox.expandByPoint(v3(episode.marker));
+    const center = v3(episode.marker);
+    const reach = new Vector3().setScalar(episode.reach_in_3d ? episode.reach : 0);
+    flightBox.expandByPoint(center.clone().sub(reach)).expandByPoint(center.clone().add(reach));
+    flightBox.min.z = Math.min(flightBox.min.z, groundHeight(center.x, center.y) ?? center.z);
     group = new Group();
     scene.add(group);
     mapBox = buildGround(terrain);
@@ -952,13 +970,15 @@ APP = r"""
       place(sphere, positions[key]);
       for (const part of sphere.children) part.material.color.set(touching ? data.colors.hit : data.colors[key]);
       sphere.children[0].material.opacity = touching ? 0.4 : 0.13;
-      readout(`${key}-agl`, updateDrop(key, positions[key]), "m", 1);
+      readout(`${key}-agl`, updateDrop(drops[key], positions[key]), "m", 1);
     }
     readout("speed", speed, "m/s", 1);
     readout("gap", gap);
     byId("gap").classList.toggle("contact", touching);
     if (touching) byId("gap").append(" · contact");
-    readout("reach-distance", fw ? Math.hypot(fw.pos.x - episode.marker[0], fw.pos.y - episode.marker[1]) : null);
+    const marker = v3(episode.marker);
+    const markerDz = episode.reach_in_3d ? (fw?.pos.z ?? marker.z) - marker.z : 0;
+    readout("reach-distance", fw ? Math.hypot(fw.pos.x - marker.x, fw.pos.y - marker.y, markerDz) : null);
     readout("quad-floor", q?.pos.z, "m", 1); // Plan-sim §8.1 room floor is z = 0.
     readout("estimate-error", q && est ? q.pos.distanceTo(est.pos) : null);
   }
@@ -1067,14 +1087,32 @@ def render_video(output, episode, terrain):
 
     angles = np.linspace(0, math.tau, 65)
     circle = np.stack((np.cos(angles), np.sin(angles)))
+    unit_rings = [np.insert(circle, axis, 0, axis=0) for axis in range(3)]
     marker = np.asarray(episode["marker"])
-    reach_height = bounds[2][1] + episode["reach"]
-    reach_outline = marker[:2, None] + episode["reach"] * circle
-    ax.plot(*reach_outline, zs=marker[2], color=COLORS["marker"], zorder=8)
-    ax.plot(*reach_outline, zs=reach_height, color=COLORS["marker"], alpha=0.65, zorder=3)
-    for east, north in reach_outline[:, :-1:16].T:
-        ax.plot([east] * 2, [north] * 2, [marker[2], reach_height], color=COLORS["marker"], alpha=0.45, zorder=3)
-    ax.scatter(*marker, color=COLORS["marker"], s=14, zorder=8)
+    reach = episode["reach"]
+    reach_height = bounds[2][1] + reach
+    color = COLORS["marker"]
+    reach_outline = marker[:2, None] + reach * circle
+    if episode["reach_in_3d"]:
+        for ring in unit_rings:
+            ax.plot(*(marker[:, None] + reach * ring), color=color, alpha=0.8, zorder=8)
+        east, north = np.column_stack((reach_outline, marker[:2]))
+        # Project the outline and drop line onto the displayed terrain grid.
+        j = (np.searchsorted(axis, east, side="right") - 1).clip(0, len(axis) - 2)
+        i = (np.searchsorted(axis, north, side="right") - 1).clip(0, len(axis) - 2)
+        u = (east - axis[j]) / (axis[j + 1] - axis[j])
+        v = (north - axis[i]) / (axis[i + 1] - axis[i])
+        low = ground[i, j] * (1 - u) + ground[i, j + 1] * u
+        high = ground[i + 1, j] * (1 - u) + ground[i + 1, j + 1] * u
+        z = low * (1 - v) + high * v
+        ax.plot(east[:-1], north[:-1], z[:-1], color=color, linestyle="--", alpha=0.6, zorder=3)
+        ax.plot([marker[0]] * 2, [marker[1]] * 2, [z[-1], marker[2]], color=color, alpha=0.6, zorder=3)
+    else:
+        ax.plot(*reach_outline, zs=marker[2], color=color, zorder=8)
+        ax.plot(*reach_outline, zs=reach_height, color=color, alpha=0.65, zorder=3)
+        for east, north in reach_outline[:, :-1:16].T:
+            ax.plot([east] * 2, [north] * 2, [marker[2], reach_height], color=color, alpha=0.45, zorder=3)
+    ax.scatter(*marker, color=color, s=14, zorder=8)
     square = np.asarray([[-half, -half], [half, -half], [half, half], [-half, half], [-half, -half]])
     ax.plot(*square.T, zs=0, color="#a2c6c2", linewidth=0.8, alpha=0.7, zorder=2)
 
@@ -1103,7 +1141,6 @@ def render_video(output, episode, terrain):
         key: [ax.plot([], [], [], color=COLORS[key], alpha=0.85, linewidth=1, zorder=11)[0] for _ in range(3)]
         for key in episode["radii"]
     }
-    unit_rings = [np.insert(circle, axis, 0, axis=0) for axis in range(3)]
     craft = Poly3DCollection([], facecolor="#ffe1a1", edgecolor="#54483b", linewidth=0.5, zorder=10)
     ax.add_collection3d(craft)
     vertices = np.asarray(WING_SHAPE) * (episode["radii"]["wing"] / max(abs(y) for _, y, _ in WING_SHAPE))

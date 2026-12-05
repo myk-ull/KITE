@@ -208,7 +208,7 @@ def raw_views(cfg, timeout_tick, state, fw, quad, slots, terrain, *, history=Non
     room = cfg.world.room
     time_left_s = (timeout_tick - state.tick).clamp_min(0) * cfg.clock.dt
     shared = {
-        "marker": state.marker,
+        "marker": state.marker,  # (N, 3) game ENU, including the reset's sampled altitude.
         "time_left_s": time_left_s,
         "episode_horizon_s": timeout_tick * cfg.clock.dt,
         "episode_start": state.tick == 0,
@@ -218,6 +218,7 @@ def raw_views(cfg, timeout_tick, state, fw, quad, slots, terrain, *, history=Non
         "quad_band_m": (room_to_game(room.min_z_m), room_to_game(room.max_z_m)),
         "no_go_radius_m": cfg.rules.start_nogo_m,
         "reach_radius_m": cfg.rules.reach_m,
+        "reach_in_3d": cfg.rules.reach_in_3d,
         "tag_radius_m": cfg.rules.tag_m,
         "fixedwing_collision_radius_m": fixedwing_collision_radius_m(caps["span"]),
         "quad_collision_radius_m": QUAD_COLLISION_RADIUS_M,

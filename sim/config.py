@@ -18,6 +18,8 @@ SIM_ROOM_CEILING_M = 2.5 - 0.5
 # Bitcraze Propeller 47-17 (black) datasheet §1 gives a 47 mm diameter.
 # https://www.bitcraze.io/documentation/hardware/propellers_47_17_black/propellers_47_17_black-datasheet.pdf
 QUAD_COLLISION_RADIUS_M = room_to_game((0.092 + 0.047) / 2)
+# Plan-quad §2, MLP #2's mean position-estimate error in cfsim (estimate).
+QUAD_MARKER_ESTIMATE_MARGIN_M = room_to_game(0.13)
 
 
 @dataclass(frozen=True)
@@ -39,7 +41,7 @@ class World:
     room: RoomConfig = field(default_factory=lambda: RoomConfig(max_z_m=SIM_ROOM_CEILING_M))
     terrain_path: str = "sim/terrain/blue_mountains.pt"  # S2.
     flat_ground: bool = False  # Spec §§0, 8.5.
-    marker_z_m: float = 0.0  # Plan-sim §8.1, marker at the terrain datum.
+    marker_z_m: float = 0.0  # Fixed height used by legacy manifests and the current reset path.
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,7 @@ class Rules:
     terminate_tagged: bool = True  # Build scope §0.
     timeout_s: float | None = None  # If absent, compute the §8.4 time budget from the initial bank.
     enforce_quad_nogo: bool = True  # Plan-sim §10.2, enabled for G1 onward.
+    reach_in_3d: bool = True  # Reach sphere at a sampled height (user, 2026-12-05), plan-sim §10.2.
 
 
 @dataclass(frozen=True)
@@ -96,6 +99,11 @@ class SimConfig:
             outer = room_to_game(self.world.room.half_width_m)
         return inner, outer
 
+    @property
+    def marker_ceiling_m(self):
+        # Plan-sim §8.4: room fence top ×50 less the estimated quad position margin.
+        return room_to_game(self.world.room.max_z_m) - QUAD_MARKER_ESTIMATE_MARGIN_M
+
     def __post_init__(self):
         if self.clock != Clock() or self.quad.dt != self.clock.dt:
             raise ValueError("v0 uses a 100 Hz tick and ten ticks per step")
@@ -118,6 +126,11 @@ class SimConfig:
             and rules.max_load > 1
         ):
             raise ValueError("invalid physical rule settings")
+        if not math.isfinite(self.world.marker_z_m):
+            raise ValueError("fixed marker height must be finite")
+        marker_floor = room_to_game(room.min_z_m)
+        if rules.reach_in_3d and marker_floor >= self.marker_ceiling_m:
+            raise ValueError("sampled marker height band must fit below the quad's reserved fence top")
         inner, outer = self.quad_start_bounds_m
         no_go = rules.start_nogo_m if rules.enforce_quad_nogo else 0
         if not no_go <= inner < outer <= room_to_game(room.half_width_m):

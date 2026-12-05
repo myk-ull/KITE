@@ -366,6 +366,11 @@ Game frame per contracts: ENU metres, z up. **Origin on the ground at the room c
 - **Fixed-wing**: at horizontal range R0 from the marker, bearing uniform over 360° (random start side, S4),
   altitude h0 above terrain, heading toward the marker plus a spread, at one of its trusted trim points
   (`deck.trim`, only points with `trim.ok`), state = that trim (u, v, w, p, q, r, φ, θ) with the heading applied.
+- **Marker** (user decision, 2026-12-05): the ENU horizontal origin stays fixed. Its height is uniform per
+  episode. The lower bound is the greater of the quad Goal floor and the terrain under the marker footprint
+  plus the reach radius, the bank's largest fixed-wing contact radius and the vertical pull-up radius at the
+  model speed limit (the launch-AGL floor was removed: the launch AGL is itself OPEN). The upper bound is the quad fence top
+  minus the estimated position margin (0.13 m room, plan-quad §2).
 - **R0, h0, heading spread are the balance knob** (S3: "balance from start geometry only"): calibrated at G1 so each
   teacher wins 30–70 %, not hand-set. Lower bound with a source: R0 > half-diagonal of the quad box + tag radius
   (≈ 85·√2 + 25 ≈ 145 m), so no episode starts tagged. Upper ends are open decision S4.
@@ -422,7 +427,7 @@ in a comment. Values below are the P2 proposals in game units; a P2 change is a 
 ### 10.2 Events (neutral names), checked every tick, judged on truth
 | Event | Condition | Source |
 |---|---|---|
-| `reached` | fixed-wing horizontal distance to the marker ≤ 7.5 m (and fixed-wing alive) | P2 (0.15 m room) |
+| `reached` | **User decision, 2026-12-05:** the live fixed-wing's truth centre is within 7.5 m in 3D of the episode's marker (§8.4) | P2 radius (0.15 m room), user decision for sphere and varied height |
 | `tagged` | **3D collision (user decision, 13:30): each vehicle is a sphere (fixed-wing: half its span; quad: Crazyflie 2.1+ radius with props × 50); hit when the spheres touch, judged on truth.** Replaces the 25 m horizontal cylinder; the height bands are removed so the quad can climb to the fixed-wing; the no-go ring stays | user; Crazyflie datasheet; design span |
 | `timeout` | t ≥ t_max | 8.4 |
 | `fw_ground` | contact (8.3) | terrain |
@@ -465,7 +470,7 @@ its plan on stage, so its truth is what the stage uses). Monitoring only.
 0.01/s can break that, so the sim fixes the **total**: c = 0.2 / t_max (open decision S14). Rewards are paid per
 brain step; the terminal value on the last step; the sum equals the table (tested, as in Stage 0).
 
-**Shaping**: potential-based, F = γΦ(s′) − Φ(s), Φ(terminal) = 0 (Ng et al. 1999). Fixed-wing Φ = −d_h(fw,
+**Shaping**: potential-based, F = γΦ(s′) − Φ(s), Φ(terminal) = 0 (Ng et al. 1999). Fixed-wing Φ = −d_3D(fw,
 marker)/d_max; quad Φ = −d_h(quad, fw)/d_max; scaled so the per-episode sum lies in [0, 0.1] for every episode length
 (Stage 0's construction). γ is defined **per second** and applied as γ^0.1 per brain step (Stage 0 found the per-step
 γ at 100 Hz made shaping ~13× weaker than intended). `shaping_scale ∈ [0, 1]` is a per-call argument set by `train/`,

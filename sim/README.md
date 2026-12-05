@@ -59,8 +59,14 @@ one-hot grammar fields. `env.manifest()` records the resolved simulation inputs.
 
 ## Rules
 
-The marker is reached within 7.5 m horizontally. The quad no-go ring is
-40 m horizontally. The simulator's room fence tops out at 100 game m
+In sphere mode, the live fixed-wing reaches the marker when its truth centre
+enters the 7.5 m sphere. Both side views carry the marker as a game ENU point
+`(N, 3)`. Its XY position is the origin and its height is drawn uniformly per
+episode from the band in [plan-sim §8.4](../docs/plan-sim.md#84-start-geometry-and-episode-length).
+Sphere mode needs the marker reset wiring described in the
+[evaluation report](../train/sanity/marker.md).
+The quad no-go ring uses the horizontal distance to the marker and stays at
+40 m. The simulator's room fence tops out at 100 game m
 ((2.5 m room height − 0.5 m margin) × 50). The guarded Goal floor is
 15 game m and quad ground contact is at 0 game m. The fixed-wing has no
 height band.
@@ -75,10 +81,7 @@ compatibility. The quad dimensions come from the
 and [47-17 propeller datasheet](https://www.bitcraze.io/documentation/hardware/propellers_47_17_black/propellers_47_17_black-datasheet.pdf).
 
 Both side views expose `fixedwing_collision_radius_m` (one value per lane)
-and `quad_collision_radius_m`. The default `GameEnv` call still uses the
-legacy horizontal judge. Collision mode is enabled in the evaluation
-documented in [collision.md](../train/sanity/collision.md) by supplying the
-radius and fence top directly to the tick judge.
+and `quad_collision_radius_m`.
 
 ## Logs and replay
 
