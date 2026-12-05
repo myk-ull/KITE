@@ -1,6 +1,7 @@
 """Collect complete recurrent PPO sequences in opponent-grouped simulations."""
 
 from dataclasses import replace
+from time import perf_counter
 
 import torch
 
@@ -105,11 +106,23 @@ def merge_rollouts(rows):
     ))
 
 
+def _sync():
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
+
+
 def update_side(batches, optimizer, steps, shaping, delta_scale, ref_scale):
+    _sync()
+    started = perf_counter()
     rows = [batch.collect(steps, shaping, delta_scale, ref_scale) for batch in batches]
     rollout = merge_rollouts([row[0] for row in rows])
+    _sync()
+    collected = perf_counter()
     stats = optimizer.update(rollout)
+    _sync()
     return {
+        "collect_s": collected - started,
+        "update_s": perf_counter() - collected,
         "optimizer": {name: float(value) for name, value in stats.items()},
         "mean_reward": float(rollout.reward.mean()),
         "maps": {batch.env.terrain.name: summarize(row[1]) if len(row[1]) else {"episodes": 0}
