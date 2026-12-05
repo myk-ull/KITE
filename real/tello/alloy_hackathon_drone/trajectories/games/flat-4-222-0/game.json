@@ -1,0 +1,86 @@
+{
+  "header": {
+    "name": "flat-4-222-0",
+    "map": "flat",
+    "seed": 4,
+    "episode_id": [
+      222,
+      0
+    ],
+    "outcome": "reached",
+    "outcome_s": 1.5,
+    "reason": "reached",
+    "winner": "fixed-wing",
+    "design_hash": "2ffae59cb226e788",
+    "sim_version": "0.1.0-dev",
+    "contract_version": "0.1-draft",
+    "recorded_manifest_hash": "7e5ef8fd2d648eaf6bd24da276f756ed77775e997c1e4b0d765f8b2de83eb276",
+    "sample_hz": 100,
+    "recorded_sample_hz": 100,
+    "marker": {
+      "game_m": [
+        0.0,
+        0.0,
+        78.98953247070312
+      ],
+      "room_m": [
+        0.0,
+        0.0,
+        1.5797906494140626
+      ],
+      "reach_radius_game_m": 7.5,
+      "reach_radius_room_m": 0.15
+    },
+    "collision_radii": {
+      "game_m": {
+        "fixedwing": 1.229029893875122,
+        "quad": 3.4750000000000005
+      },
+      "room_m": {
+        "fixedwing": 0.02458059787750244,
+        "quad": 0.0695
+      }
+    },
+    "stage_separation_m": 0.5,
+    "stage_guard_horizon_s": 0.438640993654728,
+    "stage_end_s": 1.5,
+    "stage_min_separation_m": 1.313370710827657,
+    "quad_target_max_speed_m_s": 0.5000000159151036,
+    "scale": {
+      "length_game_per_room": 50.0,
+      "time_game_per_room": 1.0
+    },
+    "frames": {
+      "game_and_room": "Shared ENU axes, origin at stage floor centre. Room uses physical metres.",
+      "fixedwing_quaternion": "wxyz, body forward/right/down to ENU in both frames.",
+      "quad_runner": "XY from takeoff mark, room-aligned axes, Z above stage floor.",
+      "quad_takeoff_xy_room_m": [
+        -1.1519972085952759,
+        -0.885645866394043
+      ],
+      "quad_sim_reset_room_z_m": 0.31836187839508057
+    },
+    "policies": {
+      "fixedwing": "FixedWingTeacher",
+      "quad": "QuadTeacher"
+    },
+    "fixedwing_stage_turn_deg": 1.9747958840547868,
+    "replay_batch_width": 256,
+    "selection": "reach with a turn"
+  },
+  "stage_end_s": 1.5,
+  "events": {
+    "hit": [],
+    "reach": [
+      1.5
+    ],
+    "closest_approach": {
+      "t_s": 1.41,
+      "center_distance_game_m": 65.66853526160928,
+      "center_distance_room_m": 1.3133707052321855,
+      "gap_game_m": 60.964505367734155,
+      "gap_room_m": 1.2192901073546831
+    },
+    "stage_guard_cut": null
+  }
+}
