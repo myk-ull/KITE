@@ -40,7 +40,7 @@ class _PID:
         self.d1.masked_fill_(mask, 0.0)
         self.d2.masked_fill_(mask, 0.0)
 
-    def update(self, desired, measured, out_limit):
+    def update(self, desired, measured, out_limit, active=None):
         error = desired - measured
         derivative = -(measured - self.prev) / self.dt
         if self.coeffs is not None:
@@ -49,19 +49,24 @@ class _PID:
             d0 = derivative - self.d1 * a1 - self.d2 * a2
             d0 = torch.where(torch.isfinite(d0), d0, derivative)
             derivative = d0 * b0 + self.d1 * b1 + self.d2 * b2
-            self.d2, self.d1 = self.d1, d0
+            if active is None:
+                self.d2, self.d1 = self.d1, d0
+            else:
+                self.d2 = torch.where(active, self.d1, self.d2)
+                self.d1 = torch.where(active, d0, self.d1)
         derivative = torch.where(torch.isnan(derivative), 0.0, derivative)
         integral = self.integ + error * self.dt
         # pid.c: a zero limit disables the integral clamp and nonpositive output
         # limits disable the output clamp in the reference expert.
-        self.integ = torch.where(
+        integral = torch.where(
             self.i_limit != 0, integral.clamp(-self.i_limit, self.i_limit), integral
         )
+        self.integ = integral if active is None else torch.where(active, integral, self.integ)
         out = self.kp * error + self.kd * derivative
-        out = out + self.ki * self.integ + self.kff * desired
+        out = out + self.ki * integral + self.kff * desired
         if out_limit is not None:
             out = torch.where(out_limit > 0, out.clamp(-out_limit, out_limit), out)
-        self.prev = measured
+        self.prev = measured if active is None else torch.where(active, measured, self.prev)
         return out
 
 
@@ -87,15 +92,20 @@ class _ShadowExpert:
         self.pid_pos.reset(mask[:, None])
         self.pid_vel.reset(mask[:, None])
 
-    def act(self, log, target_pos, target_vel, cos_yaw, sin_yaw):
+    def act(self, log, target_pos, target_vel, cos_yaw, sin_yaw, active=None):
         position, velocity = log[:, :3], log[:, 3:6]
         pos_body = _body_yaw(position, cos_yaw, sin_yaw)
         vel_body = _body_yaw(velocity, cos_yaw, sin_yaw)
         # positionControllerResetAllPID: use the measured position and zero velocity.
         fresh = self.fresh[:, None]
+        if active is not None:
+            fresh = fresh & active
         self.pid_pos.prev = torch.where(fresh, pos_body, self.pid_pos.prev)
         self.pid_vel.prev = torch.where(fresh, 0.0, self.pid_vel.prev)
-        self.fresh.zero_()
+        if active is None:
+            self.fresh.zero_()
+        else:
+            self.fresh = self.fresh & ~active[:, 0]
 
         g = self.g
         takeoff_z = g["takeoff_z"]
@@ -110,13 +120,13 @@ class _ShadowExpert:
                 )
         desired = _body_yaw(target_pos, cos_yaw, sin_yaw)
         if target_vel is None:
-            vel_sp = self.pid_pos.update(desired, pos_body, self.lim_pos)
+            vel_sp = self.pid_pos.update(desired, pos_body, self.lim_pos, active)
         else:
             # plan-track.md velocity feed-forward: add it before the position-loop clamp.
-            vel_sp = self.pid_pos.update(desired, pos_body, None)
+            vel_sp = self.pid_pos.update(desired, pos_body, None, active)
             vel_sp = vel_sp + _body_yaw(target_vel, cos_yaw, sin_yaw)
             vel_sp = vel_sp.clamp(-self.lim_pos, self.lim_pos)
-        vx, vy, vz = self.pid_vel.update(vel_sp, vel_body, self.lim_vel).unbind(-1)
+        vx, vy, vz = self.pid_vel.update(vel_sp, vel_body, self.lim_vel, active).unbind(-1)
 
         roll = (-vy).clamp(-g["rp_limit"], g["rp_limit"])
         pitch = vx.clamp(-g["rp_limit"], g["rp_limit"])
@@ -205,7 +215,34 @@ class TorchMLPPolicy:
             self.shadow.reset(mask)
 
     @torch.no_grad()
-    def act(self, log, target):
+    def warm_hover(self, mask, log, thrust, *, height_offset=None):
+        """Seed an air spawn from the current measurement and held hover command."""
+        self.reset(mask)
+        rows = mask[:, None]
+        hover = torch.cat((torch.zeros_like(log[:, :3]), thrust[:, None]), dim=1)
+        self.last_action = torch.where(rows, hover, self.last_action)
+        if self.shadow is None:
+            return
+        shadow = self.shadow
+        yaw = log[:, 8] * _D2R
+        cosine, sine = yaw.cos(), yaw.sin()
+        position = log[:, :3]
+        if height_offset is not None:
+            position = torch.cat((position[:, :2], position[:, 2:3] + height_offset[:, None]), dim=1)
+        for pid, measured in ((shadow.pid_pos, position), (shadow.pid_vel, log[:, 3:6])):
+            pid.prev = torch.where(rows, _body_yaw(measured, cosine, sine), pid.prev)
+        gains = shadow.g
+        pid = shadow.pid_vel
+        factor = gains["thrust_scale"] * pid.ki[2]
+        integral = (thrust - gains["thrust_base"]) / torch.where(factor != 0, factor, 1.0)
+        integral = torch.where(factor != 0, integral, 0.0)
+        limit = pid.i_limit[2]
+        integral = torch.where(limit != 0, integral.clamp(-limit, limit), integral)
+        pid.integ[:, 2] = torch.where(mask, integral, pid.integ[:, 2])
+        shadow.fresh = shadow.fresh & ~mask
+
+    @torch.no_grad()
+    def act(self, log, target, *, active=None, height_offset=None):
         """Return batched roll, pitch, yaw rate and thrust in send_setpoint units."""
         log = torch.as_tensor(log, device=self.device, dtype=self.dtype)
         if log.ndim == 1:
@@ -219,6 +256,10 @@ class TorchMLPPolicy:
             raise ValueError(f"target must have 3 or 6 columns, got {tuple(target.shape)}")
         target = target.broadcast_to((self.n, target.shape[-1]))
         target_pos = target[:, :3]
+        if height_offset is not None:
+            # The checkpoint's absolute height and takeoff guard use the landed ToF datum.
+            log = torch.cat((log[:, :2], log[:, 2:3] + height_offset[:, None], log[:, 3:]), dim=1)
+            target_pos = torch.cat((target_pos[:, :2], target_pos[:, 2:3] + height_offset[:, None]), dim=1)
         target_vel = None
         if self.obs_version == 3:
             target_vel = target[:, 3:] if target.shape[1] == 6 else torch.zeros_like(target_pos)
@@ -226,7 +267,7 @@ class TorchMLPPolicy:
                 speed = torch.linalg.vector_norm(target_vel, dim=-1, keepdim=True)
                 # runtime/mlp.py uses 1e-12 to protect the division in this clamp.
                 factor = (self.max_target_speed / speed.clamp_min(1e-12)).clamp_max(1.0)
-                target_vel = torch.where((speed > self.max_target_speed).any(), target_vel * factor, target_vel)
+                target_vel = target_vel * factor
 
         angles = log[:, 6:9] * _D2R
         sin_yaw, cos_yaw = angles[:, 2].sin(), angles[:, 2].cos()
@@ -242,8 +283,9 @@ class TorchMLPPolicy:
             log[:, 12:13] - _BATTERY_REFERENCE,
             (self.last_action - self._prev_offset) / self._prev_scale,
         ]
+        rows = None if active is None else active[:, None]
         if self.shadow is not None:
-            self.shadow.act(log, target_pos, target_vel, cos_yaw, sin_yaw)
+            self.shadow.act(log, target_pos, target_vel, cos_yaw, sin_yaw, rows)
             fields.append(self.shadow.integral_features())
         if target_vel is not None:
             fields.append(target_vel)
@@ -255,5 +297,5 @@ class TorchMLPPolicy:
         # runtime/mlp.py defines normalized actions in [-1, 1].
         normalized = ((1.0 + self.out_margin) * (h @ weight + bias).tanh()).clamp(-1.0, 1.0)
         action = normalized * self.act_scale + self.act_offset
-        self.last_action = action.clone()
+        self.last_action = action.clone() if rows is None else torch.where(rows, action, self.last_action)
         return action
