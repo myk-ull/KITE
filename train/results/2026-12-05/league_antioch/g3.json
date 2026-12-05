@@ -1,0 +1,452 @@
+{
+  "passed": false,
+  "paired_differences": {
+    "blue_mountains": {
+      "fixedwing": -0.13020833333333331,
+      "quad": -0.3229166666666667
+    },
+    "flat": {
+      "fixedwing": -0.10416666666666663,
+      "quad": -0.3385416666666667
+    }
+  },
+  "update": 25,
+  "maps": {
+    "blue_mountains": [
+      {
+        "episodes": 192,
+        "wins": {
+          "fixedwing": 96,
+          "quad": 71
+        },
+        "win_rates": {
+          "fixedwing": 0.5,
+          "quad": 0.3697916666666667
+        },
+        "win_ci95": {
+          "fixedwing": [
+            0.42997295867531937,
+            0.5700270413246806
+          ],
+          "quad": [
+            0.3046866472974054,
+            0.4400047969908119
+          ]
+        },
+        "outcomes": {
+          "ongoing": 0,
+          "reached": 96,
+          "tagged": 71,
+          "timeout": 19,
+          "crash_fw": 0,
+          "crash_quad": 6,
+          "crash_both": 0
+        },
+        "reasons": {
+          "reached": 96,
+          "tagged": 71,
+          "timeout": 19,
+          "fw_ground": 0,
+          "fw_structural": 0,
+          "fw_model_exit": 0,
+          "fw_band": 0,
+          "quad_fence": 0,
+          "quad_band": 0,
+          "quad_speed_foul": 0,
+          "quad_tilt_foul": 0,
+          "quad_tilt": 0,
+          "quad_nogo": 6,
+          "quad_status": 0,
+          "nonfinite": 0,
+          "tripwire": 0,
+          "fw_battery_empty": 0,
+          "quad_ground": 0
+        },
+        "events": {
+          "reached": 96,
+          "tagged": 71,
+          "timeout": 19,
+          "fw_ground": 0,
+          "fw_structural": 0,
+          "fw_model_exit": 0,
+          "fw_band": 0,
+          "quad_fence": 0,
+          "quad_band": 0,
+          "quad_speed_foul": 0,
+          "quad_tilt_foul": 0,
+          "quad_tilt": 0,
+          "quad_nogo": 6,
+          "quad_status": 0,
+          "nonfinite": 0,
+          "tripwire": 0,
+          "fw_battery_empty": 0,
+          "quad_ground": 0
+        },
+        "mean_episode_s": 10.449165344238281,
+        "truth_estimate_disagreement": 0.46875
+      },
+      {
+        "episodes": 192,
+        "wins": {
+          "fixedwing": 71,
+          "quad": 66
+        },
+        "win_rates": {
+          "fixedwing": 0.3697916666666667,
+          "quad": 0.34375
+        },
+        "win_ci95": {
+          "fixedwing": [
+            0.3046866472974054,
+            0.4400047969908119
+          ],
+          "quad": [
+            0.2802243678379154,
+            0.41340536530794525
+          ]
+        },
+        "outcomes": {
+          "ongoing": 0,
+          "reached": 71,
+          "tagged": 66,
+          "timeout": 42,
+          "crash_fw": 7,
+          "crash_quad": 6,
+          "crash_both": 0
+        },
+        "reasons": {
+          "reached": 71,
+          "tagged": 66,
+          "timeout": 42,
+          "fw_ground": 6,
+          "fw_structural": 1,
+          "fw_model_exit": 0,
+          "fw_band": 0,
+          "quad_fence": 0,
+          "quad_band": 0,
+          "quad_speed_foul": 0,
+          "quad_tilt_foul": 0,
+          "quad_tilt": 0,
+          "quad_nogo": 6,
+          "quad_status": 0,
+          "nonfinite": 0,
+          "tripwire": 0,
+          "fw_battery_empty": 0,
+          "quad_ground": 0
+        },
+        "events": {
+          "reached": 71,
+          "tagged": 66,
+          "timeout": 42,
+          "fw_ground": 6,
+          "fw_structural": 1,
+          "fw_model_exit": 1,
+          "fw_band": 0,
+          "quad_fence": 0,
+          "quad_band": 0,
+          "quad_speed_foul": 0,
+          "quad_tilt_foul": 0,
+          "quad_tilt": 0,
+          "quad_nogo": 6,
+          "quad_status": 0,
+          "nonfinite": 0,
+          "tripwire": 0,
+          "fw_battery_empty": 0,
+          "quad_ground": 0
+        },
+        "mean_episode_s": 12.864583333333334,
+        "truth_estimate_disagreement": 0.4427083333333333
+      },
+      {
+        "episodes": 192,
+        "wins": {
+          "fixedwing": 159,
+          "quad": 9
+        },
+        "win_rates": {
+          "fixedwing": 0.828125,
+          "quad": 0.046875
+        },
+        "win_ci95": {
+          "fixedwing": [
+            0.768459776644899,
+            0.8749177837487937
+          ],
+          "quad": [
+            0.024854233439434062,
+            0.08667199268356185
+          ]
+        },
+        "outcomes": {
+          "ongoing": 0,
+          "reached": 159,
+          "tagged": 9,
+          "timeout": 23,
+          "crash_fw": 0,
+          "crash_quad": 1,
+          "crash_both": 0
+        },
+        "reasons": {
+          "reached": 159,
+          "tagged": 9,
+          "timeout": 23,
+          "fw_ground": 0,
+          "fw_structural": 0,
+          "fw_model_exit": 0,
+          "fw_band": 0,
+          "quad_fence": 0,
+          "quad_band": 0,
+          "quad_speed_foul": 0,
+          "quad_tilt_foul": 0,
+          "quad_tilt": 0,
+          "quad_nogo": 1,
+          "quad_status": 0,
+          "nonfinite": 0,
+          "tripwire": 0,
+          "fw_battery_empty": 0,
+          "quad_ground": 0
+        },
+        "events": {
+          "reached": 159,
+          "tagged": 9,
+          "timeout": 23,
+          "fw_ground": 0,
+          "fw_structural": 0,
+          "fw_model_exit": 0,
+          "fw_band": 0,
+          "quad_fence": 0,
+          "quad_band": 0,
+          "quad_speed_foul": 0,
+          "quad_tilt_foul": 0,
+          "quad_tilt": 0,
+          "quad_nogo": 1,
+          "quad_status": 0,
+          "nonfinite": 0,
+          "tripwire": 0,
+          "fw_battery_empty": 0,
+          "quad_ground": 0
+        },
+        "mean_episode_s": 12.218748728434244,
+        "truth_estimate_disagreement": 0.08854166666666667
+      }
+    ],
+    "flat": [
+      {
+        "episodes": 192,
+        "wins": {
+          "fixedwing": 94,
+          "quad": 77
+        },
+        "win_rates": {
+          "fixedwing": 0.4895833333333333,
+          "quad": 0.4010416666666667
+        },
+        "win_ci95": {
+          "fixedwing": [
+            0.4197755167844111,
+            0.5597997987586464
+          ],
+          "quad": [
+            0.3343134830627168,
+            0.4716520145963284
+          ]
+        },
+        "outcomes": {
+          "ongoing": 0,
+          "reached": 94,
+          "tagged": 77,
+          "timeout": 14,
+          "crash_fw": 2,
+          "crash_quad": 5,
+          "crash_both": 0
+        },
+        "reasons": {
+          "reached": 94,
+          "tagged": 77,
+          "timeout": 14,
+          "fw_ground": 0,
+          "fw_structural": 0,
+          "fw_model_exit": 2,
+          "fw_band": 0,
+          "quad_fence": 0,
+          "quad_band": 0,
+          "quad_speed_foul": 0,
+          "quad_tilt_foul": 0,
+          "quad_tilt": 0,
+          "quad_nogo": 5,
+          "quad_status": 0,
+          "nonfinite": 0,
+          "tripwire": 0,
+          "fw_battery_empty": 0,
+          "quad_ground": 0
+        },
+        "events": {
+          "reached": 94,
+          "tagged": 77,
+          "timeout": 14,
+          "fw_ground": 0,
+          "fw_structural": 0,
+          "fw_model_exit": 2,
+          "fw_band": 0,
+          "quad_fence": 0,
+          "quad_band": 0,
+          "quad_speed_foul": 0,
+          "quad_tilt_foul": 0,
+          "quad_tilt": 0,
+          "quad_nogo": 5,
+          "quad_status": 0,
+          "nonfinite": 0,
+          "tripwire": 0,
+          "fw_battery_empty": 0,
+          "quad_ground": 0
+        },
+        "mean_episode_s": 10.365312576293945,
+        "truth_estimate_disagreement": 0.484375
+      },
+      {
+        "episodes": 192,
+        "wins": {
+          "fixedwing": 74,
+          "quad": 76
+        },
+        "win_rates": {
+          "fixedwing": 0.3854166666666667,
+          "quad": 0.3958333333333333
+        },
+        "win_ci95": {
+          "fixedwing": [
+            0.31946376514400127,
+            0.45586470582963
+          ],
+          "quad": [
+            0.3293556071453992,
+            0.46639754828517466
+          ]
+        },
+        "outcomes": {
+          "ongoing": 0,
+          "reached": 74,
+          "tagged": 76,
+          "timeout": 30,
+          "crash_fw": 7,
+          "crash_quad": 5,
+          "crash_both": 0
+        },
+        "reasons": {
+          "reached": 74,
+          "tagged": 76,
+          "timeout": 30,
+          "fw_ground": 0,
+          "fw_structural": 0,
+          "fw_model_exit": 7,
+          "fw_band": 0,
+          "quad_fence": 0,
+          "quad_band": 0,
+          "quad_speed_foul": 0,
+          "quad_tilt_foul": 0,
+          "quad_tilt": 0,
+          "quad_nogo": 5,
+          "quad_status": 0,
+          "nonfinite": 0,
+          "tripwire": 0,
+          "fw_battery_empty": 0,
+          "quad_ground": 0
+        },
+        "events": {
+          "reached": 74,
+          "tagged": 76,
+          "timeout": 30,
+          "fw_ground": 0,
+          "fw_structural": 0,
+          "fw_model_exit": 7,
+          "fw_band": 0,
+          "quad_fence": 0,
+          "quad_band": 0,
+          "quad_speed_foul": 0,
+          "quad_tilt_foul": 0,
+          "quad_tilt": 0,
+          "quad_nogo": 5,
+          "quad_status": 0,
+          "nonfinite": 0,
+          "tripwire": 0,
+          "fw_battery_empty": 0,
+          "quad_ground": 0
+        },
+        "mean_episode_s": 11.416041056315104,
+        "truth_estimate_disagreement": 0.4791666666666667
+      },
+      {
+        "episodes": 192,
+        "wins": {
+          "fixedwing": 142,
+          "quad": 12
+        },
+        "win_rates": {
+          "fixedwing": 0.7395833333333334,
+          "quad": 0.0625
+        },
+        "win_ci95": {
+          "fixedwing": [
+            0.6732400664495174,
+            0.7965276760601631
+          ],
+          "quad": [
+            0.03611064877145607,
+            0.1060526040369538
+          ]
+        },
+        "outcomes": {
+          "ongoing": 0,
+          "reached": 142,
+          "tagged": 12,
+          "timeout": 35,
+          "crash_fw": 2,
+          "crash_quad": 1,
+          "crash_both": 0
+        },
+        "reasons": {
+          "reached": 142,
+          "tagged": 12,
+          "timeout": 35,
+          "fw_ground": 0,
+          "fw_structural": 0,
+          "fw_model_exit": 2,
+          "fw_band": 0,
+          "quad_fence": 0,
+          "quad_band": 0,
+          "quad_speed_foul": 0,
+          "quad_tilt_foul": 0,
+          "quad_tilt": 0,
+          "quad_nogo": 1,
+          "quad_status": 0,
+          "nonfinite": 0,
+          "tripwire": 0,
+          "fw_battery_empty": 0,
+          "quad_ground": 0
+        },
+        "events": {
+          "reached": 142,
+          "tagged": 12,
+          "timeout": 35,
+          "fw_ground": 0,
+          "fw_structural": 0,
+          "fw_model_exit": 2,
+          "fw_band": 0,
+          "quad_fence": 0,
+          "quad_band": 0,
+          "quad_speed_foul": 0,
+          "quad_tilt_foul": 0,
+          "quad_tilt": 0,
+          "quad_nogo": 1,
+          "quad_status": 0,
+          "nonfinite": 0,
+          "tripwire": 0,
+          "fw_battery_empty": 0,
+          "quad_ground": 0
+        },
+        "mean_episode_s": 13.666614532470703,
+        "truth_estimate_disagreement": 0.09895833333333333
+      }
+    ]
+  }
+}

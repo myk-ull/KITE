@@ -19,6 +19,8 @@ from .evaluation import MAPS, RATES, Evaluator, fork_pool, make_env, play
 from .report import atomic_text
 from .search import layout_mask
 
+VERIFICATION_SEED = int.from_bytes(b"CDV", "big")
+
 
 @dataclass
 class Candidate:
@@ -55,7 +57,7 @@ def arguments():
     parser.add_argument("--device", choices=("mps", "cpu", "cuda"), required=True)
     parser.add_argument("--top", type=int, default=6, help="Truth-confirmed airframes with individual recorded scores")
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--seed", type=int, help="Held-out simulation seed (default: first unused search seed)")
+    parser.add_argument("--seed", type=int, help="Held-out simulation seed (default: dedicated verification seed)")
     parser.add_argument("--batch-designs", type=int, default=4, help="Airframes simulated together per map")
     parser.add_argument("--threads", type=int, default=1, help="PyTorch CPU threads")
     args = parser.parse_args()
@@ -126,9 +128,9 @@ def read_run(path, bank, provenance, top, designs):
                 if keys != list(artifact["design_hash"]):
                     raise ValueError(f"design hashes disagree in {artifact_path}")
                 packed = set(artifact["truth_rows"].tolist())
+                passes = artifact["accept_mask"] & artifact["density_pass"].all(-1)
                 for i, key in enumerate(keys):
-                    accepted = i in packed and bool(artifact["accept_mask"][i]) and bool(artifact["density_pass"][i].all())
-                    if accepted and row["truth"].get(key) == "confirmed":
+                    if i in packed and bool(passes[i]) and row["truth"].get(key) == "confirmed":
                         confirmed.add(key)
                         if row["best"] is not None:
                             ceiling = row["best"]["fitness"]
@@ -303,7 +305,19 @@ def report(args, runs, primary, seed, scores, samples, bands, rejected, elapsed)
     finalists = {c.key for run in runs for c in run.finalists if c.key in flat["Both maps"]}
     both = flat["Both maps"]
     delta, family, better = comparisons(finalists, both, primary.baseline.key)
-    nominal = sorted((key for key, values in delta.items() if mean_interval(values, (-2, 2))[1] > 0 and key not in better))
+    nominal = sorted(
+        key for key, values in delta.items() if mean_interval(values, (-2, 2))[1] > 0 and key not in better
+    )
+    leader_summary = ""
+    if delta:
+        leader = max(delta, key=lambda key: family[key][0])
+        score = fitness(both[leader]).mean().item()
+        interval = cell(mean_interval(delta[leader], (-2, 2)))
+        leader_summary = (
+            f"The highest-scoring finalist was `{leader}` at {score:+.3f}. "
+            f"Its paired difference from the shared baseline was {interval} at the nominal 95% level."
+        )
+    total_games = sum(len(rows) * args.games for rows in scores.values())
     lines = [
         "# Held-out co-design verification",
         "",
@@ -313,6 +327,7 @@ def report(args, runs, primary, seed, scores, samples, bands, rejected, elapsed)
             if better else "No evolved airframe beat the shared baseline at the 95% familywise level."
         ),
         "",
+        *([leader_summary, ""] if leader_summary else []),
         f"Shared baseline best is `{primary.baseline.key}` from **{primary.path.name}**, "
         f"selected by the highest published baseline fitness ({primary.baseline.recorded:+.3f}).",
         "",
@@ -322,6 +337,9 @@ def report(args, runs, primary, seed, scores, samples, bands, rejected, elapsed)
         "The same start IDs and marker band were used across every airframe within a map. "
         "The shared timeouts come from the search that supplied the shared baseline best.",
         "",
+        "Games use the search's fixed-wing surrogate decks and deterministic actions from the frozen brains. "
+        "The truth artifacts establish which finalists passed the offline gates at both map densities.",
+        "",
         "Fitness is reach rate minus own-crash rate. Own crash includes the same events as search fitness "
         "and can overlap another outcome. The rates use 95% Wilson intervals with one independent unit per "
         "start, including for means across maps and baseline airframes. Fitness and paired differences use "
@@ -329,14 +347,14 @@ def report(args, runs, primary, seed, scores, samples, bands, rejected, elapsed)
         "Both-map means pair maps by start ID. The headline uses Bonferroni-adjusted pooled paired intervals "
         "across the unique evolved finalists.",
         "",
-        f"Evaluation took {elapsed / 60:.1f} minutes with {args.threads} CPU threads. [Per-game outcomes](games.pt)",
+        f"Evaluation completed {total_games:,} games in {elapsed / 60:.1f} minutes. [Per-game outcomes](games.pt)",
         "",
         "## Search snapshots",
         "",
     ]
     if nominal:
         lines.extend([
-            "Positive paired intervals at the nominal 95% level only were observed for "
+            "At the nominal 95% level, the paired intervals were positive for "
             + ", ".join(f"`{key}`" for key in nominal) + ".",
             "",
         ])
@@ -345,7 +363,7 @@ def report(args, runs, primary, seed, scores, samples, bands, rejected, elapsed)
         lines.append(
             f"- **{name}** through generation {run.generations}, {run.settings['games']} search starts per map. "
             f"Baseline mean uses {len(samples[name])} sampled designs ({run.expected_sample_size} passed in search). "
-            f"{run.ranked_count} of {args.top} truth-confirmed finalists could be ranked by individual recorded fitness. "
+            f"{run.ranked_count} of {args.top} truth-confirmed finalists could be ranked by recorded fitness. "
             f"{run.unscored_count} truth-confirmed airframes lack individual search scores."
         )
         if run.missing:
@@ -405,7 +423,8 @@ def report(args, runs, primary, seed, scores, samples, bands, rejected, elapsed)
                 lines.append("| " + " | ".join(columns) + " |")
         if name in bands:
             low, high = bands[name]
-            lines.extend(["", f"Shared marker band {low:.2f}–{high:.2f} m, timeout {primary.timeouts[name]} physics ticks."])
+            ticks = primary.timeouts[name]
+            lines.extend(["", f"Shared marker band {low:.2f}–{high:.2f} m and timeout of {ticks} physics ticks."])
         lines.append("")
     atomic_text(args.out / "report.md", "\n".join(lines))
 
@@ -418,14 +437,20 @@ def main():
     if len({path.name for path in paths}) != len(paths):
         raise ValueError("run directory names must be distinct")
     brain_paths = {side: args.brains / f"{side}.pt" for side in SIDES}
-    inputs = dict(brain_paths, geometry=args.config, bank=DEFAULT_BANK, trust=DEFAULT_TRUST, surrogate=DEFAULT_CHECKPOINT)
+    inputs = dict(
+        brain_paths, geometry=args.config, bank=DEFAULT_BANK, trust=DEFAULT_TRUST, surrogate=DEFAULT_CHECKPOINT
+    )
     provenance = {name: sha(path) for name, path in inputs.items()}
     bank = raw_rows(load_pt(DEFAULT_BANK))
     designs = {}
     runs = [read_run(path, bank, provenance, args.top, designs) for path in paths]
     primary = max(runs, key=lambda run: run.baseline.recorded)
     seeds = {run.settings["seed"] for run in runs}
-    seed = args.seed if args.seed is not None else next(i for i in range(len(seeds) + 1) if i not in seeds)
+    seed = args.seed
+    if seed is None:
+        seed = VERIFICATION_SEED
+        while seed in seeds:
+            seed += 1
     if seed in seeds:
         raise ValueError(f"verification seed {seed} was used in search")
     brains = tuple(load(brain_paths[side], device=args.device, sim_version=SIM_VERSION) for side in SIDES)

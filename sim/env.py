@@ -28,7 +28,7 @@ from .rules import fixedwing_collision_radius_m, judge
 from .start import marker_height_band, required_half_width, sample_marker, sample_start, timeout_ticks
 from .state import GameState, merge_quad, to_game_quad
 from .version import manifest
-from .views import ViewHistory, raw_views
+from .views import TerrainFanConfig, ViewHistory, raw_views
 from .world.atmosphere import isa_rho, rho
 from .world.terrain import FlatGround, Heightmap
 
@@ -70,6 +70,7 @@ class GameEnv:
         env_indices=None,
         episode_offsets=None,
         timeout_tick=None,
+        compile_physics=False,
     ):
         if n < 1:
             raise ValueError("GameEnv requires at least one environment")
@@ -91,7 +92,10 @@ class GameEnv:
         if self.terrain.half_width_m < required:
             raise ValueError(f"terrain half-width {self.terrain.half_width_m:g} m cannot cover {required:g} m")
         self.slots = DeckSlots(self.pool, n, goal_load_fraction=cfg.load_reserve_fraction if cfg.goal_safety else None)
-        self.fw = FixedWing(self.slots, self.device, terrain=self.terrain, density=rho, dt=cfg.clock.dt)
+        self.fw = FixedWing(
+            self.slots, self.device, terrain=self.terrain, density=rho, dt=cfg.clock.dt,
+            compile_physics=compile_physics,
+        )
         # Marker sphere height band, resolved once (plan-sim §8.4).
         self._marker_band = marker_height_band(cfg, self.terrain, self.pool)
         self.quad = StubQuad(cfg.quad, n, device) if quad is None else quad
@@ -112,6 +116,8 @@ class GameEnv:
         if env.shape != (n,) or starts.shape != (n,) or (env < 0).any() or (starts < 0).any():
             raise ValueError("expected nonnegative lane IDs and initial episode counters")
         position = torch.zeros((n, 3), device=self.device, dtype=torch.float32)
+        self._terrain_fan = TerrainFanConfig()
+        self._fan_coordinates = self._terrain_fan.coordinates(position)
         marker = position.clone()
         marker[:, 2] = cfg.world.marker_z_m
         goal = position.new_zeros((n, msg.GOAL_SIZE))
@@ -141,6 +147,7 @@ class GameEnv:
             quad=self.quad,
             terrain=self.terrain,
             timeout_tick=self.timeout_tick,
+            compile_physics=self.fw.compile_physics,
         )
 
     def _mask(self, mask):
@@ -165,10 +172,14 @@ class GameEnv:
 
     @torch.no_grad()
     def reset(self, designs=None, mask=None):
+        full_batch = mask is None
         mask = self._mask(mask)
-        if not self._ready and not bool(mask.all()):
+        if not self._ready and not full_batch and not bool(mask.all()):
             raise ValueError("the first reset must initialize every environment")
-        selected = torch.nonzero(mask).flatten()
+        if full_batch:
+            selected = None if designs is None else torch.arange(self.n, device=self.device)
+        else:
+            selected = torch.nonzero(mask).flatten()
         rows = flags = None
         if designs is not None:
             rows, flags = self._resolve_designs(designs, selected)
@@ -392,7 +403,7 @@ class GameEnv:
     def _views(self):
         views = raw_views(
             self.cfg, self.timeout_tick, self.state, self.fw.state, self._quad_out, self.slots, self.terrain,
-            history=self._history,
+            history=self._history, terrain_fan=self._terrain_fan, fan_coordinates=self._fan_coordinates,
         )
         views["fixedwing"]["load_reserve_fraction"] = self.cfg.load_reserve_fraction
         return views

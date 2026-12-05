@@ -67,7 +67,7 @@ class Flight:
 
 
 class FixedWing:
-    def __init__(self, slots, device, *, terrain, density, dt=0.01):
+    def __init__(self, slots, device, *, terrain, density, dt=0.01, compile_physics=False):
         self.slots = slots
         self.device = torch.device(device)
         self.terrain = terrain
@@ -75,6 +75,11 @@ class FixedWing:
         self.density = density
         self.dt = dt  # Spec §5.
         self.state = None
+        self.compile_physics = compile_physics and self.device.type == "cuda"
+        if self.compile_physics:
+            self._advance = torch.compile(
+                self._advance, fullgraph=True, dynamic=False, options={"triton.cudagraphs": False},
+            )
 
     def _measure(self, rigid, controls, battery_used, density, saturated):
         velocity, q, rates = rigid[:, 3:6], rigid[:, 6:10], rigid[:, 10:13]
@@ -85,7 +90,7 @@ class FixedWing:
         gravity_ned[:, 2] = GRAVITY
         gravity = quat_rotate(torch.cat((q[:, :1], -q[:, 1:]), -1), gravity_ned)
         deck = self.slots.deck
-        accel, _, _ = rigid_body(deck, velocity, rates, gravity, controls, rho=density)
+        accel, _, _ = rigid_body(deck, velocity, rates, gravity, controls, rho=density, angles=(speed, alpha, beta))
         # Recover the body-z specific force from Beard & McLain's rigid-body
         # equation, including the implicit alpha-dot contribution.
         coriolis_z = rates[:, 0] * velocity[:, 1] - rates[:, 1] * velocity[:, 0]
@@ -138,7 +143,11 @@ class FixedWing:
         return self.state
 
     def step(self, controls, active):
-        state = self.state
+        self.state = self._advance(self.state, controls, active)
+        return self.state
+
+    def _advance(self, state, controls, active):
+        """Advance one tick without mutating the old flight or the deck slots."""
         slots = self.slots
         deck = slots.deck
         requested = controls[:, :-1]
@@ -165,5 +174,4 @@ class FixedWing:
         state_next = self._measure(
             rigid, actual_controls, used, self.density(self.terrain.datum_m - rigid[:, 2]), saturated
         )
-        self.state = state.merge(state_next, active)
-        return self.state
+        return state.merge(state_next, active)

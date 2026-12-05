@@ -26,6 +26,7 @@ TRACKS = {
     ("marker", "truth"): "marker",
 }
 POSITION = ("x", "y", "z")
+VELOCITY = ("vx", "vy", "vz")
 ATTITUDE = ("qw", "qx", "qy", "qz")
 COLORS = {"wing": "#8ec2ff", "quad": "#53e2d0", "estimate": "#c6a7f9", "marker": "#ffe07a", "hit": "#ff806d"}
 SPEED_LOW, SPEED_HIGH = "#63aaf8", "#ffd56c"
@@ -66,36 +67,12 @@ CRASH_EVENTS = {
 }
 
 
-def replay_events(path, header, times, tracks, radii, legacy_tag):
-    import pyarrow.parquet as pq
-
-    event_path = path / "events.parquet"
-    records = pq.read_table(event_path, columns=["t", "event"]).to_pylist() if event_path.is_file() else []
-    terminal = header["outcome"]
-    if terminal in ("reached", "tagged") or terminal.startswith("crash_"):
-        records.append({"t": header["t_end"], "event": header["reason"]})
-
-    kinds = {"reached": "reach", "tagged": "legacy" if legacy_tag else "hit"}
-    kinds.update(dict.fromkeys(CRASH_EVENTS, "crash"))
-    events = {}
-    previous = {}
-    hz = header["manifest"]["config"]["clock"]["hz"]
-    for row in sorted(records, key=lambda row: row["t"]):
-        reason = row["event"]
-        if reason not in kinds:
-            continue
-        tick = round(row["t"] * hz)
-        last = previous.get(reason, -2)
-        previous[reason] = tick
-        if tick <= last + 1:
-            continue  # A tick-level flag can stay set until the vehicles clear the zone.
-        events.setdefault((row["t"], kinds[reason]), []).append(reason)
-
+def closest_approach(times, offsets, contact=None):
+    """Find a minimum over the same piecewise-linear positions as the player."""
     closest = (math.inf, 0.0)
     previous_offset = None
-    contact = sum(radii.values())
-    for i, (t, wing, quad) in enumerate(zip(times, tracks["wing"], tracks["quad"], strict=True)):
-        offset = [a - b for a, b in zip(wing[:3], quad, strict=True)] if wing is not None and quad is not None else None
+    entries = []
+    for i, (t, offset) in enumerate(zip(times, offsets, strict=True)):
         if offset is not None:
             separation = math.hypot(*offset)
             closest = min(closest, (separation, t))
@@ -110,17 +87,53 @@ def replay_events(path, header, times, tracks, radii, legacy_tag):
                     sep = math.hypot(*(a + mix * d for a, d in zip(previous_offset, delta, strict=True)))
                     start = times[i - 1]
                     closest = min(closest, (sep, start + mix * (t - start)))
-                    start_gap2 = math.sumprod(previous_offset, previous_offset) - contact**2
-                    if legacy_tag and start_gap2 > 0 and sep <= contact:
+                    if contact is not None and sep <= contact < math.hypot(*previous_offset):
                         # First intersection of the relative segment with the combined sphere.
+                        start_gap2 = math.sumprod(previous_offset, previous_offset) - contact**2
                         discriminant = max(0.0, projection**2 - length2 * start_gap2)
                         entry = start_gap2 / (-projection + math.sqrt(discriminant))
-                        events[(start + entry * (t - start), "inferred")] = []
-            elif legacy_tag and separation <= contact:
-                events[(t, "inferred")] = []
+                        entries.append(start + entry * (t - start))
+            elif contact is not None and separation <= contact:
+                entries.append(t)
         previous_offset = offset
+    return closest, entries
 
-    separation, t = closest
+
+def position_offset(first, second):
+    return [a - b for a, b in zip(first[:3], second, strict=True)] if first is not None and second is not None else None
+
+
+def replay_events(path, header, times, tracks, radii, legacy_tag):
+    import pyarrow.parquet as pq
+
+    event_path = path / "events.parquet"
+    records = pq.read_table(event_path, columns=["t", "event"]).to_pylist() if event_path.is_file() else []
+    terminal = header["outcome"]
+    if terminal in ("reached", "tagged", "timeout") or terminal.startswith("crash_"):
+        records.append({"t": header["t_end"], "event": header["reason"]})
+
+    kinds = {"reached": "reach", "tagged": "legacy" if legacy_tag else "hit", "timeout": "timeout"}
+    kinds.update(dict.fromkeys(CRASH_EVENTS, "crash"))
+    kinds.update(dict.fromkeys(("evasion_start", "evasion", "evasion_turn"), "evasion"))
+    events = {}
+    previous = {}
+    hz = header["manifest"]["config"]["clock"]["hz"]
+    for row in sorted(records, key=lambda row: row["t"]):
+        reason = row["event"]
+        if reason not in kinds:
+            continue
+        tick = round(row["t"] * hz)
+        last = previous.get(reason, -2)
+        previous[reason] = tick
+        if tick <= last + 1:
+            continue  # A tick-level flag can stay set until the vehicles clear the zone.
+        events.setdefault((row["t"], kinds[reason]), []).append(reason)
+
+    contact = sum(radii.values())
+    offsets = map(position_offset, tracks["wing"], tracks["quad"])
+    (separation, t), entries = closest_approach(times, offsets, contact if legacy_tag else None)
+    for entry in entries:
+        events[(entry, "inferred")] = []
     if math.isfinite(separation):
         events[(t, "closest")] = []
     gap = separation - contact if math.isfinite(separation) else None
@@ -131,6 +144,7 @@ def load_episode(path, label):
     header, streams = read_episode(path)
     config = header["manifest"]["config"]
     series = {key: {} for key in TRACKS.values()}
+    loads, quad_speeds = {}, {}
     for row in streams:
         name = TRACKS.get((row["body"], row["kind"]))
         if name is None:
@@ -138,10 +152,17 @@ def load_episode(path, label):
         xyz = [row[field] for field in POSITION]
         position = xyz if all(v is not None and math.isfinite(v) for v in xyz) else None
         value = position
-        if name == "wing" and position is not None:
-            attitude = numeric([row[field] for field in ATTITUDE])
-            speed = numeric([row["airspeed"]])
-            value = [*position, attitude, speed[0] if speed is not None else None]
+        if name == "wing":
+            load = numeric([row.get("n")])
+            loads[row["t"]] = load[0] if load is not None else None
+            if position is not None:
+                attitude = numeric([row[field] for field in ATTITUDE])
+                speed = numeric([row["airspeed"]])
+                value = [*position, attitude, speed[0] if speed is not None else None]
+        elif name == "quad":
+            velocity = [row.get(field) for field in VELOCITY]
+            quad_speeds[row["t"]] = (round(math.hypot(*velocity), 5)
+                                     if all(v is not None and math.isfinite(v) for v in velocity) else None)
         series[name][row["t"]] = value
 
     times = sorted(series["wing"])
@@ -161,6 +182,7 @@ def load_episode(path, label):
     radii = collision_radii(header)
     legacy_tag = "tag_m" in config["rules"] and header.get("quad_collision_radius_m") is None
     events, closest_gap = replay_events(path, header, times, tracks, radii, legacy_tag)
+    (marker_distance, marker_time), _ = closest_approach(times, (position_offset(p, marker) for p in tracks["wing"]))
     return {
         "label": label,
         "directory": path.name,
@@ -174,6 +196,9 @@ def load_episode(path, label):
         "times": times,
         "marker": marker,
         "tracks": tracks,
+        "load": [loads[t] for t in times],
+        "quad_speed": [quad_speeds[t] for t in times],
+        "quad_ceiling": room_to_game(room["max_z_m"]) if room.get("max_z_m") is not None else None,
         "half_width": room_to_game(room["half_width_m"]),
         "reach": config["rules"]["reach_m"],
         "reach_in_3d": config["rules"].get("reach_in_3d", False),
@@ -181,6 +206,8 @@ def load_episode(path, label):
         "legacy_tag": legacy_tag,
         "events": events,
         "closest_gap": closest_gap,
+        "min_marker_dist": marker_distance if math.isfinite(marker_distance) else None,
+        "min_marker_time": marker_time if math.isfinite(marker_distance) else None,
     }, terrain
 
 
@@ -338,7 +365,7 @@ THE SOFTWARE. -->
   .episode-nav button[aria-pressed="true"],.chip[aria-pressed="true"]{border-color:var(--episode);
     background:#233e42;color:var(--episode)}
   .episode-list{overflow:auto;max-height:clamp(190px,40vh,440px);border-top:1px solid var(--line)}
-  table{width:100%;min-width:295px;border-spacing:0;font-size:11px}
+  table{width:100%;min-width:330px;border-spacing:0;font-size:11px}
   th,td{padding:6px;text-align:left;border-bottom:1px solid #2a3a40}
   th:first-child,td:first-child{padding-left:12px}
   th:last-child,td:last-child{padding-right:12px}
@@ -357,9 +384,10 @@ THE SOFTWARE. -->
   #no-matches{margin:0;padding:18px;color:var(--muted)}
   #empty-view{margin:0;padding:28px;background:var(--panel);border:1px solid var(--line);color:var(--muted)}
   .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,265px);border:1px solid var(--line)}
+  .viewer{min-width:0}
   .viewport{position:relative;min-height:clamp(380px,62vh,760px);overflow:hidden;background:#101e26}
   #view{position:absolute;inset:0}
-  canvas{display:block;touch-action:none;cursor:grab} canvas:active{cursor:grabbing}
+  #view canvas{display:block;touch-action:none;cursor:grab} #view canvas:active{cursor:grabbing}
   .scene-tools{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:start;
     justify-content:space-between;gap:8px;pointer-events:none}
   .scene-tools button{pointer-events:auto;background:#111d23ec;font-size:13px}
@@ -403,24 +431,52 @@ THE SOFTWARE. -->
   #timeline::-webkit-slider-thumb{appearance:none;width:var(--thumb);height:var(--thumb);margin-top:-5px;
     background:var(--gold);border:0;border-radius:50%}
   #timeline::-moz-range-thumb{width:var(--thumb);height:var(--thumb);background:var(--gold);border:0;border-radius:50%}
-  #ticks{position:relative;height:28px;margin:0 calc(var(--thumb) / 2)}
   .event{--event:#8ec2ff}
   .event[data-kind="reach"]{--event:var(--gold)}
   .event[data-kind="hit"],.event[data-kind="inferred"]{--event:#ff806d}
   .event[data-kind="crash"]{--event:#eca3d2}
   .event[data-kind="legacy"]{--event:#c5b9a3}
-  .tick{position:absolute;top:0;transform:translateX(-50%);width:14px;height:7px;min-height:0;
-    padding:0;border:0;background:transparent}
-  .tick[data-kind="reach"]{top:7px}
-  .tick[data-kind="hit"],.tick[data-kind="legacy"],.tick[data-kind="inferred"]{top:14px}
-  .tick[data-kind="crash"]{top:21px}
-  .tick::before{content:"";display:block;width:4px;height:6px;margin:auto;border-radius:1px;background:var(--event)}
-  .tick:hover::before,.tick[aria-pressed="true"]::before{width:8px}
+  .event[data-kind="timeout"]{--event:#c3cdd8}
+  .event[data-kind="evasion"]{--event:var(--estimate)}
   .event-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;background:var(--panel);
     border-top:1px solid var(--line)}
   #events{display:flex;gap:6px;flex-wrap:wrap}
   .jump{min-height:30px;padding:4px 8px;border-left:3px solid var(--event);font:12px var(--mono)}
   #clear-ghost{font-size:12px;min-height:30px;padding:4px 8px}
+  .telemetry{--chart-left:49px;--chart-right:16px;--playhead:0%;border-top:1px solid var(--line);background:#101c22}
+  .telemetry-heading,.plot-heading{display:flex;align-items:baseline;justify-content:space-between;
+    gap:6px 12px;flex-wrap:wrap;padding:10px 12px 0}
+  .telemetry-heading h2{color:var(--ink);font-weight:bold}
+  .telemetry-key,.plot-key{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font:10px var(--mono)}
+  .telemetry-key span,.plot-key span{display:inline-flex;align-items:center;gap:5px}
+  .line-key{width:15px;flex:none;border-top:2px solid var(--trace,var(--ink))}
+  .line-key.dash{border-top-style:dashed}.line-key.ref{border-top-style:dotted}
+  .event-timeline{padding:8px 0 6px;border-bottom:1px solid var(--line)}
+  .event-lane{position:relative}
+  .event-lane-label{position:absolute;left:6px;top:7px;color:var(--muted);font:9px var(--mono)}
+  .event-rail,.time-axis{position:relative;margin:0 var(--chart-right) 0 var(--chart-left)}
+  .event-rail{height:26px;background:linear-gradient(#354750,#354750) center / 100% 1px no-repeat}
+  #peer-lane .event-rail{background:repeating-linear-gradient(to right,#354750 0 4px,transparent 4px 7px)
+    center / 100% 1px no-repeat}
+  .tick{position:absolute;top:1px;translate:-50% 0;width:14px;height:8px;min-height:0;
+    padding:0;border:0;background:transparent;z-index:1}
+  .tick[data-kind="reach"],.tick[data-kind="hit"],.tick[data-kind="legacy"],.tick[data-kind="inferred"]{top:9px}
+  .tick[data-kind="crash"],.tick[data-kind="timeout"]{top:17px}
+  .tick::before{content:"";display:block;width:6px;height:7px;margin:auto;border-radius:1px;background:var(--event)}
+  #peer-lane .tick::before{border:1px solid var(--event);background:transparent}
+  .tick:hover::before,.tick[aria-pressed="true"]::before{width:10px}
+  .time-axis{height:17px;color:var(--muted);font:10px var(--mono)}
+  .time-axis span{position:absolute;top:2px;translate:-50% 0;white-space:nowrap}
+  .plot{padding-bottom:3px;border-bottom:1px solid #25343c}
+  .plot:last-child{border-bottom:0}
+  .plot-heading{padding-top:7px}
+  .plot h3{margin:0;color:var(--ink);font-size:12px;font-weight:normal}
+  .plot-area{position:relative}
+  .plot-area canvas{display:block;width:100%;height:87px}
+  .event-rail::after,.plot-area::after{content:"";position:absolute;inset:0;pointer-events:none;
+    left:var(--playhead);width:1px;background:var(--gold)}
+  .plot-area::after{inset:0 var(--chart-right) 0 var(--chart-left);width:auto;
+    background:linear-gradient(var(--gold),var(--gold)) var(--playhead) / 1px 100% no-repeat}
   footer{font-size:11px;color:var(--muted);margin-top:9px}
   @media(max-width:1160px){
     .layout{grid-template-columns:1fr}
@@ -475,6 +531,7 @@ THE SOFTWARE. -->
           <th scope="col"><button type="button" data-sort="outcome">Outcome</button></th>
           <th scope="col" class="num"><button type="button" data-sort="t_end">End (s)</button></th>
           <th scope="col" class="num" title="Minimum 3D centre separation minus both sphere radii"><button type="button" data-sort="closest_gap">Gap (m)</button></th>
+          <th scope="col" class="num" title="Minimum 3D distance from the fixed-wing to the marker"><button type="button" data-sort="min_marker_dist">Min dist<br>to marker (m)</button></th>
         </tr></thead>
         <tbody id="episode-rows"></tbody>
       </table>
@@ -503,14 +560,28 @@ THE SOFTWARE. -->
       <div class="scrubber">
         <label for="timeline">Flight time</label>
         <input id="timeline" type="range" min="0" value="0">
-        <div id="ticks" role="group" aria-label="Timeline markers"></div>
       </div>
       <output id="clock" for="timeline"></output>
     </div>
     <div class="event-bar" aria-label="Replay events">
-      <h2>Jump to event</h2><div id="events"></div>
+      <div id="events" role="group" aria-label="Jump to event"></div>
       <button id="clear-ghost" type="button" hidden>Clear ghost</button>
     </div>
+    <section class="telemetry" id="telemetry" aria-labelledby="telemetry-title">
+      <div class="telemetry-heading">
+        <h2 id="telemetry-title">Flight telemetry</h2>
+        <div class="telemetry-key" id="telemetry-key" hidden>
+          <span><i class="line-key"></i>Selected</span>
+          <span><i class="line-key dash"></i><span id="telemetry-peer"></span></span>
+        </div>
+      </div>
+      <div class="event-timeline" role="group" aria-label="Event timeline">
+        <div class="event-lane"><span class="event-lane-label">Events</span><div class="event-rail" id="ticks"></div></div>
+        <div class="event-lane" id="peer-lane" hidden><span class="event-lane-label">Compare</span><div class="event-rail" id="peer-ticks"></div></div>
+        <div class="time-axis" id="telemetry-axis" aria-hidden="true"></div>
+      </div>
+      <div id="plots"></div>
+    </section>
   </div>
   <aside aria-label="Episode details and legend">
     <section>
@@ -543,6 +614,8 @@ THE SOFTWARE. -->
       <h2>At playhead</h2>
       <dl>
         <div><dt>Airspeed</dt><dd id="speed"></dd></div>
+        <div><dt>Fixed-wing load factor</dt><dd id="load"></dd></div>
+        <div><dt>Quad speed (3D)</dt><dd id="quad-speed"></dd></div>
         <div><dt title="3D centre separation minus the sum of both radii">3D sphere gap</dt><dd id="gap"></dd></div>
         <div><dt id="reach-distance-label"></dt><dd id="reach-distance"></dd></div>
         <div><dt>Fixed-wing above terrain</dt><dd id="wing-agl"></dd></div>
@@ -584,6 +657,7 @@ APP = r"""
   const rate = byId("rate");
   const topToggle = byId("top");
   const clearGhost = byId("clear-ghost");
+  const telemetry = byId("telemetry");
   const craftKeys = ["wing", "quad"];
   const v3 = (p) => new Vector3(p[0], p[1], p[2]);
   const title = (name) => ({
@@ -669,11 +743,63 @@ APP = r"""
   topOrbit.touches.ONE = TOUCH.PAN;
   let episode, terrain, group, wing, quad, estimate, collisions, ghosts, drops, flightBox, mapBox, speeds;
   const grounds = new Map();
-  let ground, comparisonGroup, comparisonBounds;
+  let ground, comparisonEpisode, comparisonGroup, comparisonBounds;
   let topDown = false, topSpan, framedBox, eventButtons;
   let time = 0;
   let playing = false;
   let previous = null;
+  let chartDuration = 0, timeTicks = [], chartEvents = [];
+
+  const plotSpecs = [
+    ["Fixed-wing distance to marker", "m", [
+      {label: "3D distance", color: data.colors.wing, value: (ep, i) => {
+        const p = ep.tracks.wing[i];
+        return p ? Math.hypot(p[0] - ep.marker[0], p[1] - ep.marker[1], p[2] - ep.marker[2]) : null;
+      }, anchors: (ep) => [[ep.min_marker_time, ep.min_marker_dist]]},
+      {label: "Reach radius (3D)", color: data.colors.marker, reference: (ep) => ep.reach_in_3d ? ep.reach : null},
+    ]],
+    ["Quad–fixed-wing gap", "m", [
+      {label: "3D separation minus contact radius", color: data.colors.wing, value: (ep, i) => {
+        const w = ep.tracks.wing[i], q = ep.tracks.quad[i];
+        return w && q ? Math.hypot(w[0] - q[0], w[1] - q[1], w[2] - q[2]) - ep.radii.wing - ep.radii.quad : null;
+      }, anchors: (ep) => ep.events.flatMap((event) => {
+        if (event.kind === "closest") return [[event.t, ep.closest_gap]];
+        if (event.kind === "inferred") return [[event.t, 0]];
+        return [];
+      })},
+      {label: "Contact", color: data.colors.hit, reference: () => 0},
+    ]],
+    ["Altitude · game ENU", "m", [
+      {label: "Fixed-wing", color: data.colors.wing, value: (ep, i) => ep.tracks.wing[i]?.[2]},
+      {label: "Quad", color: data.colors.quad, value: (ep, i) => ep.tracks.quad[i]?.[2]},
+      {label: "Marker height", color: data.colors.marker, reference: (ep) => ep.marker[2]},
+      {label: "Quad ceiling", color: data.colors.estimate, reference: (ep) => ep.quad_ceiling},
+    ]],
+    ["Speed", "m/s", [
+      {label: "Fixed-wing airspeed", color: data.colors.wing, value: (ep, i) => ep.tracks.wing[i]?.[4]},
+      {label: "Quad speed (3D)", color: data.colors.quad, value: (ep, i) => ep.quad_speed[i]},
+    ]],
+    ["Fixed-wing load factor", "g", [
+      {label: "Recorded load", color: data.colors.wing, value: (ep, i) => ep.load[i]},
+    ]],
+  ];
+  const plots = plotSpecs.map(([label, unit, traces]) => {
+    const panel = document.createElement("section"), heading = document.createElement("div");
+    const name = document.createElement("h3"), key = document.createElement("div");
+    const area = document.createElement("div"), canvas = document.createElement("canvas");
+    panel.className = "plot";
+    heading.className = "plot-heading";
+    key.className = "plot-key";
+    area.className = "plot-area";
+    name.textContent = `${label} (${unit})`;
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", `${label} in ${unit} over flight time`);
+    heading.append(name, key);
+    area.append(canvas);
+    panel.append(heading, area);
+    byId("plots").append(panel);
+    return {canvas, key, traces, lines: []};
+  });
 
   function initLibrary() {
     const filterPanel = byId("filters");
@@ -711,7 +837,7 @@ APP = r"""
       row.insertCell().append(name);
       row.insertCell().textContent = terrainName(ep.terrain);
       row.insertCell().textContent = outcomeName(ep);
-      for (const value of [ep.t_end, ep.closest_gap]) {
+      for (const value of [ep.t_end, ep.closest_gap, ep.min_marker_dist]) {
         const cell = row.insertCell();
         cell.className = "num";
         cell.textContent = value?.toFixed(2) ?? "—";
@@ -1099,39 +1225,211 @@ APP = r"""
   function eventLabel(event) {
     return ({
       closest: "Closest approach", reach: "Reach", hit: "Hit", inferred: "Interpolated contact",
-      crash: "Crash", legacy: "Legacy tag",
+      crash: "Crash", legacy: "Legacy tag", timeout: "Timeout", evasion: "Evasion start",
     })[event.kind];
+  }
+
+  function eventHint(event) {
+    const detail = event.kind === "closest" ? ["Minimum 3D separation of the fixed-wing and quad"] : event.reasons.map(title);
+    return [eventLabel(event), `${event.t.toFixed(3)} s`, ...detail].join(" · ");
+  }
+
+  function eventTick(event, peer = false) {
+    const tick = document.createElement(peer ? "span" : "button");
+    tick.className = "event tick";
+    tick.dataset.kind = event.kind;
+    tick.title = eventHint(event);
+    tick.setAttribute("aria-label", tick.title);
+    if (peer) tick.setAttribute("role", "img");
+    else {
+      tick.type = "button";
+      tick.tabIndex = -1; // The event buttons above the strip are the keyboard targets.
+      tick.addEventListener("click", () => jumpTo(event));
+    }
+    return {event, tick};
   }
 
   function buildEvents() {
     const list = byId("events"), ticks = byId("ticks");
     list.replaceChildren();
-    ticks.replaceChildren();
     eventButtons = episode.events.map((event) => {
-      const label = eventLabel(event);
-      const t = `${event.t.toFixed(3)} s`;
-      const detail = event.kind === "closest" ? ["Interpolated truth tracks"] : event.reasons.map(title);
-      const hint = [label, t, ...detail].join(" · ");
-      const jump = document.createElement("button"), tick = document.createElement("button");
-      for (const button of [jump, tick]) {
-        button.type = "button";
-        button.dataset.kind = event.kind;
-        button.title = hint;
-        button.setAttribute("aria-pressed", "false");
-        button.addEventListener("click", () => jumpTo(event));
-      }
+      const item = eventTick(event), jump = document.createElement("button");
+      jump.type = "button";
+      jump.dataset.kind = event.kind;
+      jump.title = item.tick.title;
       jump.className = "event jump";
-      jump.textContent = `${label} ${t}`;
-      tick.className = "event tick";
-      tick.tabIndex = -1;
-      tick.setAttribute("aria-label", hint);
-      tick.style.left = `${episode.t_end ? 100 * event.t / episode.t_end : 0}%`;
-      list.append(jump);
-      ticks.append(tick);
-      return {event, jump, tick};
+      jump.addEventListener("click", () => jumpTo(event));
+      if (event.kind === "closest") {
+        jump.id = "jump-closest";
+        jump.textContent = "Jump to closest approach";
+        list.prepend(jump);
+      } else {
+        jump.textContent = `${eventLabel(event)} ${event.t.toFixed(3)} s`;
+        list.append(jump);
+      }
+      return {...item, jump};
     });
+    ticks.replaceChildren(...eventButtons.map(({tick}) => tick));
     if (!episode.events.length) list.textContent = "No replay events";
     showGhost(null);
+  }
+
+  function chartFraction(t) {
+    return chartDuration > 0 ? t / chartDuration : 0;
+  }
+
+  function axisStep(value) {
+    if (!(value > 0)) return 1;
+    const power = 10 ** Math.floor(Math.log10(value));
+    return [1, 2, 5, 10].find((n) => n * power >= value) * power;
+  }
+
+  function axisLabel(value, step) {
+    return value.toFixed(Math.max(0, -Math.floor(Math.log10(step))));
+  }
+
+  function tracePoints(recording, trace) {
+    const points = recording.times.map((t, i) => [t, trace.value(recording, i)]);
+    for (const [t, value] of trace.anchors?.(recording) ?? []) {
+      if (!Number.isFinite(t)) continue;
+      const i = points.findIndex(([sampleTime]) => sampleTime >= t);
+      if (i >= 0 && points[i][0] !== t) points.splice(i, 0, [t, value]);
+    }
+    return points;
+  }
+
+  function updateTelemetry() {
+    chartDuration = Math.max(episode.t_end, comparisonEpisode?.t_end ?? 0);
+    const axis = byId("telemetry-axis"), step = axisStep(chartDuration / 6);
+    timeTicks = Array.from({length: Math.floor(chartDuration / step) + 1}, (_, i) => i * step);
+    axis.replaceChildren(...timeTicks.map((t) => {
+      const label = document.createElement("span");
+      label.style.left = `${100 * chartFraction(t)}%`;
+      label.textContent = `${axisLabel(t, step)} s`;
+      return label;
+    }));
+    byId("telemetry-key").hidden = byId("peer-lane").hidden = !comparisonEpisode;
+    byId("telemetry-peer").textContent = comparisonEpisode?.label ?? "";
+    const peerTicks = (comparisonEpisode?.events ?? []).map((event) => eventTick(event, true));
+    byId("peer-ticks").replaceChildren(...peerTicks.map(({tick}) => tick));
+    chartEvents = [];
+    for (const [items, peer] of [[peerTicks, true], [eventButtons, false]]) {
+      for (const {event, tick} of items) {
+        tick.style.left = `${100 * chartFraction(event.t)}%`;
+        chartEvents.push({t: event.t, color: getComputedStyle(tick).getPropertyValue("--event").trim(), peer});
+      }
+    }
+    for (const plot of plots) {
+      plot.lines = [];
+      plot.key.replaceChildren();
+      for (const trace of plot.traces) {
+        const addLine = (points, peer) => plot.lines.push({points, peer, reference: Boolean(trace.reference), color: trace.color});
+        if (trace.reference) {
+          const value = trace.reference(episode), peerValue = comparisonEpisode ? trace.reference(comparisonEpisode) : null;
+          if (Number.isFinite(value)) {
+            addLine([[0, value], [value === peerValue ? chartDuration : episode.t_end, value]], false);
+          }
+          if (Number.isFinite(peerValue) && value !== peerValue) addLine([[0, peerValue], [comparisonEpisode.t_end, peerValue]], true);
+          if (value == null && peerValue == null) continue;
+        } else {
+          if (comparisonEpisode) addLine(tracePoints(comparisonEpisode, trace), true);
+          addLine(tracePoints(episode, trace), false);
+        }
+        const label = document.createElement("span"), swatch = document.createElement("i");
+        swatch.className = trace.reference ? "line-key ref" : "line-key";
+        swatch.style.setProperty("--trace", trace.color);
+        label.append(swatch, trace.label);
+        plot.key.append(label);
+      }
+    }
+    updateTelemetryCursor();
+    drawTelemetry();
+  }
+
+  function updateTelemetryCursor() {
+    telemetry.style.setProperty("--playhead", `${100 * chartFraction(time)}%`);
+  }
+
+  function drawTelemetry() {
+    if (!episode || !telemetry.clientWidth) return;
+    const style = getComputedStyle(telemetry);
+    const left = parseFloat(style.getPropertyValue("--chart-left"));
+    const right = parseFloat(style.getPropertyValue("--chart-right"));
+    for (const {canvas, lines} of plots) {
+      const width = canvas.clientWidth, height = canvas.clientHeight, dpr = window.devicePixelRatio;
+      if (width <= left + right || !height) continue;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(canvas.width / width, canvas.height / height);
+      const top = 9, bottom = height - 10;
+      const x = (t) => left + chartFraction(t) * (width - left - right);
+      let low = Infinity, high = -Infinity, hasSamples = false;
+      for (const line of lines) {
+        for (const [, value] of line.points) {
+          if (!Number.isFinite(value)) continue;
+          low = Math.min(low, value);
+          high = Math.max(high, value);
+          if (!line.reference) hasSamples = true;
+        }
+      }
+      ctx.font = `10px ${style.getPropertyValue("--mono")}`;
+      ctx.fillStyle = "#a1b0ac";
+      ctx.textBaseline = "middle";
+      if (!hasSamples) {
+        ctx.fillText("No recorded samples", left, height / 2);
+        continue;
+      }
+      if (low === high) {
+        const pad = Math.abs(low || 1) * 0.05;
+        low -= pad;
+        high += pad;
+      }
+      const step = axisStep((high - low) / 3);
+      const loTick = Math.floor(low / step), hiTick = Math.ceil(high / step);
+      const y = (value) => bottom - (value / step - loTick) / (hiTick - loTick) * (bottom - top);
+      const rule = (x1, y1, x2, y2) => {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      };
+      ctx.strokeStyle = "#294049";
+      ctx.textAlign = "right";
+      for (const t of timeTicks) rule(x(t), top, x(t), bottom);
+      for (let i = loTick; i <= hiTick; i++) {
+        const value = i * step, row = y(value);
+        rule(left, row, width - right, row);
+        ctx.fillText(axisLabel(value, step), left - 7, row);
+      }
+      for (const {t, color, peer} of chartEvents) {
+        ctx.globalAlpha = peer ? 0.32 : 0.48;
+        ctx.strokeStyle = color;
+        ctx.setLineDash(peer ? [2, 4] : []);
+        rule(x(t), top, x(t), bottom);
+      }
+      for (const {points, reference, peer, color} of lines) {
+        ctx.globalAlpha = peer || reference ? 0.79 : 1;
+        ctx.strokeStyle = ctx.fillStyle = color;
+        ctx.lineWidth = reference ? 1 : 1.6;
+        ctx.setLineDash(peer ? [5, 4] : reference ? [1, 3] : []);
+        ctx.beginPath();
+        let connected = false;
+        for (const [i, [t, value]] of points.entries()) {
+          if (!Number.isFinite(value)) connected = false;
+          else {
+            const col = x(t), row = y(value);
+            if (connected) ctx.lineTo(col, row);
+            else {
+              ctx.moveTo(col, row);
+              if (!Number.isFinite(points[i + 1]?.[1])) ctx.fillRect(col - 1, row - 1, 2, 2);
+            }
+            connected = true;
+          }
+        }
+        ctx.stroke();
+      }
+    }
   }
 
   function showGhost(event) {
@@ -1211,6 +1509,7 @@ APP = r"""
     release(comparisonGroup);
     comparisonGroup = null;
     const peer = compare ? partners.get(activeIndex) : null;
+    comparisonEpisode = peer;
     const note = byId("compare-note");
     note.hidden = !compare;
     note.textContent = peer ? peer.label : "No other matchup shares this map and start.";
@@ -1258,6 +1557,7 @@ APP = r"""
     ghosts = Object.fromEntries(craftKeys.map((key) => [key, collisionSphere(key, true)]));
     drops = Object.fromEntries(craftKeys.map((key) => [key, groundDrop(key)]));
     buildEvents();
+    updateTelemetry();
     frame(comparisonBounds);
     seek(0);
   }
@@ -1293,6 +1593,11 @@ APP = r"""
     return {a, b, mix, pos: v3(a).lerp(v3(b), mix)};
   }
 
+  function sampleMetric(values, {i, j, mix}) {
+    const a = values[i], b = values[j];
+    return a != null && b != null ? MathUtils.lerp(a, b, mix) : null;
+  }
+
   function place(object, pos) {
     object.visible = pos != null;
     if (pos) object.position.copy(pos);
@@ -1304,6 +1609,7 @@ APP = r"""
 
   function seek(target) {
     time = Math.min(episode.t_end, Math.max(0, target));
+    updateTelemetryCursor();
     timeline.value = time;
     timeline.setAttribute("aria-valuetext", `${time.toFixed(3)} seconds`);
     byId("clock").textContent = `${time.toFixed(3)} / ${episode.t_end.toFixed(2)} s`;
@@ -1328,6 +1634,8 @@ APP = r"""
       readout(`${key}-agl`, updateDrop(drops[key], positions[key]), "m", 1);
     }
     readout("speed", speed, "m/s", 1);
+    readout("load", sampleMetric(episode.load, sample), "g");
+    readout("quad-speed", sampleMetric(episode.quad_speed, sample), "m/s", 1);
     readout("gap", gap);
     byId("gap").classList.toggle("contact", touching);
     if (touching) byId("gap").append(" · contact");
@@ -1358,6 +1666,7 @@ APP = r"""
     compare = !compare;
     compareButton.setAttribute("aria-pressed", String(compare));
     updateComparison();
+    updateTelemetry();
     updateGround(comparisonBounds);
     frame(comparisonBounds);
   });
@@ -1409,6 +1718,7 @@ APP = r"""
   initLibrary();
   refreshLibrary();
   new ResizeObserver(resize).observe(view);
+  new ResizeObserver(drawTelemetry).observe(telemetry);
   renderer.setAnimationLoop((now) => {
     if (activeIndex === null) return;
     if (playing) {

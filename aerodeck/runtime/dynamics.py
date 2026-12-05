@@ -28,8 +28,8 @@ def matvec(matrix, vector):
     return (matrix @ vector[..., None]).squeeze(-1)
 
 
-def rigid_body(deck, velocity, rates, gravity, controls, rho=RHO0):
-    speed, alpha, beta = air_angles(velocity)
+def rigid_body(deck, velocity, rates, gravity, controls, rho=RHO0, *, angles=None):
+    speed, alpha, beta = air_angles(velocity) if angles is None else angles
     force, moment, outside, f_dot, m_dot = deck.evaluate(
         speed, alpha, beta, rates, controls[..., :-1], controls[..., -1],
         rho, alpha_dot_response=True

@@ -90,6 +90,7 @@ def replay_episode(
         env_indices=[env_id],
         episode_offsets=[ep_id],
         timeout_tick=count,
+        compile_physics=provenance.get("physics_backend") == "torch.compile",
     )
     if env.pilot.hash != header["pilot_hash"] or env.quad.hash != header["quad_hash"]:
         raise ValueError("replay pilot or quad model differs from the recorded model")

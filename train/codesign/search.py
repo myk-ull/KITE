@@ -1,11 +1,13 @@
-"""A bank-seeded evolution strategy in raw aerodeck units."""
+"""Bank-seeded mutation and recombination in calibrated trust-box units."""
 
 from math import ceil
 
 import torch
 
-from aerodeck.grammar.design import DESIGN_SPEC, RAW_FIELDS
+from aerodeck.grammar.design import CHANNELS, DESIGN_SPEC, FIELD_INDEX, RAW_FIELDS, channel_mask
 from aerodeck.runtime.trust import LAYOUT_FAMILIES, layout_ids
+
+DEFAULT_MUTATION_SCALE = 0.025  # OPEN: initial standard deviation per mutable trust-box coordinate.
 
 
 def layout_mask(raw, layouts):
@@ -16,49 +18,81 @@ def layout_mask(raw, layouts):
 class Search:
     def __init__(self, bank, trust, mutation_scale, elite_fraction, *, layouts=None):
         allowed = trust.allowed_layouts if layouts is None else set(trust.allowed_layouts).intersection(layouts)
-        lo, hi = bank.new_tensor(trust.bounds).unbind(-1)
-        self.bank = bank[layout_mask(bank, allowed) & ((bank >= lo) & (bank <= hi)).all(-1)]
-        self.families = layout_ids(self.bank)
+        self.lo, self.hi = bank.new_tensor(trust.bounds).unbind(-1)
+        self.width = self.hi - self.lo
+        self.unit = torch.where(self.width > 0, self.width, 1)
+        self.bank = bank[layout_mask(bank, allowed) & ((bank >= self.lo) & (bank <= self.hi)).all(-1)]
         self.layouts = [i for i, name in enumerate(LAYOUT_FAMILIES) if name in allowed]
-        self.requested_layouts = layouts
-        self.donors = {family: self.bank[self.families == family] for family in self.layouts}
         if not len(self.bank):
             raise ValueError("the training bank has no designs in the current trust box and layout allow-list")
-        # Keep catalogued parts and UIUC foil fits intact. An absent surface
-        # stays absent, and parent/donor interpolation preserves correlations.
         self.mutable = torch.tensor(
             [field.kind == "continuous" and field.group not in ("airfoils", "mission") for field in DESIGN_SPEC],
             device=bank.device,
-        )
-        self.presence = [
-            i
-            for i, field in enumerate(DESIGN_SPEC)
-            if field.name == "second_area_ratio" or (field.name.endswith("_chord") and field.group == "controls")
+        ) & (self.width > 0)
+        self.second = [i for i, field in enumerate(DESIGN_SPEC) if field.group == "second"]
+        self.fin = [i for i, field in enumerate(DESIGN_SPEC) if field.group == "vertical"]
+        self.controls = [
+            FIELD_INDEX[f"{channel}_{suffix}"]
+            for channel in CHANNELS
+            for suffix in ("chord", "start", "end", "max")
         ]
+        self.presence = [FIELD_INDEX["second_area_ratio"], *self.controls[::4]]
         self.scale = mutation_scale
         self.elite_fraction = elite_fraction
 
+    def active_fields(self, raw):
+        """Preserve catalogue choices, foil fits, mission fields and absent geometry."""
+        active = self.mutable.expand_as(raw).clone()
+        active[:, self.second] &= raw[:, FIELD_INDEX["second_area_ratio"], None] > 0
+        active[:, self.fin] &= raw[:, FIELD_INDEX["fin_count"], None] > 0
+        active[:, self.controls] &= channel_mask(raw).repeat_interleave(4, dim=1)
+        return active
+
+    def distance(self, parent, child):
+        """RMS change relative to the trust width of each active field."""
+        active = self.active_fields(parent)
+        delta = torch.where(active, (child - parent) / self.unit, 0)
+        return (delta.square().sum(1) / active.sum(1).clamp_min(1)).sqrt()
+
     def propose(self, parents, population, generator):
         device = self.bank.device
-        parent = parents[torch.randint(len(parents), (population,), device=device, generator=generator)]
-        families = layout_ids(parent)
-        donor = torch.empty_like(parent)
+        parent_ids = torch.randint(len(parents), (population,), device=device, generator=generator)
+        parent = parents[parent_ids]
+        parent_families = layout_ids(parents)
+        families = parent_families[parent_ids]
+        mate = torch.empty_like(parent)
         for family in self.layouts:
             mask = families == family
             count = int(mask.sum())
             if count:
-                rows = self.donors[family]
-                if not len(rows):
-                    rows = parents[layout_ids(parents) == family]
-                donor[mask] = rows[torch.randint(len(rows), (count,), device=device, generator=generator)]
-        # A single perturbation per vector preserves bank-derived correlations
-        # across planform, fuselage, controls and powertrain geometry.
-        fraction = torch.randn((population, 1), dtype=parent.dtype, device=device, generator=generator) * self.scale
-        moved = parent + fraction * (donor - parent)
-        moved = torch.where(self.mutable, moved, parent)
-        moved[:, self.presence] = torch.where(parent[:, self.presence] == 0, 0, moved[:, self.presence])
-        # Same-family donors do not guarantee the extrapolation stays in that family.
-        return moved if self.requested_layouts is None else moved[layout_mask(moved, self.requested_layouts)]
+                rows = parents[parent_families == family]
+                mate[mask] = rows[torch.randint(len(rows), (count,), device=device, generator=generator)]
+
+        active = self.active_fields(parent)
+        parent_unit = (parent - self.lo) / self.unit
+        direction = torch.where(active & self.active_fields(mate), (mate - parent) / self.unit, 0)
+        rms = (direction.square().sum(1, keepdim=True) / active.sum(1, keepdim=True).clamp_min(1)).sqrt()
+        # Convex recombination contributes at most one mutation sigma in RMS units.
+        weight = torch.rand((population, 1), dtype=parent.dtype, device=device, generator=generator)
+        center = parent_unit + weight * (self.scale / rms.clamp_min(self.scale)) * direction
+        noise = torch.randn(parent.shape, dtype=parent.dtype, device=device, generator=generator)
+        reflected = 1 - ((center + noise * self.scale).remainder(2) - 1).abs()
+        moved = (self.lo + reflected * self.width).clamp(self.lo, self.hi)
+        moved = torch.where(active, moved, parent)
+        # Reflection can land exactly on the zero that encodes an absent surface.
+        present_values = moved[:, self.presence]
+        moved[:, self.presence] = torch.where(present_values > 0, present_values, parent[:, self.presence])
+
+        same_layout = layout_ids(moved) == families
+        moved, parent = moved[same_layout], parent[same_layout]
+        if len(moved):
+            mean_distance = self.distance(parent, moved).mean().item()
+            print(
+                f"proposals: {len(moved)}/{population} within parent layout, "
+                f"mean normalized parent-to-child RMS {mean_distance:.4f}",
+                flush=True,
+            )
+        return moved
 
     def select(self, parents, raw, fitness):
         layouts = layout_ids(raw)
@@ -70,12 +104,10 @@ class Search:
             if len(rows):
                 order = torch.argsort(fitness[rows], descending=True, stable=True)
                 elites = raw[rows[order[: ceil(len(rows) * self.elite_fraction)]]]
-                # Preserve each layout's sampling weight when shrinking to
-                # within-layout elites. A newly scored layout contributes its elites.
-                slots = torch.arange(max(len(previous_rows), len(elites)), device=raw.device)
-                selected.append(elites[slots % len(elites)])
+                selected.append(elites)
             else:
-                selected.append(previous_rows)
+                # Keep a parent for layouts absent from this scoring panel.
+                selected.append(previous_rows[:1])
         return torch.cat(selected)
 
     @staticmethod

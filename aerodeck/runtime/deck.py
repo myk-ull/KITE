@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import torch
 
 from aerodeck import schema
+
 from .interpolate import Interpolator
 
 # ISO 2533 standard sea-level density; BIPM conventional standard gravity.
@@ -37,10 +38,12 @@ def body_velocity(speed, alpha, beta):
 
 
 def wind_basis(alpha, beta):
+    cos_alpha, sin_alpha = alpha.cos(), alpha.sin()
+    cos_beta, sin_beta = beta.cos(), beta.sin()
     zero = torch.zeros_like(alpha)
-    forward = body_velocity(torch.ones_like(alpha), alpha, beta)
-    side = torch.stack((-alpha.cos() * beta.sin(), beta.cos(), -alpha.sin() * beta.sin()), dim=-1)
-    up = torch.stack((alpha.sin(), zero, -alpha.cos()), dim=-1)
+    forward = torch.stack((cos_alpha * cos_beta, sin_beta, sin_alpha * cos_beta), dim=-1)
+    side = torch.stack((-cos_alpha * sin_beta, cos_beta, -sin_alpha * sin_beta), dim=-1)
+    up = torch.stack((sin_alpha, zero, -cos_alpha), dim=-1)
     return forward, side, up
 
 

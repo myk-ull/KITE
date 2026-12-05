@@ -2,6 +2,7 @@
 
 import argparse
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from time import perf_counter
 
@@ -10,6 +11,7 @@ import torch
 from contracts.api import QUAD_GOAL_SPEED_MPS
 from contracts.api import messages as msg
 from fixedwing.api import DEFAULT_BANK, DEFAULT_CHECKPOINT, DEFAULT_TRUST, DeckPool
+from quadcopter.api import FittedQuad, QuadConfig
 
 from .config import SimConfig, load_config
 from .env import GameEnv, load_terrain
@@ -38,8 +40,10 @@ def _demo(cfg, device, args, pool, terrain):
         device,
         args.seed,
         pool=pool,
+        quad=FittedQuad(QuadConfig(), n, device) if args.fitted_quad else None,
         terrain=terrain,
         auto_reset=False,
+        compile_physics=args.compile_physics,
         log_mask=None if args.log_dir is None else [True] * n,
         log_dir=args.log_dir,
     )
@@ -67,26 +71,35 @@ def _measure(cfg, device, args, pool, terrain):
     is_cuda = device.type == "cuda"
     if is_cuda:
         print(torch.cuda.get_device_name(device), flush=True)
+        synchronize = partial(torch.cuda.synchronize, device)
+    elif device.type == "mps":
+        print("Apple Metal (MPS)", flush=True)
+        synchronize = torch.mps.synchronize
     else:
         print(f"CPU, PyTorch threads={torch.get_num_threads()}", flush=True)
+        synchronize = None
     for n in args.n:
         if is_cuda:
             torch.cuda.reset_peak_memory_stats(device)
-        env = GameEnv(cfg, n, device, args.seed, pool=pool, terrain=terrain, auto_reset=not args.no_auto_reset)
+        env = GameEnv(
+            cfg, n, device, args.seed, pool=pool, terrain=terrain, auto_reset=not args.no_auto_reset,
+            quad=FittedQuad(QuadConfig(), n, device) if args.fitted_quad else None,
+            compile_physics=args.compile_physics,
+        )
         views = env.reset()
         fw, quad = constant_goals(env, views)
         for _ in range(args.warmup):
             env.step(fw, quad)
-        if is_cuda:
-            torch.cuda.synchronize(device)
+        if synchronize is not None:
+            synchronize()
         started = perf_counter()
         advanced_ticks = torch.zeros_like(env.state.tick)
         for _ in range(args.steps):
             before = env.state.tick
             _, _, _, info = env.step(fw, quad)
             advanced_ticks += info["tick"] - before
-        if is_cuda:
-            torch.cuda.synchronize(device)
+        if synchronize is not None:
+            synchronize()
         seconds = perf_counter() - started
         rate = n * args.steps / seconds
         simulated = advanced_ticks.sum().item() * cfg.clock.dt / seconds
@@ -115,6 +128,8 @@ def main():
     parser.add_argument("--demo", action="store_true", help="fly one episode per lane and print the outcome")
     parser.add_argument("--log-dir", type=Path, help="write demo episode data below this run directory")
     parser.add_argument("--no-auto-reset", action="store_true", help="time physics without assignment on reset")
+    parser.add_argument("--fitted-quad", action="store_true", help="benchmark the fitted quad and MLP #2")
+    parser.add_argument("--compile-physics", action="store_true", help="compile the fixed-wing physics tick on CUDA")
     args = parser.parse_args()
     device = torch.device(args.device)
     args.n = args.n or ([3] if args.demo else ([2, 8, 32] if device.type == "cpu" else [1024, 4096, 16384]))

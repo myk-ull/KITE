@@ -47,7 +47,7 @@ def _catalogue_hash():
     return digest.hexdigest()
 
 
-def manifest(cfg=None, *, pool=None, pilot=None, quad=None, terrain=None, timeout_tick=None):
+def manifest(cfg=None, *, pool=None, pilot=None, quad=None, terrain=None, timeout_tick=None, compile_physics=False):
     config = config_dict(SimConfig() if cfg is None else cfg)
     entries = {
         "sim_version": SIM_VERSION,
@@ -73,4 +73,6 @@ def manifest(cfg=None, *, pool=None, pilot=None, quad=None, terrain=None, timeou
         "terrain_datum_m": getattr(terrain, "datum_m", None),
         "timeout_tick": timeout_tick,
     }
+    if compile_physics:
+        entries["physics_backend"] = "torch.compile"
     return dict(entries, manifest_hash=stable_hash(entries))

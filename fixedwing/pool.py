@@ -13,8 +13,8 @@ import torch
 from aerodeck import schema
 from aerodeck.grammar.design import AERO_SPEC, DESIGN_SPEC, FIELD_INDEX, N_RAW, RAW_FIELDS, aero_features
 from aerodeck.runtime import DeckBuilder
-from aerodeck.runtime.deck import RHO0
-from aerodeck.runtime.trust import layout_ids, sample_trusted
+from aerodeck.runtime.deck import GRAVITY, RHO0
+from aerodeck.runtime.trust import LAYOUT_FAMILIES, layout_ids, sample_trusted
 
 from .config import PoolConfig
 from .limits import contact_points
@@ -135,6 +135,18 @@ def _motor_tau(deck, raw, catalogue):
     power, _ = deck.power_at(speed, throttle)
     prop_derivative = torch.where(omega > 0, 2 * power[..., 1] / omega, 0)
     return inertia[:, None] / (kt[:, None].square() / resistance[:, None] + prop_derivative)
+
+
+def _trim_climb_rate(deck):
+    """Small-angle excess power at the middle trim (plan-aerodeck §9.1)."""
+    mid = deck.trim.speed.shape[-1] // 2
+    speed = deck.trim.speed[:, mid]
+    throttle = deck.trim.controls[:, mid, -1]
+    trim_power, _ = deck.power_at(speed, throttle)
+    max_power, _ = deck.power_at(speed, torch.ones_like(throttle))
+    u, _, w = deck.trim.state[:, mid, :3].unbind(-1)
+    projection = (deck.thrust_axis[:, 0] * u + deck.thrust_axis[:, 2] * w) / speed
+    return ((max_power[:, 0] - trim_power[:, 0]) * projection * speed / (deck.mass * GRAVITY)).clamp_min(0)
 
 
 class DeckPool:
@@ -398,11 +410,14 @@ class DeckPool:
         raw = raw[keep]
         rate = deck.actuators["rate_rad_s"][keep]
         lag = deck.actuators["lag_s"][keep]
+        contacts = contact_points(raw, deck.cg[keep])
+        layout = layout_ids(raw)
         data = {name: getattr(deck, name)[keep] for name in DECK_FIELDS}
         data.update(
             raw=raw,
             design=_design_features(raw),
-            layout=layout_ids(raw),
+            layout=layout,
+            layout_one_hot=torch.nn.functional.one_hot(layout, len(LAYOUT_FAMILIES)).to(raw.dtype),
             trim_speed=deck.trim.speed[keep],
             trim_state=deck.trim.state[keep],
             trim_controls=deck.trim.controls[keep],
@@ -410,9 +425,11 @@ class DeckPool:
             operational_speed_min=deck.descriptors["v_omin"][keep],
             operational_speed_max=deck.descriptors["v_omax"][keep],
             best_climb_rate=deck.descriptors["best_climb_rate"][keep],
+            trim_climb_rate=_trim_climb_rate(deck)[keep],
             capacity_ah=deck.power["limits"]["capacity_ah"][keep],
             motor_tau=_motor_tau(deck, deck._raw, self.builder.catalogue)[keep],
-            contacts=contact_points(raw, deck.cg[keep]),
+            contacts=contacts,
+            contact_radius=contacts.norm(dim=-1).amax(-1),
             servo_delta=torch.where(torch.isfinite(rate), rate, torch.inf) * self.dt,
             servo_fraction=torch.where(lag > 0, -torch.expm1(-self.dt / lag), 1.0),
             CLad=deck.alpha_dot["CLad"][keep],
@@ -484,15 +501,17 @@ class DeckSlots:
         """Masked gather with fixed shapes in step, compact indices at explicit reset."""
         if len(self.pool.hashes) == 1:
             return  # Every row already contains the sole design.
+        if selected is None:
+            # Pool rows are immutable after registration. Choose the retained
+            # row IDs once and gather directly into the existing slot buffers.
+            rows = torch.where(mask, rows, self.row)
         for name, table in self.pool.rows.items():
             dest = getattr(self.deck if name in DECK_FIELDS else self, name)
-            gathered = table.index_select(0, rows)
             if selected is None:
-                shape = (len(mask),) + (1,) * (dest.ndim - 1)
-                torch.where(mask.view(shape), gathered, dest, out=dest)
+                torch.index_select(table, 0, rows, out=dest)
             else:
-                dest.index_copy_(0, selected, gathered)
+                dest.index_copy_(0, selected, table.index_select(0, rows))
         if selected is None:
-            torch.where(mask, rows, self.row, out=self.row)
+            self.row.copy_(rows)
         else:
             self.row.index_copy_(0, selected, rows)

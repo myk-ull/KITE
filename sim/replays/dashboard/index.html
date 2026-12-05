@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="60">
+  <title>Airleague · Training dashboard</title>
+  <style>
+  :root {
+    color-scheme: dark;
+    --bg: #101720;
+    --panel: #17222d;
+    --line: #344452;
+    --muted: #acbbca;
+    --text: #f0f4f8;
+    --accent: #ffbe6b;
+    --mono: 'SF Mono', Consolas, 'Liberation Mono', monospace;
+    font: 15px/1.5 'Avenir Next', 'Trebuchet MS', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  * { box-sizing: border-box; }
+  body { max-width: 110rem; margin: 0 auto; padding: clamp(1rem, 3vw, 3rem); }
+  h1, h2, h3, p, figure { margin: 0; }
+  .masthead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem 2rem;
+    align-items: end; padding: 0 0 1rem; margin-bottom: 1.2rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: clamp(1.8rem, 4vw, 3rem); letter-spacing: -.045em; line-height: 1; }
+  .masthead p, footer { color: var(--muted); font: .75rem/1.6 var(--mono); }
+  .masthead span { display: block; color: var(--accent); }
+  .comparison { display: grid; grid-template-columns: repeat(var(--runs), minmax(26rem, 1fr));
+    gap: .85rem 1rem; overflow-x: auto; }
+  .run { min-width: 0; display: grid; grid-row: span 5; grid-template-rows: subgrid; gap: .85rem; }
+  section { min-width: 0; padding: 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: .4rem; }
+  .run-header { border-top: 3px solid var(--accent); }
+  .run-title { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: .3rem .7rem; }
+  h2 { font-size: 1.55rem; letter-spacing: -.025em; overflow-wrap: anywhere; }
+  .run-title > span { color: var(--accent); font: .78rem var(--mono); }
+  .source { color: var(--muted); margin: .3rem 0 .85rem; font-size: .78rem; overflow-wrap: anywhere; }
+  code { font-family: var(--mono); }
+  .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .kpis > div { background: var(--bg); padding: .6rem .75rem; border-radius: .25rem; }
+  .kpis span { color: var(--muted); font-size: .8rem; display: block; }
+  strong, b, .trend, .point { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  strong { display: block; font-weight: 600; }
+  .kpis strong { font-size: 1.35rem; }
+  .trend { display: block; font-size: .67rem; color: var(--muted); }
+  .trend:empty { display: none; }
+  .hint { color: var(--muted); font-size: .79rem; margin: .35rem 0 .55rem; }
+  .kpis + .hint { margin-top: .8rem; }
+  .notice { color: var(--accent); font-size: .84rem; margin-bottom: .5rem; }
+  table { table-layout: fixed; border-collapse: collapse; width: 100%; font-size: .86rem; }
+  th, td { padding: .4rem .35rem .4rem 0; text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
+  th:first-child { width: 29%; }
+  thead th { color: var(--muted); font-weight: 600; }
+  tbody th { font-weight: 500; }
+  .qualifier, .frozen { color: var(--accent); font-size: .72rem; }
+  .frozen { margin-left: .4rem; white-space: nowrap; }
+  h3 { font-size: 1.04rem; }
+  figure { padding-top: .65rem; margin-top: .7rem; border-top: 1px solid var(--line); }
+  figcaption { font-weight: 650; font-size: .91rem; }
+  figcaption small { color: var(--muted); font-weight: 500; margin-left: .55rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: .15rem .85rem; padding: .3rem 0; font-size: .8rem; color: var(--muted); }
+  .legend b { color: var(--text); white-space: nowrap; }
+  .legend i { display: inline-block; width: .6rem; height: .19rem; margin: 0 .34rem .17rem 0; background: var(--mark); }
+  canvas { display: block; width: 100%; height: 7rem; }
+  canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .point { display: block; min-height: 2.35em; font-size: .72rem; color: var(--muted); }
+  .empty { padding: 1rem 0; min-height: 3rem; color: var(--muted); font-size: .84rem; }
+  figure .empty { min-height: 8.69rem; }
+  footer { margin-top: 1rem; }
+  @media (max-width: 58rem) {
+    .comparison { grid-template-columns: minmax(0, 1fr); }
+    .run { grid-row: auto; grid-template-rows: none; }
+  }
+</style>
+</head>
+<body>
+  <header class="masthead">
+    <h1>Airleague training</h1>
+    <p>Generated 05 Dec 2026 · 05:31:26 UTC<span>Refreshes every 60 s</span></p>
+  </header>
+  <main class="comparison" style="--runs:2">
+      <article class="run">
+        <section class="run-header">
+          <header class="run-title"><h2>aether</h2><span>League · Update 4</span></header>
+          <p class="source"><code>runs/dash/aether.jsonl</code> · 54 logged updates</p>
+          
+          
+      <div class="kpis"><div><span>Transitions / s</span><strong>4,872</strong><small class="trend">4,835 → 4,898 → 4,872</small></div><div><span>Residual authority</span><strong>—</strong><small class="trend"></small></div></div>
+      <p class="hint">Latest values · Up to three consecutive updates, oldest first</p>
+      <table>
+        <thead><tr><th scope="col">Metric</th><th scope="col">Fixed-wing</th><th scope="col">Quad</th></tr></thead>
+        <tbody><tr><th scope="row">Win rate</th><td><span class="qualifier">Reach</span><strong>55.7%</strong><small class="trend">54.5% → 60.0% → 55.7%</small></td><td><span class="qualifier">Tag</span><strong>34.8%</strong><small class="trend">32.3% → 32.2% → 34.8%</small></td></tr><tr><th scope="row">Own-crash rate</th><td><strong>1.1%</strong><small class="trend">1.4% → 1.0% → 1.1%</small></td><td><strong>2.0%</strong><small class="trend">2.4% → 2.1% → 2.0%</small></td></tr><tr><th scope="row">Timeout rate</th><td><strong>0.0%</strong><small class="trend">0.0% → 0.0% → 0.0%</small></td><td><strong>0.0%</strong><small class="trend">0.0% → 0.0% → 0.0%</small></td></tr><tr><th scope="row">Approx. KL</th><td><strong>0.02153</strong><small class="trend">0.02403 → 0.02212 → 0.02153</small></td><td><strong>0.006796</strong><small class="trend">0.006935 → 0.007891 → 0.006796</small></td></tr><tr><th scope="row">Optimizer steps</th><td><strong>32</strong><small class="trend">32 → 31 → 32</small></td><td><strong>32</strong><small class="trend">32 → 32 → 32</small></td></tr><tr><th scope="row">Value loss</th><td><strong>0.03482</strong><small class="trend">0.03747 → 0.03372 → 0.03482</small></td><td><strong>0.03784</strong><small class="trend">0.04249 → 0.03873 → 0.03784</small></td></tr><tr><th scope="row">Policy loss</th><td><strong>0.004222</strong><small class="trend">0.003422 → 0.002798 → 0.004222</small></td><td><strong>0.001427</strong><small class="trend">0.001885 → 0.002016 → 0.001427</small></td></tr></tbody>
+      </table>
+    
+        </section>
+        <section>
+          <h3>Outcomes by map</h3>
+          <p class="hint">Each side’s own rollouts. Own crash includes both-aircraft crashes.</p>
+          
+      <figure>
+        <figcaption>Fixed-wing · Blue Mountains<small>1,615 episodes</small></figcaption>
+        <div class="legend"><span><i style="--mark:#ffbe6b"></i>Reach <b>55.6%</b></span><span><i style="--mark:#79d9ea"></i>Own crash <b>1.1%</b></span><span><i style="--mark:#aab6c8"></i>Timeout <b>0.0%</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Fixed-wing · Blue Mountains history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": ["fixedwing", "blue_mountains"], "unit": "%", "series": [["Reach", "#ffbe6b"], ["Own crash", "#79d9ea"], ["Timeout", "#aab6c8"]], "points": [["League", 1, [0.4856175972927242, 0.00676818950930626, 0.0]], ["League", 2, [0.5920554854981085, 0.01197982345523329, 0.0]], ["League", 3, [0.6064102564102564, 0.007692307692307693, 0.0]], ["League", 4, [0.5560371517027863, 0.011145510835913313, 0.0]]]}</script>
+        
+      </figure>
+    
+      <figure>
+        <figcaption>Fixed-wing · Flat<small>1,555 episodes</small></figcaption>
+        <div class="legend"><span><i style="--mark:#ffbe6b"></i>Reach <b>55.8%</b></span><span><i style="--mark:#79d9ea"></i>Own crash <b>1.2%</b></span><span><i style="--mark:#aab6c8"></i>Timeout <b>0.0%</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Fixed-wing · Flat history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": ["fixedwing", "flat"], "unit": "%", "series": [["Reach", "#ffbe6b"], ["Own crash", "#79d9ea"], ["Timeout", "#aab6c8"]], "points": [["League", 1, [0.5376078914919852, 0.016029593094944512, 0.0]], ["League", 2, [0.49970077797725915, 0.014961101137043686, 0.0]], ["League", 3, [0.5935691318327975, 0.012861736334405145, 0.0]], ["League", 4, [0.5581993569131832, 0.01157556270096463, 0.0]]]}</script>
+        
+      </figure>
+    
+      <figure>
+        <figcaption>Quad · Blue Mountains<small>1,594 episodes</small></figcaption>
+        <div class="legend"><span><i style="--mark:#ffbe6b"></i>Tag <b>30.8%</b></span><span><i style="--mark:#79d9ea"></i>Own crash <b>1.9%</b></span><span><i style="--mark:#aab6c8"></i>Timeout <b>0.0%</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Quad · Blue Mountains history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": ["quad", "blue_mountains"], "unit": "%", "series": [["Tag", "#ffbe6b"], ["Own crash", "#79d9ea"], ["Timeout", "#aab6c8"]], "points": [["League", 1, [0.27660972404730616, 0.024967148488830485, 0.0]], ["League", 2, [0.2884735202492212, 0.026168224299065422, 0.0]], ["League", 3, [0.29048843187660667, 0.02249357326478149, 0.0]], ["League", 4, [0.308030112923463, 0.018820577164366373, 0.0]]]}</script>
+        
+      </figure>
+    
+      <figure>
+        <figcaption>Quad · Flat<small>1,594 episodes</small></figcaption>
+        <div class="legend"><span><i style="--mark:#ffbe6b"></i>Tag <b>38.8%</b></span><span><i style="--mark:#79d9ea"></i>Own crash <b>2.1%</b></span><span><i style="--mark:#aab6c8"></i>Timeout <b>0.0%</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Quad · Flat history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": ["quad", "flat"], "unit": "%", "series": [["Tag", "#ffbe6b"], ["Own crash", "#79d9ea"], ["Timeout", "#aab6c8"]], "points": [["League", 1, [0.34147869674185466, 0.02443609022556391, 0.0]], ["League", 2, [0.35805626598465473, 0.02237851662404092, 0.0]], ["League", 3, [0.3526416295353278, 0.020369191597708464, 0.0]], ["League", 4, [0.3877038895859473, 0.02070263488080301, 0.0]]]}</script>
+        
+      </figure>
+    
+        </section>
+        <section>
+          <h3>Trust region</h3>
+          
+      <figure>
+        <figcaption>Approx. KL<small></small></figcaption>
+        <div class="legend"><span><i style="--mark:#ffbe6b"></i>Fixed-wing <b>0.02153</b></span><span><i style="--mark:#79d9ea"></i>Quad <b>0.006796</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Approx. KL history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": "approx_kl", "unit": "", "series": [["Fixed-wing", "#ffbe6b"], ["Quad", "#79d9ea"]], "points": [["League", 1, [0.02274131216108799, 0.012750484980642796]], ["League", 2, [0.02403172105550766, 0.006934538017958403]], ["League", 3, [0.02212234027683735, 0.007891450077295303]], ["League", 4, [0.021533122286200523, 0.006796091794967651]]]}</script>
+        
+      </figure>
+    
+          
+      <figure>
+        <figcaption>Optimizer steps<small></small></figcaption>
+        <div class="legend"><span><i style="--mark:#ffbe6b"></i>Fixed-wing <b>32</b></span><span><i style="--mark:#79d9ea"></i>Quad <b>32</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Optimizer steps history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": "optimizer_steps", "unit": "", "series": [["Fixed-wing", "#ffbe6b"], ["Quad", "#79d9ea"]], "points": [["League", 1, [32.0, 32.0]], ["League", 2, [32.0, 32.0]], ["League", 3, [31.0, 32.0]], ["League", 4, [32.0, 32.0]]]}</script>
+        
+      </figure>
+    
+        </section>
+        <section>
+          <h3>Loss</h3>
+          
+      <figure>
+        <figcaption>Value loss<small></small></figcaption>
+        <div class="legend"><span><i style="--mark:#ffbe6b"></i>Fixed-wing <b>0.03482</b></span><span><i style="--mark:#79d9ea"></i>Quad <b>0.03784</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Value loss history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": "value_loss", "unit": "", "series": [["Fixed-wing", "#ffbe6b"], ["Quad", "#79d9ea"]], "points": [["League", 1, [0.03748347610235214, 0.044020406901836395]], ["League", 2, [0.037473127245903015, 0.04249146953225136]], ["League", 3, [0.03371577709913254, 0.03872936591506004]], ["League", 4, [0.03481830656528473, 0.03783880174160004]]]}</script>
+        
+      </figure>
+    
+          
+      <figure>
+        <figcaption>Policy loss<small></small></figcaption>
+        <div class="legend"><span><i style="--mark:#ffbe6b"></i>Fixed-wing <b>0.004222</b></span><span><i style="--mark:#79d9ea"></i>Quad <b>0.001427</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Policy loss history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": "policy_loss", "unit": "", "series": [["Fixed-wing", "#ffbe6b"], ["Quad", "#79d9ea"]], "points": [["BC", 1, [0.07146486639976501, 0.11914371699094772]], ["BC", 2, [0.05667790025472641, 0.06660013645887375]], ["BC", 3, [0.043840616941452026, 0.04707979038357735]], ["BC", 4, [0.03490212932229042, 0.03427452594041824]], ["BC", 5, [0.02386600524187088, 0.028055304661393166]], ["BC", 6, [0.019362326711416245, 0.024651331827044487]], ["BC", 7, [0.013851931318640709, 0.021812841296195984]], ["BC", 8, [0.011746002361178398, 0.01945166289806366]], ["BC", 9, [0.011685739271342754, 0.01755223423242569]], ["BC", 10, [0.010262510739266872, 0.016007963567972183]], ["BC", 11, [0.008634481579065323, 0.014761373400688171]], ["BC", 12, [0.00787538755685091, 0.013800054788589478]], ["BC", 13, [0.0070984382182359695, 0.01309734396636486]], ["BC", 14, [0.007147098891437054, 0.012563690543174744]], ["BC", 15, [0.006700440775603056, 0.012154418043792248]], ["BC", 16, [0.0062983594834804535, 0.011697625741362572]], ["BC", 17, [0.005618460942059755, 0.011365484446287155]], ["BC", 18, [0.005389067810028791, 0.011084495112299919]], ["BC", 19, [0.004966243170201778, 0.010782510042190552]], ["BC", 20, [0.004568083677440882, 0.010566426441073418]], ["BC", 21, [0.004619133658707142, 0.01075351145118475]], ["BC", 22, [0.0051477225497365, 0.01056097261607647]], ["BC", 23, [0.004298266489058733, 0.010330161079764366]], ["BC", 24, [0.005320094991475344, 0.010156127624213696]], ["BC", 25, [0.003696776693686843, 0.009991945698857307]], ["BC", 26, [0.003525243140757084, 0.009761452674865723]], ["BC", 27, [0.003192588221281767, 0.009701180271804333]], ["BC", 28, [0.002971937879920006, 0.009540465660393238]], ["BC", 29, [0.0029190280474722385, 0.009444458410143852]], ["BC", 30, [0.0029581068083643913, 0.009332433342933655]], ["BC", 31, [0.0028977845795452595, 0.00920825358480215]], ["BC", 32, [0.0029754573479294777, 0.009051243774592876]], ["BC", 33, [0.002902447711676359, 0.008988579735159874]], ["BC", 34, [0.0027972334064543247, 0.00884643942117691]], ["BC", 35, [0.0030029339250177145, 0.008720352314412594]], ["BC", 36, [0.0022890293039381504, 0.008635510690510273]], ["BC", 37, [0.0021704223472625017, 0.008564257994294167]], ["BC", 38, [0.0022819126024842262, 0.008452963083982468]], ["BC", 39, [0.00215892493724823, 0.00835698563605547]], ["BC", 40, [0.002506640739738941, 0.00830225832760334]], ["BC", 41, [0.0018680465873330832, 0.13413399457931519]], ["BC", 42, [0.0015817233361303806, 0.10191655158996582]], ["BC", 43, [0.0013622723054140806, 0.08900871872901917]], ["BC", 44, [0.0012332808692008257, 0.07718168199062347]], ["BC", 45, [0.0012980523752048612, 0.06398965418338776]], ["BC", 46, [0.0010692850919440389, 0.05679118633270264]], ["BC", 47, [0.0010560243390500546, 0.052661143243312836]], ["BC", 48, [0.0011131351348012686, 0.0499364510178566]], ["BC", 49, [0.001102908281609416, 0.047161102294921875]], ["BC", 50, [0.0012423961888998747, 0.04495973885059357]], ["League", 1, [0.003446249756962061, 0.004694119095802307]], ["League", 2, [0.003422096371650696, 0.001885162084363401]], ["League", 3, [0.0027980890590697527, 0.0020164090674370527]], ["League", 4, [0.004222293384373188, 0.0014269365929067135]]]}</script>
+        
+      </figure>
+    
+        </section>
+        <section><h3>Throughput</h3>
+      <figure>
+        <figcaption>Transitions / s<small></small></figcaption>
+        <div class="legend"><span><i style="--mark:#79d9ea"></i>All active sides <b>4,872</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Transitions / s history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": "throughput", "unit": "/s", "series": [["All active sides", "#79d9ea"]], "points": [["BC", 1, [16448.98928585794]], ["BC", 2, [141039.71258291247]], ["BC", 3, [141133.72006015072]], ["BC", 4, [141233.41895056787]], ["BC", 5, [141055.08870590987]], ["BC", 6, [141114.87666624866]], ["BC", 7, [141067.76494703745]], ["BC", 8, [141257.71961673925]], ["BC", 9, [140851.19081445984]], ["BC", 10, [141052.53622170963]], ["BC", 11, [140961.1618116556]], ["BC", 12, [140924.46672198415]], ["BC", 13, [141009.0978192708]], ["BC", 14, [140931.6617853178]], ["BC", 15, [137943.91678904463]], ["BC", 16, [140877.1816619739]], ["BC", 17, [140964.82235462472]], ["BC", 18, [140800.24637285474]], ["BC", 19, [140879.1832947184]], ["BC", 20, [141146.97810481687]], ["BC", 21, [16276.410027935242]], ["BC", 22, [140348.97034458333]], ["BC", 23, [140262.13745949793]], ["BC", 24, [140246.21648973724]], ["BC", 25, [140265.1509770111]], ["BC", 26, [140796.66538078312]], ["BC", 27, [140282.6736865159]], ["BC", 28, [140550.70048378594]], ["BC", 29, [140547.0041104346]], ["BC", 30, [140371.50093849516]], ["BC", 31, [140468.44585930704]], ["BC", 32, [140420.84109581631]], ["BC", 33, [140607.00225882293]], ["BC", 34, [140360.859339377]], ["BC", 35, [140555.4746901198]], ["BC", 36, [140664.93452239395]], ["BC", 37, [140379.17563240658]], ["BC", 38, [140177.39549284297]], ["BC", 39, [140313.95130444856]], ["BC", 40, [140529.4738051237]], ["BC", 41, [16025.891123147732]], ["BC", 42, [140980.87449339186]], ["BC", 43, [140837.4815060084]], ["BC", 44, [140998.44264018882]], ["BC", 45, [138243.22384407144]], ["BC", 46, [126759.80144461808]], ["BC", 47, [119341.54488086433]], ["BC", 48, [103633.68667850252]], ["BC", 49, [97880.15584995733]], ["BC", 50, [97715.0516027763]], ["League", 1, [4848.708895032734]], ["League", 2, [4835.236879086461]], ["League", 3, [4898.038747200765]], ["League", 4, [4871.964035016814]]]}</script>
+        
+      </figure>
+    </section>
+      </article>
+    
+      <article class="run">
+        <section class="run-header">
+          <header class="run-title"><h2>antioch</h2><span>League · Update 4</span></header>
+          <p class="source"><code>runs/dash/antioch.jsonl</code> · 59 logged updates</p>
+          
+          
+      <div class="kpis"><div><span>Transitions / s</span><strong>62,791</strong><small class="trend">103,195 → 63,830 → 62,791</small></div><div><span>Residual authority</span><strong>—</strong><small class="trend"></small></div></div>
+      <p class="hint">Latest values · Up to three consecutive updates, oldest first</p>
+      <table>
+        <thead><tr><th scope="col">Metric</th><th scope="col">Fixed-wing<small class="frozen">Frozen</small></th><th scope="col">Quad</th></tr></thead>
+        <tbody><tr><th scope="row">Win rate</th><td><span class="qualifier">Reach</span><strong>—</strong><small class="trend"></small></td><td><span class="qualifier">Tag</span><strong>36.5%</strong><small class="trend">38.5% → 36.5% → 36.5%</small></td></tr><tr><th scope="row">Own-crash rate</th><td><strong>—</strong><small class="trend"></small></td><td><strong>2.0%</strong><small class="trend">1.9% → 1.9% → 2.0%</small></td></tr><tr><th scope="row">Timeout rate</th><td><strong>—</strong><small class="trend"></small></td><td><strong>0.0%</strong><small class="trend">0.0% → 0.0% → 0.0%</small></td></tr><tr><th scope="row">Approx. KL</th><td><strong>—</strong><small class="trend"></small></td><td><strong>0.003324</strong><small class="trend">0 → 0.01012 → 0.003324</small></td></tr><tr><th scope="row">Optimizer steps</th><td><strong>—</strong><small class="trend"></small></td><td><strong>32</strong><small class="trend">1 → 32 → 32</small></td></tr><tr><th scope="row">Value loss</th><td><strong>—</strong><small class="trend"></small></td><td><strong>0.0381</strong><small class="trend">0.04246 → 0.03908 → 0.0381</small></td></tr><tr><th scope="row">Policy loss</th><td><strong>—</strong><small class="trend"></small></td><td><strong>0.0004813</strong><small class="trend">0.006806 → 0.004043 → 0.0004813</small></td></tr></tbody>
+      </table>
+    
+        </section>
+        <section>
+          <h3>Outcomes by map</h3>
+          <p class="hint">Each side’s own rollouts. Own crash includes both-aircraft crashes.</p>
+          
+      <figure>
+        <figcaption>Fixed-wing · Blue Mountains<small>Frozen</small></figcaption>
+        <div class="legend"><span><i style="--mark:#ffbe6b"></i>Reach <b>—</b></span><span><i style="--mark:#79d9ea"></i>Own crash <b>—</b></span><span><i style="--mark:#aab6c8"></i>Timeout <b>—</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Fixed-wing · Blue Mountains history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": ["fixedwing", "blue_mountains"], "unit": "%", "series": [["Reach", "#ffbe6b"], ["Own crash", "#79d9ea"], ["Timeout", "#aab6c8"]], "points": [["League", 1, [0.4776054183963295, 0.004806641905178064, 0.0]], ["League", 2, [0.07105263157894737, 0.017543859649122806, 0.0]], ["League", 1, [0.48996820524065343, 0.0034535686876438986, 0.0]], ["League", 2, [0.07748074309016764, 0.06539797613653527, 0.0]], ["League", 3, [0.037202761442086424, 0.3809767322935311, 0.0]], ["League", 1, [null, null, null]], ["League", 2, [null, null, null]], ["League", 3, [null, null, null]], ["League", 4, [null, null, null]]]}</script>
+        
+      </figure>
+    
+      <figure>
+        <figcaption>Fixed-wing · Flat<small>Frozen</small></figcaption>
+        <div class="legend"><span><i style="--mark:#ffbe6b"></i>Reach <b>—</b></span><span><i style="--mark:#79d9ea"></i>Own crash <b>—</b></span><span><i style="--mark:#aab6c8"></i>Timeout <b>—</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Fixed-wing · Flat history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": ["fixedwing", "flat"], "unit": "%", "series": [["Reach", "#ffbe6b"], ["Own crash", "#79d9ea"], ["Timeout", "#aab6c8"]], "points": [["League", 1, [0.4768076398362892, 0.010459299681673489, 0.0]], ["League", 2, [0.05939947780678851, 0.0293733681462141, 0.0]], ["League", 1, [0.47646357390267446, 0.008063142354210436, 0.0]], ["League", 2, [0.0455278501426622, 0.039077037588388534, 0.0]], ["League", 3, [0.03947551959827033, 0.42307155809736363, 0.0]], ["League", 1, [null, null, null]], ["League", 2, [null, null, null]], ["League", 3, [null, null, null]], ["League", 4, [null, null, null]]]}</script>
+        
+      </figure>
+    
+      <figure>
+        <figcaption>Quad · Blue Mountains<small>32,517 episodes</small></figcaption>
+        <div class="legend"><span><i style="--mark:#ffbe6b"></i>Tag <b>34.1%</b></span><span><i style="--mark:#79d9ea"></i>Own crash <b>1.9%</b></span><span><i style="--mark:#aab6c8"></i>Timeout <b>0.0%</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Quad · Blue Mountains history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": ["quad", "blue_mountains"], "unit": "%", "series": [["Tag", "#ffbe6b"], ["Own crash", "#79d9ea"], ["Timeout", "#aab6c8"]], "points": [["League", 1, [0.36934552454282965, 0.02358036573628489, 0.0]], ["League", 2, [0.3454844778927563, 0.022577610536218252, 0.0]], ["League", 1, [0.37056480811006515, 0.01937002172338885, 0.0]], ["League", 2, [0.34003281378178835, 0.020450017578811673, 0.0]], ["League", 3, [0.39429068250978117, 0.027677148239385597, 0.0]], ["League", 1, [0.3730776189614619, 0.020113382787527893, 0.0]], ["League", 2, [0.354596018735363, 0.01832552693208431, 0.0]], ["League", 3, [0.34440077977535044, 0.018813627502552836, 0.0]], ["League", 4, [0.34114463203862594, 0.01885167758403297, 0.0]]]}</script>
+        
+      </figure>
+    
+      <figure>
+        <figcaption>Quad · Flat<small>32,067 episodes</small></figcaption>
+        <div class="legend"><span><i style="--mark:#ffbe6b"></i>Tag <b>38.9%</b></span><span><i style="--mark:#79d9ea"></i>Own crash <b>2.0%</b></span><span><i style="--mark:#aab6c8"></i>Timeout <b>0.0%</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Quad · Flat history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": ["quad", "flat"], "unit": "%", "series": [["Tag", "#ffbe6b"], ["Own crash", "#79d9ea"], ["Timeout", "#aab6c8"]], "points": [["League", 1, [0.4096638655462185, 0.022175536881419235, 0.0]], ["League", 2, [0.4077504265171826, 0.02388496222276383, 0.0]], ["League", 1, [0.4234145207231297, 0.019531477067953263, 0.0]], ["League", 2, [0.4099458275001522, 0.021547263984417798, 0.0]], ["League", 3, [0.41811107180756985, 0.01939629760641434, 0.0]], ["League", 1, [0.42255921942044317, 0.019984717568917888, 0.0]], ["League", 2, [0.4164525208027411, 0.02064977973568282, 0.0]], ["League", 3, [0.3853889023503756, 0.0185667555124788, 0.0]], ["League", 4, [0.3889356659494184, 0.02045716780490847, 0.0]]]}</script>
+        
+      </figure>
+    
+        </section>
+        <section>
+          <h3>Trust region</h3>
+          
+      <figure>
+        <figcaption>Approx. KL<small></small></figcaption>
+        <div class="legend"><span><i style="--mark:#ffbe6b"></i>Fixed-wing <b>—</b></span><span><i style="--mark:#79d9ea"></i>Quad <b>0.003324</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Approx. KL history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": "approx_kl", "unit": "", "series": [["Fixed-wing", "#ffbe6b"], ["Quad", "#79d9ea"]], "points": [["League", 1, [2.4174369173124433e-09, -1.5021214272437078e-09]], ["League", 2, [2.2395396648278165e-09, -1.5177648027275836e-09]], ["League", 1, [1.4488250876798503e-10, -1.4867509445792848e-09]], ["League", 2, [8.030838494210712e-11, -1.5251316876074839e-09]], ["League", 3, [5.384208703884674e-11, -1.5229488781187683e-09]], ["League", 1, [null, 0.0]], ["League", 2, [null, 0.0]], ["League", 3, [null, 0.010121464729309082]], ["League", 4, [null, 0.0033241091296076775]]]}</script>
+        
+      </figure>
+    
+          
+      <figure>
+        <figcaption>Optimizer steps<small></small></figcaption>
+        <div class="legend"><span><i style="--mark:#ffbe6b"></i>Fixed-wing <b>—</b></span><span><i style="--mark:#79d9ea"></i>Quad <b>32</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Optimizer steps history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": "optimizer_steps", "unit": "", "series": [["Fixed-wing", "#ffbe6b"], ["Quad", "#79d9ea"]], "points": [["League", 1, [1.0, 1.0]], ["League", 2, [1.0, 1.0]], ["League", 1, [1.0, 1.0]], ["League", 2, [1.0, 1.0]], ["League", 3, [1.0, 1.0]], ["League", 1, [null, 1.0]], ["League", 2, [null, 1.0]], ["League", 3, [null, 32.0]], ["League", 4, [null, 32.0]]]}</script>
+        
+      </figure>
+    
+        </section>
+        <section>
+          <h3>Loss</h3>
+          
+      <figure>
+        <figcaption>Value loss<small></small></figcaption>
+        <div class="legend"><span><i style="--mark:#ffbe6b"></i>Fixed-wing <b>—</b></span><span><i style="--mark:#79d9ea"></i>Quad <b>0.0381</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Value loss history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": "value_loss", "unit": "", "series": [["Fixed-wing", "#ffbe6b"], ["Quad", "#79d9ea"]], "points": [["League", 1, [0.03492298722267151, 0.04669046029448509]], ["League", 2, [0.013858376070857048, 0.04580795019865036]], ["League", 1, [0.0323098786175251, 0.03963492810726166]], ["League", 2, [0.025613587349653244, 0.04290047287940979]], ["League", 3, [0.1332320272922516, 0.037667274475097656]], ["League", 1, [null, 0.04315704107284546]], ["League", 2, [null, 0.0424589179456234]], ["League", 3, [null, 0.039082206785678864]], ["League", 4, [null, 0.03810199722647667]]]}</script>
+        
+      </figure>
+    
+          
+      <figure>
+        <figcaption>Policy loss<small></small></figcaption>
+        <div class="legend"><span><i style="--mark:#ffbe6b"></i>Fixed-wing <b>—</b></span><span><i style="--mark:#79d9ea"></i>Quad <b>0.0004813</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Policy loss history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": "policy_loss", "unit": "", "series": [["Fixed-wing", "#ffbe6b"], ["Quad", "#79d9ea"]], "points": [["BC", 1, [0.06250041723251343, 0.10939005017280579]], ["BC", 2, [0.03876836597919464, 0.06105183809995651]], ["BC", 3, [0.0332680270075798, 0.04222680255770683]], ["BC", 4, [0.027135606855154037, 0.03084593452513218]], ["BC", 5, [0.018764067441225052, 0.0262192040681839]], ["BC", 6, [0.015993058681488037, 0.022821122780442238]], ["BC", 7, [0.012268549762666225, 0.020120229572057724]], ["BC", 8, [0.009804559871554375, 0.01791604794561863]], ["BC", 9, [0.008720703423023224, 0.016149397939443588]], ["BC", 10, [0.007926253601908684, 0.014804063364863396]], ["BC", 11, [0.007832909002900124, 0.013792503625154495]], ["BC", 12, [0.00697014294564724, 0.013062595389783382]], ["BC", 13, [0.006853839382529259, 0.012448588386178017]], ["BC", 14, [0.006210183724761009, 0.012044415809214115]], ["BC", 15, [0.005582703277468681, 0.01162516139447689]], ["BC", 16, [0.005268993321806192, 0.011307484470307827]], ["BC", 17, [0.004728249274194241, 0.010990669019520283]], ["BC", 18, [0.00443035364151001, 0.01069578342139721]], ["BC", 19, [0.0042299325577914715, 0.010463288053870201]], ["BC", 20, [0.003967722877860069, 0.010288480669260025]], ["BC", 21, [0.0042711468413472176, 0.01000797189772129]], ["BC", 22, [0.004083719104528427, 0.009847224690020084]], ["BC", 23, [0.0034914719872176647, 0.009646553546190262]], ["BC", 24, [0.0033811014145612717, 0.009486853145062923]], ["BC", 25, [0.002993290778249502, 0.009265946224331856]], ["BC", 26, [0.0029617473483085632, 0.009137243032455444]], ["BC", 27, [0.0032695746049284935, 0.009027183055877686]], ["BC", 28, [0.0026255184784531593, 0.008916235528886318]], ["BC", 29, [0.0027389302849769592, 0.008793853223323822]], ["BC", 30, [0.002629054943099618, 0.008685971610248089]], ["BC", 31, [0.002540202345699072, 0.008565044030547142]], ["BC", 32, [0.002417977899312973, 0.008440311998128891]], ["BC", 33, [0.002507748082280159, 0.00830593891441822]], ["BC", 34, [0.0023800930939614773, 0.008232331834733486]], ["BC", 35, [0.0026011732406914234, 0.00816318392753601]], ["BC", 36, [0.003670224454253912, 0.008115598931908607]], ["BC", 37, [0.002944663166999817, 0.008012881502509117]], ["BC", 38, [0.004323257599025965, 0.007866892032325268]], ["BC", 39, [0.003049650462344289, 0.0077835628762841225]], ["BC", 40, [0.002108451910316944, 0.0076642874628305435]], ["BC", 41, [0.001139230327680707, 0.1571011245250702]], ["BC", 42, [0.0009565290529280901, 0.12408731877803802]], ["BC", 43, [0.0009077426511794329, 0.11004866659641266]], ["BC", 44, [0.0008740265038795769, 0.0964379757642746]], ["BC", 45, [0.0008547235047444701, 0.08600249886512756]], ["BC", 46, [0.0008459895616397262, 0.07931621372699738]], ["BC", 47, [0.000823491660412401, 0.07469408214092255]], ["BC", 48, [0.0008018373046070337, 0.07122065126895905]], ["BC", 49, [0.0007883771322667599, 0.06791100651025772]], ["BC", 50, [0.000776893924921751, 0.06518357247114182]], ["League", 1, [0.015193909406661987, -0.0006232052692212164]], ["League", 2, [0.0008131729555316269, 0.00021563404879998416]], ["League", 1, [-0.00852921325713396, -0.011824660003185272]], ["League", 2, [0.002529596909880638, 0.0020656040869653225]], ["League", 3, [0.009652542881667614, -0.003283504396677017]], ["League", 1, [null, -0.001731380238197744]], ["League", 2, [null, 0.006805595010519028]], ["League", 3, [null, 0.004042726010084152]], ["League", 4, [null, 0.0004812627157662064]]]}</script>
+        
+      </figure>
+    
+        </section>
+        <section><h3>Throughput</h3>
+      <figure>
+        <figcaption>Transitions / s<small></small></figcaption>
+        <div class="legend"><span><i style="--mark:#79d9ea"></i>All active sides <b>62,791</b></span></div>
+        
+          <canvas tabindex="0" aria-label="Transitions / s history. Use arrow keys to inspect updates."></canvas>
+          <output class="point" aria-live="polite">Logged updates</output>
+          <script type="application/json">{"group": "throughput", "unit": "/s", "series": [["All active sides", "#79d9ea"]], "points": [["BC", 1, [23224.804785377306]], ["BC", 2, [253157.33605181266]], ["BC", 3, [257039.20569319438]], ["BC", 4, [260328.43887866885]], ["BC", 5, [256949.2724889462]], ["BC", 6, [229557.79340203543]], ["BC", 7, [201351.37934061096]], ["BC", 8, [182286.81839082867]], ["BC", 9, [181500.91019766507]], ["BC", 10, [194323.52762484632]], ["BC", 11, [184575.1869279888]], ["BC", 12, [181880.29100233168]], ["BC", 13, [206912.9383323288]], ["BC", 14, [196825.20288518778]], ["BC", 15, [212476.48624770972]], ["BC", 16, [224648.65773560957]], ["BC", 17, [201964.17161666465]], ["BC", 18, [195218.6753448369]], ["BC", 19, [205614.3190453677]], ["BC", 20, [187825.3735209557]], ["BC", 21, [21755.449404925206]], ["BC", 22, [181098.92867337106]], ["BC", 23, [240753.37558292213]], ["BC", 24, [251556.62619226577]], ["BC", 25, [252490.90940116736]], ["BC", 26, [181974.27857464223]], ["BC", 27, [201905.98903978278]], ["BC", 28, [175317.7557228387]], ["BC", 29, [189230.4861512078]], ["BC", 30, [215723.1597199252]], ["BC", 31, [178757.3905474925]], ["BC", 32, [183636.4447548823]], ["BC", 33, [205276.799212011]], ["BC", 34, [195321.5729439692]], ["BC", 35, [199719.7913895243]], ["BC", 36, [247159.40240196325]], ["BC", 37, [251626.24016363177]], ["BC", 38, [248857.6708673519]], ["BC", 39, [253623.59867019154]], ["BC", 40, [251711.83936603117]], ["BC", 41, [22177.449382590705]], ["BC", 42, [183417.87072235442]], ["BC", 43, [179576.55257720922]], ["BC", 44, [179495.51287936085]], ["BC", 45, [179966.9074644909]], ["BC", 46, [187235.78812751596]], ["BC", 47, [186075.017121853]], ["BC", 48, [185202.0480356979]], ["BC", 49, [187488.3031915291]], ["BC", 50, [200787.0139694141]], ["League", 1, [11864.889975464439]], ["League", 2, [13400.335208532584]], ["League", 1, [51569.72104593877]], ["League", 2, [47526.95160342807]], ["League", 3, [46845.67812910809]], ["League", 1, [92521.29941609205]], ["League", 2, [103195.06632196538]], ["League", 3, [63830.1778654049]], ["League", 4, [62790.50324189871]]]}</script>
+        
+      </figure>
+    </section>
+      </article>
+    </main>
+  <footer>Histories follow log order. Chart lines break at phase changes, restarts and gaps.</footer>
+  <script>
+  const figures = Array.from(document.querySelectorAll('figure canvas'), canvas => ({
+    canvas,
+    data: JSON.parse(canvas.parentElement.querySelector('script').textContent),
+    output: canvas.parentElement.querySelector('output'),
+  }));
+  const bounds = new Map();
+  for (const {data} of figures) {
+    const key = JSON.stringify(data.group);
+    const range = bounds.get(key) ?? [0, 0];
+    for (const [, , values] of data.points) {
+      for (const value of values) {
+        if (value === null) continue;
+        range[0] = Math.min(range[0], value);
+        range[1] = Math.max(range[1], value);
+      }
+    }
+    bounds.set(key, data.unit === '%' ? [0, 1] : range);
+  }
+
+  const compact = new Intl.NumberFormat('en', {notation: 'compact', maximumSignificantDigits: 3});
+  const precise = new Intl.NumberFormat('en', {maximumSignificantDigits: 4});
+  const percent = new Intl.NumberFormat('en', {style: 'percent', maximumFractionDigits: 1});
+  function formatted(value, unit, axis = false) {
+    if (value === null) return '—';
+    if (unit === '%') return percent.format(value);
+    if (value !== 0 && Math.abs(value) < .001) return value.toExponential(1);
+    return (axis ? compact : precise).format(value);
+  }
+
+  for (const {canvas, data, output} of figures) {
+    const ctx = canvas.getContext('2d');
+    const [low, ceiling] = bounds.get(JSON.stringify(data.group));
+    const high = ceiling === low ? low + 1 : ceiling;
+    const {points, series, unit} = data;
+    const xFor = (i, width) => 50 + i * (width - 60) / Math.max(points.length - 1, 1);
+    let selected = -1;
+
+    function draw() {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.scale(dpr, dpr);
+      const bottom = height - 20;
+      const yFor = value => bottom - (value - low) * (bottom - 9) / (high - low);
+      ctx.font = '10px monospace';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#acbbca';
+      ctx.strokeStyle = '#344452';
+      for (let tick = 0; tick <= 4; tick++) {
+        const value = low + tick * (high - low) / 4;
+        const y = yFor(value);
+        ctx.fillText(formatted(value, unit, true), 0, y);
+        ctx.beginPath();
+        ctx.moveTo(50, y);
+        ctx.lineTo(width - 10, y);
+        ctx.stroke();
+      }
+      ctx.fillText('1', 50, height - 7);
+      if (points.length > 1) {
+        const end = String(points.length);
+        ctx.fillText(end, width - 10 - ctx.measureText(end).width, height - 7);
+      }
+
+      const separates = points.map(([phase, update], i) =>
+        i === 0 || points[i - 1][0] !== phase || points[i - 1][1] + 1 !== update);
+      ctx.setLineDash([2, 3]);
+      for (let i = 1; i < points.length; i++) {
+        if (!separates[i]) continue;
+        const x = (xFor(i - 1, width) + xFor(i, width)) / 2;
+        ctx.beginPath();
+        ctx.moveTo(x, 9);
+        ctx.lineTo(x, bottom);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      for (const [s, [, color]] of series.entries()) {
+        ctx.strokeStyle = ctx.fillStyle = color;
+        ctx.lineWidth = 1.45;
+        ctx.setLineDash(s === 2 ? [3, 3] : []);
+        ctx.beginPath();
+        for (const [i, [, , values]] of points.entries()) {
+          const value = values[s];
+          if (value === null) continue;
+          const x = xFor(i, width);
+          const y = yFor(value);
+          if (separates[i] || points[i - 1][2][s] === null) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        for (const [i, [, , values]] of points.entries()) {
+          const value = values[s];
+          if (value === null || (i !== selected && !separates[i + 1] && points[i + 1]?.[2][s] != null)) continue;
+          ctx.beginPath();
+          ctx.arc(xFor(i, width), yFor(value), i === selected ? 3 : 2, 0, 2 * Math.PI);
+          ctx.fill();
+        }
+      }
+    }
+
+    function select(i) {
+      selected = i;
+      if (i < 0) {
+        output.textContent = 'Logged updates';
+      } else {
+        const [phase, update, values] = points[i];
+        const detail = series.map(([name], s) => `${name} ${formatted(values[s], unit)}`);
+        output.textContent = [`${phase} update ${update}`, ...detail].join(' · ');
+      }
+      draw();
+    }
+
+    const last = points.length - 1;
+    const limit = i => Math.min(last, Math.max(0, i));
+    canvas.addEventListener('pointermove', event => {
+      const i = limit(Math.round((event.offsetX - 50) * last / Math.max(canvas.clientWidth - 60, 1)));
+      if (i !== selected) select(i);
+    });
+    canvas.addEventListener('pointerleave', () => select(document.activeElement === canvas ? last : -1));
+    canvas.addEventListener('focus', () => select(last));
+    canvas.addEventListener('blur', () => select(-1));
+    canvas.addEventListener('keydown', event => {
+      const positions = {ArrowLeft: selected - 1, ArrowRight: selected + 1, Home: 0, End: last};
+      if (!Object.hasOwn(positions, event.key)) return;
+      event.preventDefault();
+      select(limit(positions[event.key]));
+    });
+    new ResizeObserver(draw).observe(canvas);
+  }
+</script>
+</body>
+</html>

@@ -36,6 +36,8 @@ class Interpolator:
         self.bits = torch.tensor(list(product((0, 1), repeat=len(axes))),
                                  dtype=torch.long, device=device)
         self.offsets = (self.bits * torch.tensor(self.strides, device=device)).sum(-1)
+        self._upper_corners = self.bits.bool().unbind(-1)
+        self._widths = tuple(None if axis.requires_grad else axis[1:] - axis[:-1] for axis in self.axes)
 
     def __call__(self, table, batch_index, *queries, channel_index=None, ordered=False):
         """Query a (design[, channel], flat grid, values) table.
@@ -59,17 +61,25 @@ class Interpolator:
             index_shape = torch.broadcast_shapes(index_shape, channel_index.shape)
         invalid = torch.zeros_like(queries[0], dtype=torch.bool).expand(
             torch.broadcast_shapes(index_shape, *(query.shape for query in queries)))
-        for axis, stride, bits, query in zip(self.axes, self.strides, self.bits.unbind(-1), queries):
+        for axis, widths, stride, upper_corner, query in zip(
+            self.axes, self._widths, self.strides, self._upper_corners, queries
+        ):
             finite = torch.isfinite(query)
             invalid = invalid | ~finite | (query < axis[0]) | (query > axis[-1])
             point = torch.where(finite, query, axis[0]).clamp(axis[0], axis[-1])
             # Interpolators have at least two knots on every axis.
             lower = torch.searchsorted(axis, point.contiguous(), right=True).clamp(1, len(axis) - 1) - 1
-            fraction = (point - axis[lower]) / (axis[lower + 1] - axis[lower])
+            bottom = axis[lower]
+            width = axis[lower + 1] - bottom if widths is None else widths[lower]
+            fraction = (point - bottom) / width
             base = base + stride * lower
-            weights = weights * torch.where(bits.bool(), fraction[..., None], 1 - fraction[..., None])
+            weights = weights * torch.where(upper_corner, fraction[..., None], 1 - fraction[..., None])
         corners = base[..., None] + self.offsets
-        if channel_index is None:
+        if ordered and corners.shape[:-1] == table.shape[:-2]:
+            # One query per table row (or per row and surface). Grid gather
+            # avoids rebuilding broadcasted design/channel indices for each corner.
+            values = table.gather(-2, corners[..., None].expand(*corners.shape, table.shape[-1]))
+        elif channel_index is None:
             values = table[batch_index[..., None], corners]
         else:
             values = table[batch_index[..., None], channel_index[..., None], corners]

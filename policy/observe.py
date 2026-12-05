@@ -34,6 +34,7 @@ SCALES = {
     "action": (20.0, 20.0, 90.0, 22500.0),  # MLP #2 previous-action scales, cfsim runtime/obs.py.
     "action_offset": (0.0, 0.0, 0.0, 37500.0),  # MLP #2 previous-action offsets, cfsim runtime/obs.py.
 }
+_ACTION_NORMALIZATION = torch.tensor((SCALES["action_offset"], SCALES["action"]), dtype=torch.float32, device="cpu")
 FAN_RANK = 2  # Bearings and ranges, plan-policy §2.2.
 DEFAULT_TERRAIN_SAMPLES = 3 * 3  # Dimensions of the default OPEN fan in sim/views.py.
 HISTORY_FIELDS = (
@@ -127,8 +128,12 @@ class Tokens:
 
 
 def rotate_z(vector, angle):
+    return _rotate_z(vector, (angle.cos(), angle.sin()))
+
+
+def _rotate_z(vector, rotation):
     x, y, z = vector.unbind(-1)
-    c, s = angle.cos(), angle.sin()
+    c, s = rotation
     return torch.stack((c * x - s * y, s * x + c * y, z), -1)
 
 
@@ -144,8 +149,14 @@ def _stack(*columns):
     return torch.stack(columns, -1)
 
 
+def _as_like(value, like):
+    if isinstance(value, (bool, float, int)):
+        return like.new_full((), value)
+    return torch.as_tensor(value, device=like.device, dtype=like.dtype)
+
+
 def _column(value, like):
-    return torch.as_tensor(value, device=like.device, dtype=like.dtype).expand_as(like)[..., None]
+    return _as_like(value, like).expand_as(like)[..., None]
 
 
 def _capability(caps):
@@ -159,13 +170,13 @@ def _capability(caps):
     return torch.cat((values, caps["layout"]), -1)
 
 
-def _game(view, position, heading, speed):
+def _game(view, position, rotation, speed):
     template = position[..., 0]
     low, high = view["quad_band_m"]
     room_limit = SCALES["room_width"]
-    marker = rotate_z(view["marker"] - position, -heading) / SCALES["reach"]
-    last_pos = rotate_z(view["last_goal"][..., :3] - position, -heading) / room_limit
-    last_vel = rotate_z(view["last_goal"][..., 3:], -heading) / speed
+    marker = _rotate_z(view["marker"] - position, rotation) / SCALES["reach"]
+    last_pos = _rotate_z(view["last_goal"][..., :3] - position, rotation) / room_limit
+    last_vel = _rotate_z(view["last_goal"][..., 3:], rotation) / speed
     return (
         marker, _column(view["time_left_s"] / view["episode_horizon_s"], template), last_pos, last_vel,
         _column(view["quad_half_width_m"] / room_limit, template), _column(low / room_limit, template),
@@ -181,7 +192,7 @@ def _fan(view):
     return scaled, valid.to(height.dtype)
 
 
-def _fixedwing(view):
+def _fixedwing(view, rotation):
     v_max = view["capability"]["v_omax"]
     rate_scale = GRAVITY / view["capability"]["trim_speed"]  # Coordinated-turn rate at unit lateral g.
     # Specific mechanical energy relative to the map datum, scaled by the deck speed-grid energy.
@@ -195,16 +206,17 @@ def _fixedwing(view):
     surfaces = view["surfaces"] / torch.where(limits > 0, limits, 1)
     return (
         view["gravity"], _stack(view["bank"], view["pitch"]) / pi, scalars, view["rates"] / rate_scale[..., None],
-        surfaces, view["throttle"][..., None], rotate_z(view["terrain_normal"], -view["heading"]), *_fan(view),
+        surfaces, view["throttle"][..., None], _rotate_z(view["terrain_normal"], rotation), *_fan(view),
     )
 
 
 def _runner_frame(view, record):
     fixed = record[..., :3]
-    yaw = torch.as_tensor(view.get("takeoff_yaw_rad", 0.0), dtype=fixed.dtype, device=fixed.device)
+    yaw = _as_like(view.get("takeoff_yaw_rad", 0.0), fixed)
     origin = view.get("takeoff_pos_room")
     if record.ndim == 3:
         yaw = yaw[..., None]
+    rotation = yaw.cos(), yaw.sin()
     if origin is None:
         # An adapter may supply the latest record without its takeoff datum.
         # Use the current game-frame Track for position in that case.
@@ -215,12 +227,12 @@ def _runner_frame(view, record):
         origin = torch.as_tensor(origin, dtype=fixed.dtype, device=fixed.device)
         if record.ndim == 3:
             origin = origin[..., None, :]
-        position = room_to_game(rotate_z(fixed, yaw) + origin)
-    velocity = room_velocity_to_game(rotate_z(record[..., 3:6], yaw))
+        position = room_to_game(_rotate_z(fixed, rotation) + origin)
+    velocity = room_velocity_to_game(_rotate_z(record[..., 3:6], rotation))
     return position, velocity, record[..., 8].deg2rad() + yaw
 
 
-def _history(view, position, heading):
+def _history(view, position, heading, rotation):
     rows = view.get("telemetry_history")
     valid = view.get("history_valid")
     if rows is None:
@@ -230,9 +242,10 @@ def _history(view, position, heading):
     rows, valid = rows[:, -HISTORY_SAMPLES:], valid[:, -HISTORY_SAMPLES:]
     p, v, yaw = _runner_frame(view, rows)
     delta_yaw = yaw - heading[:, None]
+    history_rotation = tuple(component[:, None] for component in rotation)
     parts = (
-        rotate_z(p - position[:, None], -heading[:, None]) / SCALES["tag"],
-        rotate_z(v, -heading[:, None]) / SCALES["quad_speed"],
+        _rotate_z(p - position[:, None], history_rotation) / SCALES["tag"],
+        _rotate_z(v, history_rotation) / SCALES["quad_speed"],
         rows[..., 6:8] / 180,  # Half-turn in degrees, runner attitude convention.
         delta_yaw.sin()[..., None],
         delta_yaw.cos()[..., None],
@@ -242,28 +255,31 @@ def _history(view, position, heading):
     )
     samples = torch.where(valid[..., None], torch.cat(parts, -1), 0)
     pad = HISTORY_SAMPLES - samples.shape[1]
-    return torch.nn.functional.pad(samples, (0, 0, pad, 0)).flatten(1)
+    if pad:
+        samples = torch.nn.functional.pad(samples, (0, 0, pad, 0))
+    return samples.flatten(1)
 
 
-def _quad(view, position, heading):
+def _quad(view, position, heading, rotation, telemetry_ok):
     telemetry = view.get("telemetry")
     n = len(position)
     if telemetry is None or view.get("last_action") is None or view.get("sample_age") is None:
         self_record = position.new_zeros((n, 12))
         history = position.new_zeros((n, HISTORY_SAMPLES * len(HISTORY_FIELDS)))
     else:
-        telemetry_ok = torch.isfinite(telemetry).all(-1)
-        commands = (view["last_action"] - position.new_tensor(SCALES["action_offset"]))
-        commands = commands / position.new_tensor(SCALES["action"])
+        offset, scale = _ACTION_NORMALIZATION.to(
+            device=position.device, dtype=position.dtype, non_blocking=True,
+        ).unbind(0)
+        commands = (view["last_action"] - offset) / scale
         self_record = torch.cat((
             telemetry[..., 6:8] / 180, telemetry[..., 9:12] / SCALES["gyro"],
             (telemetry[..., 12:13] - SCALES["vbat"]) / SCALES["vbat"], commands,
             view["sample_age"][..., None] / PHYSICS_DT_S, telemetry_ok[..., None].to(position.dtype),
         ), -1)
         self_record = torch.where(telemetry_ok[..., None], self_record, 0)
-        history = _history(view, position, heading)
+        history = _history(view, position, heading, rotation)
     other = (
-        rotate_z(view["other_accel"], -heading) / GRAVITY, _heading_angle(view["other_heading"] - heading),
+        _rotate_z(view["other_accel"], rotation) / GRAVITY, _heading_angle(view["other_heading"] - heading),
         view["other_bank"][..., None] / pi, view["other_accel_valid"][..., None].to(position.dtype),
     )
     return self_record, *other, history
@@ -305,6 +321,7 @@ def observe(views, side) -> Tokens:
     own, other = view["self"], view["other"]
     position, velocity = own[..., :3], own[..., 3:6]
     caps = None
+    telemetry_ok = None
     if side == "fixedwing":
         heading = view["heading"]
         caps = view["capability"]
@@ -314,21 +331,23 @@ def observe(views, side) -> Tokens:
         telemetry = view.get("telemetry")
         if telemetry is not None:
             p, v, yaw = _runner_frame(view, telemetry)
-            valid = torch.isfinite(telemetry).all(-1)
-            position = torch.where(valid[..., None], p, position)
-            velocity = torch.where(valid[..., None], v, velocity)
-            heading = torch.where(valid, yaw, heading)
+            telemetry_ok = torch.isfinite(telemetry).all(-1)
+            position = torch.where(telemetry_ok[..., None], p, position)
+            velocity = torch.where(telemetry_ok[..., None], v, velocity)
+            heading = torch.where(telemetry_ok, yaw, heading)
         speed = SCALES["quad_speed"]
 
     other_side = "quad" if side == "fixedwing" else "fixedwing"
+    inverse_heading = -heading
+    rotation = inverse_heading.cos(), inverse_heading.sin()
     common = (
-        _heading_angle(heading), rotate_z(position, -heading) / SCALES["room_width"],
-        rotate_z(velocity, -heading) / speed,
-        rotate_z(other[..., :3] - position, -heading) / SCALES["tag"],
-        rotate_z(other[..., 3:6], -heading) / SCALES[f"{other_side}_speed"], other[..., 6:7],
-        *_game(view, position, heading, speed),
+        _heading_angle(heading), _rotate_z(position, rotation) / SCALES["room_width"],
+        _rotate_z(velocity, rotation) / speed,
+        _rotate_z(other[..., :3] - position, rotation) / SCALES["tag"],
+        _rotate_z(other[..., 3:6], rotation) / SCALES[f"{other_side}_speed"], other[..., 6:7],
+        *_game(view, position, rotation, speed),
     )
-    extra = _fixedwing(view) if side == "fixedwing" else _quad(view, position, heading)
+    extra = _fixedwing(view, rotation) if side == "fixedwing" else _quad(view, position, heading, rotation, telemetry_ok)
     static = _capability(caps) if caps is not None else torch.ones_like(position[..., :1])
     truth = views.get("critic")
     return Tokens(

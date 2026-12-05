@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from math import isfinite, pi, sqrt
 
 import torch
-from torch.nn.functional import one_hot
 
 from contracts.api import room_to_game, track
 
@@ -13,7 +12,6 @@ from .rules import fixedwing_collision_radius_m
 
 GRAVITY = 9.80665  # BIPM conventional standard gravity, plan-sim §8.4.
 STALL_MARGIN = 1.4  # MIL-F-8785C Table I, Category B (D), plan-aerodeck §9.1.
-LAYOUTS = 6  # Aerodeck's layout families, in DeckSlots.layout order.
 
 
 @dataclass(frozen=True)
@@ -26,6 +24,9 @@ class TerrainFanConfig:
             raise ValueError("terrain fan bearings must point into the forward half-plane")
         if not self.turn_radii or not all(isfinite(x) and x > 0 for x in self.turn_radii):
             raise ValueError("terrain fan radii must be positive and finite")
+
+    def coordinates(self, like):
+        return like.new_tensor(self.bearings_deg) * (pi / 180), like.new_tensor(self.turn_radii)
 
 
 class ViewHistory:
@@ -146,14 +147,6 @@ def _capabilities(slots, max_load):
     turn_speed = field("turn_reference_speed", trim)
     sustained_load = torch.hypot(torch.ones_like(trim), turn_rate * turn_speed / GRAVITY).clamp_max(max_load)
 
-    # Small-angle excess power at the middle trim, as in the deck polar descriptor.
-    mid = slots.trim_speed.shape[-1] // 2
-    throttle = slots.trim_controls[:, mid, -1]
-    trim_power, _ = deck.power_at(trim, throttle)
-    max_power, _ = deck.power_at(trim, torch.ones_like(throttle))  # Full command, plan-aerodeck §9.1.
-    u, _, w = slots.trim_state[:, mid, :3].unbind(-1)
-    projection = (deck.thrust_axis[:, 0] * u + deck.thrust_axis[:, 2] * w) / trim
-    climb = ((max_power[:, 0] - trim_power[:, 0]) * projection * trim / (deck.mass * GRAVITY)).clamp_min(0)
     return {
         "v_s": v_s.clone(),
         "v_omin": v_omin.clone(),
@@ -161,16 +154,15 @@ def _capabilities(slots, max_load):
         "trim_speed": trim.clone(),
         "turn_radius": turn_radius,
         "sustained_load": sustained_load,
-        "climb_rate": climb,
+        "climb_rate": slots.trim_climb_rate.clone(),
         "mass": deck.mass.clone(),
         "span": deck.refs[:, 1].clone(),  # Aerodeck reference columns S, b, c, x_ref.
-        "layout": one_hot(slots.layout, LAYOUTS).to(dtype=trim.dtype),
+        "layout": slots.layout_one_hot.clone(),
     }
 
 
-def _terrain_fan(terrain, pos, heading, radius, spec):
-    bearings = pos.new_tensor(spec.bearings_deg) * (pi / 180)
-    offsets = pos.new_tensor(spec.turn_radii)
+def _terrain_fan(terrain, pos, heading, radius, coordinates):
+    bearings, offsets = coordinates
     angles = heading[:, None] + bearings
     units = torch.stack((angles.cos(), angles.sin()), -1)
     ranges = radius[:, None] * offsets
@@ -178,7 +170,10 @@ def _terrain_fan(terrain, pos, heading, radius, spec):
     return pos[:, None, None, 2] - terrain.height(xy), terrain.contains(xy)
 
 
-def raw_views(cfg, timeout_tick, state, fw, quad, slots, terrain, *, history=None, terrain_fan=TerrainFanConfig()):
+def raw_views(
+    cfg, timeout_tick, state, fw, quad, slots, terrain, *,
+    history=None, terrain_fan=TerrainFanConfig(), fan_coordinates=None,
+):
     fw_track = track(fw.pos, fw.vel, ~fw.nonfinite)
     quad_track = track(
         quad.truth_pos, quad.truth_vel, torch.isfinite(quad.truth_pos).all(-1) & torch.isfinite(quad.truth_vel).all(-1)
@@ -196,7 +191,9 @@ def raw_views(cfg, timeout_tick, state, fw, quad, slots, terrain, *, history=Non
     )
     heading, bank, pitch, gravity = _attitude(fw.quat)
     caps = _capabilities(slots, cfg.rules.max_load)
-    fan, fan_valid = _terrain_fan(terrain, fw.pos, heading, caps["turn_radius"], terrain_fan)
+    if fan_coordinates is None:
+        fan_coordinates = terrain_fan.coordinates(fw.pos)
+    fan, fan_valid = _terrain_fan(terrain, fw.pos, heading, caps["turn_radius"], fan_coordinates)
     accel = getattr(fw, "acceleration", None) if history is None else history.accel
     accel_valid = history is not None and history.accel_valid is not None
     if accel is None:
@@ -250,7 +247,7 @@ def raw_views(cfg, timeout_tick, state, fw, quad, slots, terrain, *, history=Non
         terrain_fan_valid=fan_valid,
         terrain_fan_bearings_deg=terrain_fan.bearings_deg,
         terrain_fan_turn_radii=terrain_fan.turn_radii,
-        contact_radius=slots.contacts.norm(dim=-1).amax(-1),
+        contact_radius=slots.contact_radius.clone(),
         capability=caps,
         design=slots.design.clone(),
     )

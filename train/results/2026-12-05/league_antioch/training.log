@@ -2,3 +2,24 @@ G1 blue_mountains: win rates {'fixedwing': 0.53515625, 'quad': 0.28125} (report-
 G1 flat: win rates {'fixedwing': 0.43359375, 'quad': 0.39453125} (report-only, S22)
 /workspace/project/train/pilot/site.py:29: RuntimeWarning: /workspace/project/fixedwing/bank/bank_v0_truth.pt: rows failed re-gating at 1.1705 kg/m³ ({'trusted': 0, 'tier1': 2, 'lqr_ok': 0, 'valid': 0, 'battery_fits': 0, 'balance_ok': 0, 'rk4_ok': 0})
   return PilotPool.load(device, bank=bank.resolve(), rho=1.225 if flat else SITE_RHO, limit=limit)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspace/project/train/league/__main__.py", line 334, in <module>
+    main()
+  File "/workspace/project/train/league/__main__.py", line 314, in main
+    brains = [load(args.out / "bc" / f"{side}.pt", device=args.device, sim_version=SIM_VERSION).train()
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/project/policy/checkpoint.py", line 42, in load
+    state = torch.load(path, map_location=device, weights_only=True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/airleague/lib/python3.12/site-packages/torch/serialization.py", line 1530, in load
+    with _open_file_like(f, "rb") as opened_file:
+         ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/airleague/lib/python3.12/site-packages/torch/serialization.py", line 795, in _open_file_like
+    return _open_file(name_or_buffer, mode)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/airleague/lib/python3.12/site-packages/torch/serialization.py", line 776, in __init__
+    super().__init__(open(name, mode))  # noqa: SIM115
+                     ^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/project/runs/league-b/bc/fixedwing.pt'
