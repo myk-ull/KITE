@@ -1,23 +1,25 @@
 """Batched environment orchestration, clock, and reset semantics."""
 
 import warnings
+from math import radians
 from pathlib import Path
 
 import torch
 
-from contracts.api import extrapolate, game_goal_to_room, goal_guard
+from contracts.api import extrapolate, game_goal_to_room, game_to_room, goal_guard
 from contracts.api import messages as msg
 from fixedwing.api import GATE_NAMES, MODEL_EXIT_NAMES, DeckPool, DeckSlots, DesignRejected, FixedWing, LQRPilot
 from quadcopter.api import StubQuad
 
 from .config import SimConfig
 from .monitors import Monitors
+from .rewards import GameRewards, own_failures
 from .rng import EpisodeRNG
 from .rules import judge
 from .start import required_half_width, sample_start, timeout_ticks
 from .state import GameState, merge_quad, to_game_quad
 from .version import manifest
-from .views import raw_views
+from .views import ViewHistory, raw_views
 from .world.atmosphere import isa_rho, rho
 from .world.terrain import FlatGround, Heightmap
 
@@ -84,6 +86,7 @@ class GameEnv:
         self.quad = StubQuad(cfg.quad, n, device) if quad is None else quad
         self.pilot = LQRPilot(cfg.pilot, max_load=cfg.rules.max_load) if pilot is None else pilot
         self._quad_out = None
+        self._history = ViewHistory(cfg)
         zeros = torch.zeros(n, dtype=torch.int64, device=self.device)
         env = (
             torch.arange(n, device=self.device)
@@ -108,6 +111,7 @@ class GameEnv:
         self.monitors = Monitors(cfg.clock, position[:, 0])
         self.events = torch.zeros((n, len(msg.EVENT_NAMES)), dtype=torch.bool, device=self.device)
         self.reward = position.new_zeros((n, 2))
+        self._rewards = GameRewards(cfg, self.timeout_tick, self.device, n)
         self.info = {}
         self._ready = False
         self._names_sent = False
@@ -188,7 +192,28 @@ class GameEnv:
 
         pos, heading, trim, quad_pos = sample_start(self.cfg, self.terrain, rng, self.slots)
         fw = self.fw.reset(mask, pos, heading, trim)
-        quad = to_game_quad(self.quad.reset(mask, quad_pos, torch.zeros_like(quad_pos), rng))
+        inner, outer = map(game_to_room, self.cfg.quad_start_bounds_m)
+        half_width = self.cfg.world.room.half_width_m
+        bearings = self.cfg.start.quad_relative_bearing_deg
+        if inner > 0 or outer != half_width or bearings is not None:
+            xy = quad_pos[:, :2] / half_width
+            major = xy.abs().amax(-1, keepdim=True)
+            # In a uniform square, the largest absolute coordinate has
+            # CDF r². Remap that quantile to the selected square ring.
+            radius = (inner**2 + (outer**2 - inner**2) * major.square()).sqrt()
+            direction = xy / torch.where(major > 0, major, 1)
+            direction = torch.where(major > 0, direction, 1)
+            if bearings is not None:
+                angle, side = rng.uniform(2).unbind(-1)
+                low, high = map(radians, bearings)
+                bearing = torch.atan2(pos[:, 1], pos[:, 0])
+                bearing = bearing + (low + (high - low) * angle) * torch.where(side < 0.5, -1, 1)
+                direction = torch.stack((bearing.cos(), bearing.sin()), -1)
+                direction = direction / direction.abs().amax(-1, keepdim=True)
+            quad_pos = torch.cat((direction * radius, quad_pos[:, 2:]), -1)
+        quad_room = self.quad.reset(mask, quad_pos, torch.zeros_like(quad_pos), rng)
+        self._history.reset(quad_room, mask)
+        quad = to_game_quad(quad_room)
         self._quad_out = merge_quad(self._quad_out, quad, mask)
         self.pilot.reset(mask)
         state.tick = torch.where(mask, 0, state.tick)
@@ -221,6 +246,8 @@ class GameEnv:
             self.log.poll()
         state = self.state
         initially_live = state.outcome == msg.ONGOING
+        tick_before = state.tick
+        previous_potential = self._rewards.potential(self.fw.state.pos, self._quad_out.truth_pos, state.marker)
         fw_input, quad_input = self._goal(fw_goal), self._goal(quad_goal)
         finite_fw = torch.isfinite(fw_input).all(-1)
         finite_quad = torch.isfinite(quad_input).all(-1)
@@ -236,12 +263,15 @@ class GameEnv:
         state.quad_guarded = torch.where(initially_live[:, None], guarded, state.quad_guarded)
         state.quad_target = torch.where(initially_live[:, None], guarded, state.quad_target)
         step_events = torch.zeros_like(self.events)
+        self._history.begin_step()
         for _ in range(cfg.clock.ticks_per_step):
             active = state.outcome == msg.ONGOING
             before = self.fw.state
             control = self.pilot.act(self.slots, before, state.fw_goal)
             fw = self.fw.step(control, active)
-            quad_out = merge_quad(quad_out, to_game_quad(self.quad.step(game_goal_to_room(state.quad_target))), active)
+            quad_room = self.quad.step(game_goal_to_room(state.quad_target))
+            self._history.record(before, fw, quad_room, active)
+            quad_out = merge_quad(quad_out, to_game_quad(quad_room), active)
             self._quad_out = quad_out
             state.tick = state.tick + active
             result = judge(
@@ -265,6 +295,18 @@ class GameEnv:
         self.events = self.events | step_events
         done = state.outcome != msg.ONGOING
         ended = done & initially_live
+        self.reward = self._rewards.step(
+            tick_before=tick_before,
+            tick_after=state.tick,
+            active=initially_live,
+            outcome=state.outcome,
+            previous_potential=previous_potential,
+            next_potential=self._rewards.potential(fw.pos, quad_out.truth_pos, state.marker),
+            fw_goal=state.fw_goal,
+            quad_goal=state.quad_guarded,
+            own_failure=own_failures(fw, quad_out, step_events),
+            shaping_scale=shaping_scale,
+        )
         info = self._info(done, step_events)
         views = self._views()
         if self.log is not None:
@@ -294,12 +336,14 @@ class GameEnv:
 
     def _views(self):
         return raw_views(
-            self.cfg, self.timeout_tick, self.state, self.fw.state, self._quad_out, self.slots, self.terrain
+            self.cfg, self.timeout_tick, self.state, self.fw.state, self._quad_out, self.slots, self.terrain,
+            history=self._history,
         )
 
     def _info(self, done, step_events):
         s, fw, q = self.state, self.fw.state, self._quad_out
         stats = self.monitors.summary(s, fw, self.slots, self.events, done, self.pool.gate_totals)
+        stats["quad_nogo"] = done & self.events[:, msg.EV_QUAD_NOGO]
         time = s.tick * self.cfg.clock.dt
         info = {
             "t": s.tick,

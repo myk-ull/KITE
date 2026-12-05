@@ -6,6 +6,13 @@ import torch
 
 from contracts.api import messages as msg
 
+from .config import QUAD_COLLISION_RADIUS_M
+
+
+def fixedwing_collision_radius_m(span_m):
+    """The fixed-wing sphere radius is half its design span (plan-sim §10.2)."""
+    return span_m / 2
+
 
 @dataclass
 class Judgement:
@@ -15,6 +22,7 @@ class Judgement:
     reason: torch.Tensor
     outcome_est: torch.Tensor
     truth_sep: torch.Tensor
+    truth_sep_3d: torch.Tensor
 
 
 def _terminal_wins(cfg, fw_bad, quad_bad, reach, tag, timeout):
@@ -39,7 +47,7 @@ def _outcome(fw_bad, quad_bad, fw_reason, quad_reason, reach, tag, timeout):
     return code, winner, reason
 
 
-def judge(cfg, timeout_tick, state, fw, quad, active, battery_event):
+def judge(cfg, timeout_tick, state, fw, quad, active, battery_event, *, fixedwing_radius_m=None, quad_ceiling_m=None):
     deadline = state.tick >= timeout_tick
     speed_exit = fw.exit_axes.any(-1) | (fw.off_map & ~fw.nonfinite)
     structural = (fw.load > cfg.max_load) | (fw.load < cfg.min_load)
@@ -52,23 +60,42 @@ def judge(cfg, timeout_tick, state, fw, quad, active, battery_event):
     ground = quad.truth_pos[:, 2] <= 0
     est_ground = quad.est_pos[:, 2] <= 0
     quad_status = quad.status != 0
-    quad_nonfinite = ~truth_finite | ~est_finite
-    quad_bad = quad_nonfinite | ground | quad_status
-    sep = (fw.pos[:, :2] - quad.truth_pos[:, :2]).norm(dim=-1)
-    sep_est = (fw.pos[:, :2] - quad.est_pos[:, :2]).norm(dim=-1)
+    quad_nonfinite = ~truth_finite
+    if fixedwing_radius_m is None:
+        quad_nonfinite = quad_nonfinite | ~est_finite
+    above_fence = quad.truth_pos[:, 2] > quad_ceiling_m if quad_ceiling_m is not None else torch.zeros_like(active)
+    est_above_fence = quad.est_pos[:, 2] > quad_ceiling_m if quad_ceiling_m is not None else torch.zeros_like(active)
+    if cfg.enforce_quad_nogo:
+        marker_xy = state.marker[:, :2]
+        quad_nogo = (quad.truth_pos[:, :2] - marker_xy).norm(dim=-1) < cfg.start_nogo_m
+        est_nogo = (quad.est_pos[:, :2] - marker_xy).norm(dim=-1) < cfg.start_nogo_m
+    else:
+        quad_nogo = est_nogo = torch.zeros_like(active)
+    quad_bad = quad_nonfinite | ground | above_fence | quad_status | quad_nogo
+    delta = fw.pos - quad.truth_pos
+    delta_est = fw.pos - quad.est_pos
+    sep = delta[:, :2].norm(dim=-1)
+    sep_3d = delta.norm(dim=-1)
     reach = ((fw.pos[:, :2] - state.marker[:, :2]).norm(dim=-1) <= cfg.reach_m) & ~fw_bad
-    tag = sep <= cfg.tag_m
-    tag_est = sep_est <= cfg.tag_m
+    if fixedwing_radius_m is None:
+        tag = sep <= cfg.tag_m
+        tag_est = delta_est[:, :2].norm(dim=-1) <= cfg.tag_m
+    else:
+        tag_radius = fixedwing_radius_m + QUAD_COLLISION_RADIUS_M
+        tag = sep_3d <= tag_radius
+        tag_est = delta_est.norm(dim=-1) <= tag_radius
     fw_reason = torch.where(speed_exit, msg.EV_FW_MODEL_EXIT + 1, 0)
     fw_reason = torch.where(structural, msg.EV_FW_STRUCTURAL + 1, fw_reason)
     fw_reason = torch.where(fw.ground, msg.EV_FW_GROUND + 1, fw_reason)
     fw_reason = torch.where(fw.nonfinite, msg.EV_NONFINITE + 1, fw_reason)
-    quad_reason = torch.where(quad_status, msg.EV_QUAD_STATUS + 1, 0)
+    quad_reason = torch.where(quad_nogo, msg.EV_QUAD_NOGO + 1, 0)
+    quad_reason = torch.where(above_fence, msg.EV_QUAD_FENCE + 1, quad_reason)
+    quad_reason = torch.where(quad_status, msg.EV_QUAD_STATUS + 1, quad_reason)
     quad_reason = torch.where(ground, msg.EV_QUAD_GROUND + 1, quad_reason)
     quad_reason = torch.where(quad_nonfinite, msg.EV_NONFINITE + 1, quad_reason)
     wins = _terminal_wins(cfg, fw_bad, quad_bad, reach, tag, deadline)
     outcome, winner, reason = _outcome(fw_bad, quad_bad, fw_reason, quad_reason, *wins, deadline)
-    est_bad = ~est_finite | est_ground | quad_status
+    est_bad = ~est_finite | est_ground | est_above_fence | quad_status | est_nogo
     est_wins = _terminal_wins(cfg, fw_bad, est_bad, reach, tag_est, deadline)
     outcome_est, _, _ = _outcome(fw_bad, est_bad, fw_reason, quad_reason, *est_wins, deadline)
     no_event = torch.zeros_like(active)
@@ -82,15 +109,15 @@ def judge(cfg, timeout_tick, state, fw, quad, active, battery_event):
                 structural,
                 speed_exit,
                 no_event,
+                above_fence,
                 no_event,
                 no_event,
                 no_event,
                 no_event,
-                no_event,
-                no_event,
+                quad_nogo,
                 quad_status,
                 fw.nonfinite | quad_nonfinite,
-                no_event,
+                no_event,  # Reserved legacy tripwire event index.
                 battery_event,
                 ground,
             ),
@@ -98,4 +125,4 @@ def judge(cfg, timeout_tick, state, fw, quad, active, battery_event):
         )
         & active[:, None]
     )
-    return Judgement(events, outcome, winner, reason, outcome_est, sep)
+    return Judgement(events, outcome, winner, reason, outcome_est, sep, sep_3d)

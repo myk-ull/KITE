@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Airleague | Paired pilot replays</title>
+<style>
+:root{color-scheme:light;--ink:#152b35;--sub:#4b5e61;--paper:#f4f0e7;--line:#bdc4bd;--lqr:#92502c;--pilot:#006a73}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Georgia,serif}
+main{width:min(1250px,calc(100% - 32px));margin:0 auto 40px} header{padding:30px 0 15px;border-bottom:3px solid var(--ink)}
+h1{font-size:clamp(36px,6vw,68px);margin:0;font-weight:400;letter-spacing:-.055em} h2{margin:0;font-weight:400}
+.meta,.controls,figcaption,output{font:13px/1.5 ui-monospace,monospace;color:var(--sub)}
+.controls{display:flex;gap:12px 16px;align-items:center;flex-wrap:wrap;padding:16px 0}
+select,button{font:inherit;color:var(--ink);background:#fffaf1;border:1px solid #8b9a96;padding:5px 8px}
+figure{margin:0;background:#fffcf5;border:1px solid var(--line);padding:10px}
+figcaption{padding:0 0 6px 2px}canvas{display:block;width:100%;height:420px}
+#altitude{height:215px}.views{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px}
+.key{margin-left:auto;display:flex;gap:14px;align-items:center}.key b{font-weight:600}.key b::before{content:'';display:inline-block;width:20px;border-top:2px solid;margin-right:6px;vertical-align:middle}
+.lqr{color:var(--lqr)} .lqr::before{border-top-style:dashed!important}.pilot{color:var(--pilot)}
+.slider{display:flex;align-items:center;gap:10px;margin-top:12px}.slider input{width:100%;accent-color:var(--pilot)}output{min-width:80px}
+@media(max-width:790px){.views{grid-template-columns:1fr}.key{margin-left:0}canvas{height:350px}}
+</style>
+<main>
+<header>
+  <h1>Paired pilot replays</h1>
+  <div id="checkpoint" class="meta"></div>
+</header>
+<div class="controls">
+  <label>Map <select id="map"></select></label>
+  <label>Scenario <select id="course"></select></label>
+  <button id="play" type="button">Play</button>
+  <label>Speed <select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option></select></label>
+  <div class="key"><b class="lqr">LQR</b><b class="pilot">Pilot</b></div>
+</div>
+<div class="views">
+  <figure><figcaption>Ground track · ENU metres</figcaption><canvas id="track" role="img" aria-label="Paired ground tracks"></canvas></figure>
+  <figure><figcaption>Altitude above map datum · metres</figcaption><canvas id="altitude" role="img" aria-label="Paired altitude profiles"></canvas>
+  <div class="meta" id="events"></div></figure>
+</div>
+<div class="slider"><input id="time" type="range" min="0" value="0" aria-label="Replay time"><output id="clock">0.0 s</output></div>
+<p class="meta" id="identity"></p>
+</main>
+<script>
+const data = /* PHASE_A_DATA */;
+const get = id => document.getElementById(id);
+const selection = data.selection;
+const css = getComputedStyle(document.documentElement);
+const colors = ['--lqr','--pilot'].map(key => css.getPropertyValue(key));
+get('checkpoint').textContent = `Selected update ${selection.update} · ${(selection.authority*100).toFixed(0)}% residual authority`;
+function setOptions(id,keys) {
+  get(id).replaceChildren(...keys.map(key=>new Option(key.replaceAll('_',' '),key)));
+}
+setOptions('map',Object.keys(data.maps));
+setOptions('course',Object.keys(Object.values(data.maps)[0].lqr.courses));
+let replay, traces, bounds, playing = false, last = 0, time = 0;
+const slider = get('time');
+function extent(values) {
+  let lo=Infinity,hi=-Infinity;
+  for (const value of values) {lo=Math.min(lo,value);hi=Math.max(hi,value);}
+  const pad = (hi-lo || 1)*.08;
+  return [lo-pad,hi+pad];
+}
+function load() {
+  replay = data.maps[get('map').value];
+  const name = get('course').value;
+  traces = [replay.lqr.courses[name], replay.pilot.courses[name]];
+  const coords = traces.flatMap(trace => [...trace.position,...(trace.target ? [trace.target] : [])]);
+  bounds = [0,1,2].map(axis => extent(coords.map(p => p[axis])));
+  time = 0;
+  slider.step = replay.lqr.dt;
+  slider.max = Math.max(...traces.map(trace => (trace.position.length-1)*replay.lqr.dt));
+  get('identity').textContent = `Seed ${replay.lqr.seed} · confirmed held-out design ${replay.lqr.design_hash}`;
+  get('events').textContent = traces.map((trace,i) => {
+    const outcome = trace.events.map(e=>e.replaceAll('_',' ')).join(', ') || (trace.captured ? 'captured' : 'course end');
+    return `${i===0?'LQR':'Pilot'} ${(trace.duration_s ?? trace.last_tick*.01).toFixed(2)} s · ${outcome}`;
+  }).join('    /    ');
+  draw();
+}
+function pane(id) {
+  const canvas = get(id), ratio = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(ratio,ratio);ctx.font='10px ui-monospace,monospace';ctx.lineWidth=1;
+  return {ctx,w,h};
+}
+function curve(ctx, arr, fx, fy, index, until, opacity) {
+  ctx.globalAlpha = opacity;ctx.strokeStyle=colors[index];ctx.lineWidth=2;
+  ctx.setLineDash(index===0?[4,4]:[]);ctx.beginPath();
+  for (let i=0;i<=until;i++) {
+    const p=arr[i], x=fx(p,i), y=fy(p,i);
+    if (i)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+  }
+  ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+  if (opacity===1) {
+    ctx.beginPath();ctx.fillStyle=colors[index];
+    ctx.arc(fx(arr[until],until),fy(arr[until],until),3.5,0,Math.PI*2);ctx.fill();
+  }
+}
+function line(ctx,x0,y0,x1,y1) {
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+}
+function grid(ctx, axes, x, y, box) {
+  const [left,right,top,bottom]=box;
+  ctx.lineWidth=1;ctx.strokeStyle='#dedfd6';ctx.fillStyle='#4b5e61';
+  for (let i=0;i<=4;i++) {
+    const f=i/4, a=axes[0][0]+f*(axes[0][1]-axes[0][0]), b=axes[1][0]+f*(axes[1][1]-axes[1][0]);
+    line(ctx,x(a),top,x(a),bottom);line(ctx,left,y(b),right,y(b));
+    ctx.textAlign='center';ctx.fillText(Math.round(a),x(a),bottom+14);
+    ctx.textAlign='right';ctx.fillText(Math.round(b),left-5,y(b)+3,37);
+  }
+  ctx.textAlign='left';
+}
+function draw() {
+  const step=Math.floor(time/replay.lqr.dt + 1e-6);
+  slider.value=time;get('clock').textContent=time.toFixed(1)+' s';
+  {
+    const {ctx,w,h}=pane('track');
+    const [[e0,e1],[n0,n1]]=bounds;
+    const scale=Math.min((w-70)/(e1-e0),(h-36)/(n1-n0));
+    const east=e=>(w+34)/2+(e-(e0+e1)/2)*scale;
+    const north=n=>h/2-(n-(n0+n1)/2)*scale;
+    grid(ctx,bounds,east,north,[east(e0),east(e1),north(n1),north(n0)]);
+    if (traces[0].target) {
+      const [eastM,northM]=traces[0].target, u=east(eastM),v=north(northM);
+      ctx.strokeStyle='#273943';line(ctx,u-6,v,u+6,v);line(ctx,u,v-6,u,v+6);
+    }
+    for (const [i,trace] of traces.entries()) {
+      const fx=p=>east(p[0]),fy=p=>north(p[1]), end=trace.position.length-1;
+      curve(ctx,trace.position,fx,fy,i,end,.23);
+      curve(ctx,trace.position,fx,fy,i,Math.min(step,end),1);
+    }
+  }
+  {
+    const {ctx,w,h}=pane('altitude');
+    const max=+slider.max || 1, [z0,z1]=bounds[2];
+    const x=t=>45+t/max*(w-57), y=z=>h-22-(z-z0)/(z1-z0)*(h-34);
+    grid(ctx,[[0,max],bounds[2]],x,y,[45,w-12,12,h-22]);
+    ctx.strokeStyle='#a6a99f';line(ctx,x(time),12,x(time),h-22);
+    for (const [i,trace] of traces.entries()) {
+      const fx=(_,j)=>x(j*replay.lqr.dt),fy=p=>y(p[2]), end=trace.position.length-1;
+      curve(ctx,trace.position,fx,fy,i,end,.23);
+      curve(ctx,trace.position,fx,fy,i,Math.min(step,end),1);
+    }
+  }
+}
+function setPlaying(active) {
+  playing=active;get('play').textContent=active?'Pause':'Play';last=0;
+  if (active) requestAnimationFrame(frame);
+}
+function frame(now) {
+  if (!playing)return;
+  if (last)time=Math.min(+slider.max,time+(now-last)*+get('speed').value/1000);
+  last=now;draw();
+  if (time>=+slider.max)setPlaying(false);else requestAnimationFrame(frame);
+}
+get('play').addEventListener('click',()=>{
+  if (!playing&&time>=+slider.max)time=0;
+  setPlaying(!playing);
+});
+slider.addEventListener('input',()=>{time=+slider.value;draw();});
+for (const id of ['map','course'])get(id).addEventListener('change',()=>{setPlaying(false);load();});
+window.addEventListener('resize',draw);
+load();
+</script>
+</html>

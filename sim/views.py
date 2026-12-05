@@ -8,6 +8,9 @@ from torch.nn.functional import one_hot
 
 from contracts.api import room_to_game, track
 
+from .config import QUAD_COLLISION_RADIUS_M
+from .rules import fixedwing_collision_radius_m
+
 GRAVITY = 9.80665  # BIPM conventional standard gravity, plan-sim §8.4.
 STALL_MARGIN = 1.4  # MIL-F-8785C Table I, Category B (D), plan-aerodeck §9.1.
 LAYOUTS = 6  # Aerodeck's layout families, in DeckSlots.layout order.
@@ -216,6 +219,8 @@ def raw_views(cfg, timeout_tick, state, fw, quad, slots, terrain, *, history=Non
         "no_go_radius_m": cfg.rules.start_nogo_m,
         "reach_radius_m": cfg.rules.reach_m,
         "tag_radius_m": cfg.rules.tag_m,
+        "fixedwing_collision_radius_m": fixedwing_collision_radius_m(caps["span"]),
+        "quad_collision_radius_m": QUAD_COLLISION_RADIUS_M,
     }
     fixedwing = dict(
         shared,

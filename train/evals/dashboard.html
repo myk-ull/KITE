@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Airleague · Training dashboard</title>
+<style>
+  :root {color-scheme: dark; background: #0e1719; color: #edf3eb; font-family: "Avenir Next", Avenir, sans-serif;
+    --grid: #344345; --muted: #a0b9b4; --wing: #f4bf75; --quad: #78d7bf;}
+  * {box-sizing: border-box;}
+  [hidden] {display: none !important;}
+  body {max-width: 90rem; margin: auto; padding: min(5vw, 4rem);}
+  header {display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem;
+    border-bottom: 1px solid var(--grid); padding-bottom: 1.4rem;}
+  h1 {font-family: "Iowan Old Style", Georgia, serif; font-size: clamp(2.2rem, 5vw, 4.2rem); font-weight: 400;
+    letter-spacing: -.04em; margin: 0;}
+  h2 {font-size: 1.15rem; font-weight: 600; margin: 0 0 .8rem;}
+  p {color: var(--muted); margin: .5rem 0;}
+  section {margin-top: 2.2rem;}
+  .legend {display: flex; flex-wrap: wrap; gap: .4rem 1rem; color: var(--muted);}
+  .wing::before, .quad::before {content: ""; display: inline-block; width: .8em; height: .25em; margin: 0 .35em .22em 0;}
+  .wing::before {background: var(--wing);} .quad::before {background: var(--quad);}
+  .grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1rem 1.5rem;}
+  .meter {border-top: 1px solid var(--grid); padding: .9rem 0 .3rem; min-width: 0;}
+  .meter canvas {width: 100%; height: 10rem; display: block;}
+  .meter output {display: block; min-height: 1.5rem; color: var(--muted); font-family: "Menlo", monospace; font-size: .72rem;}
+  .toolbar {display:flex; align-items: end; gap: 1rem; flex-wrap: wrap; margin: 1rem 0;}
+  .toolbar label {display: grid; gap: .25rem; color: var(--muted);}
+  select, a {font: inherit; color: #a6f4dd;}
+  select {background: #172527; border: 1px solid var(--grid); border-radius: .15rem; padding: .4rem;}
+  .scroll {overflow-x: auto;}
+  table {width: 100%; border-collapse: collapse; text-align: right; font-variant-numeric: tabular-nums;}
+  th, td {padding: .65rem .6rem; border-bottom: 1px solid var(--grid); white-space: nowrap;}
+  th:first-child, td:first-child, td:last-child, th:last-child {text-align: left;}
+  th {color: var(--muted); font-size: .8rem;}
+  td {font-size: .9rem;}
+  summary {cursor: pointer;} details p {margin: .25rem 0 0; font-size: .8rem;}
+  footer {color: var(--muted); margin: 1.8rem 0 0; font-size: .85rem;}
+</style>
+<header>
+  <div><h1>Airleague</h1><p id="status"></p></div>
+  <div class="legend"><span class="wing">Fixed-wing</span><span class="quad">Quad</span></div>
+</header>
+<main>
+  <section aria-labelledby="panel-heading">
+    <h2 id="panel-heading">Fixed-anchor panel</h2>
+    <div class="grid" id="anchors"></div>
+    <div class="toolbar">
+      <label>Checkpoint <select id="round"></select></label>
+      <label>Terrain <select id="map"><option value="">Both maps</option>
+        <option value="blue_mountains">Blue Mountains</option><option value="flat">Flat</option></select></label>
+      <a id="replay" hidden>Open episode replays</a>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Terrain / pairing</th><th>Episodes</th><th>Fixed-wing wins</th><th>Quad wins</th>
+          <th>Mean time</th><th>Estimate disagreement</th><th>Outcome mix</th></tr></thead>
+        <tbody id="matchups"></tbody>
+      </table>
+    </div>
+  </section>
+  <section aria-labelledby="optimizer-heading">
+    <h2 id="optimizer-heading">Training updates</h2>
+    <div class="grid" id="training"></div>
+  </section>
+</main>
+<footer>Win rates use every finished episode as the denominator. Outcome details include simultaneous events.</footer>
+<script>
+"use strict";
+const run = /*RUN_DATA*/;
+const wing = "#f4bf75", quad = "#78d7bf";
+const colors = [wing, quad, "#c9b4ee"];
+const element = id => document.getElementById(id);
+const percent = n => (100 * n).toFixed(1) + "%";
+const number = n => Intl.NumberFormat("en", {maximumSignificantDigits: 4}).format(n);
+
+function chart(parent, title, series, limits) {
+  const block = document.createElement("article"), canvas = document.createElement("canvas");
+  const heading = document.createElement("h2"), readout = document.createElement("output");
+  heading.textContent = title;
+  block.className = "meter";
+  canvas.tabIndex = 0;
+  canvas.setAttribute("aria-label", title + " by update. Use arrow keys to inspect points.");
+  block.append(heading, canvas, readout); element(parent).append(block);
+  const rows = series.flatMap(s => s.points);
+  if (!rows.length) { readout.textContent = "Awaiting measurements"; canvas.hidden = true; return; }
+  const maxX = Math.max(...rows.map(x => x[0]));
+  const low = limits?.[0] ?? Math.min(...rows.map(x => x[1]));
+  const high = limits?.[1] ?? Math.max(...rows.map(x => x[1]));
+  const updates = [...new Set(rows.map(point => point[0]))].sort((a, b) => a - b);
+  let selected = maxX;
+  function paint() {
+    const ratio = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w * ratio; canvas.height = h * ratio;
+    const g = canvas.getContext("2d"); g.scale(ratio, ratio);
+    const left = 48, top = 13, bottom = h - 24, right = w - 10;
+    const x = v => left + (right - left) * v / (maxX || 1);
+    const y = v => bottom - (bottom - top) * (v - low) / (high - low || 1);
+    g.font = '10px "Menlo", monospace'; g.textBaseline = "middle";
+    for (let i = 0; i <= 4; i++) {
+      const val = low + i * (high - low) / 4;
+      const at = y(val);
+      g.strokeStyle = "#344345"; g.beginPath(); g.moveTo(left, at); g.lineTo(right, at); g.stroke();
+      g.fillStyle = "#a0b9b4"; g.fillText(limits ? percent(val) : number(val), 1, at);
+    }
+    series.forEach((s, index) => {
+      g.strokeStyle = colors[index]; g.lineWidth = 1.6; g.beginPath();
+      s.points.forEach(([a, b], i) => i ? g.lineTo(x(a), y(b)) : g.moveTo(x(a), y(b)));
+      g.stroke(); g.fillStyle = colors[index];
+      s.points.forEach(([a, b]) => {
+        if (a === selected || s.points.length < 2) {
+          g.beginPath(); g.arc(x(a), y(b), 3, 0, Math.PI * 2); g.fill();
+        }
+      });
+    });
+    g.lineWidth = 1; g.strokeStyle = "#a0b9b4";
+    g.beginPath(); g.moveTo(x(selected), top); g.lineTo(x(selected), bottom); g.stroke();
+    g.fillStyle = "#a0b9b4"; g.fillText("Update " + selected, left, h - 10);
+    readout.textContent = series.map(s => {
+      const point = s.points.find(p => p[0] === selected);
+      return point ? s.label + " " + (limits ? percent(point[1]) : number(point[1])) : "";
+    }).filter(Boolean).join(" · ");
+  }
+  canvas.addEventListener("pointermove", e => {
+    const target = (e.offsetX - 48) / (canvas.clientWidth - 58) * maxX;
+    selected = updates.reduce((best, x) => Math.abs(best - target) < Math.abs(x - target) ? best : x, maxX);
+    paint();
+  });
+  canvas.addEventListener("keydown", e => {
+    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    e.preventDefault();
+    const index = updates.indexOf(selected) + (e.key === "ArrowLeft" ? -1 : 1);
+    selected = updates[Math.min(updates.length - 1, Math.max(0, index))];
+    paint();
+  });
+  new ResizeObserver(paint).observe(canvas);
+}
+
+const sideNames = ["fixedwing", "quad"], labels = ["Fixed-wing", "Quad"];
+const bySide = (metric, phase) => sideNames.map((side, i) => ({label: labels[i], points: run.metrics
+  .filter(row => row.phase === phase && Number.isFinite(row.sides?.[side]?.[metric]))
+  .map(row => [row.run_update, row.sides[side][metric]])}));
+const anchors = ["teacher", "bc", "random", "early"];
+anchors.forEach(anchor => chart("anchors", "vs " + anchor, sideNames.map((side, i) => ({
+  label: labels[i], points: run.evals.flatMap(round => {
+    const pairs = round.matches.filter(match => match[side] === "current" && match[sideNames[1 - i]] === anchor);
+    return pairs.length ? [[round.run_update, pairs.reduce((sum, p) => sum + p.win_rates[side], 0) / pairs.length]] : [];
+  })
+})), [0, 1]));
+chart("training", "Imitation latent MSE", bySide("policy_loss", "bc"));
+chart("training", "Imitation entropy", bySide("entropy", "bc"));
+chart("training", "League policy loss", bySide("policy_loss", "league"));
+chart("training", "League KL", bySide("approx_kl", "league"));
+chart("training", "League entropy", bySide("entropy", "league"));
+chart("training", "League value loss", bySide("value_loss", "league"));
+chart("training", "Transitions per second", [{label: "All lanes", points: run.metrics.map(m => [m.run_update, m.transitions_per_s])}]);
+
+element("status").textContent = run.metrics.length + " updates · " + run.evals.length + " evaluation rounds";
+run.evals.forEach((row, i) => element("round").add(new Option(row.label, i)));
+element("round").disabled = !run.evals.length;
+element("round").value = run.evals.length - 1;
+const pretty = key => key.replaceAll("_", " ");
+function refreshTable() {
+  const index = Number(element("round").value);
+  const round = run.evals[index];
+  const body = element("matchups"); body.replaceChildren();
+  const replay = element("replay");
+  const mirror = location.pathname.includes("/sim/replays/");
+  replay.hidden = !round?.replay || (mirror && index !== run.evals.length - 1);
+  if (!round) return;
+  if (round.replay) replay.href = mirror ? "league_latest.html" : round.replay;
+  for (const match of round.matches) {
+    if (element("map").value && match.map !== element("map").value) continue;
+    const line = body.insertRow();
+    [
+      pretty(match.map) + " · " + match.fixedwing + " / " + match.quad,
+      match.episodes, percent(match.win_rates.fixedwing), percent(match.win_rates.quad),
+      match.mean_episode_s.toFixed(2) + " s", percent(match.truth_estimate_disagreement)
+    ].forEach(value => line.insertCell().textContent = value);
+    const details = document.createElement("details"), summary = document.createElement("summary");
+    summary.textContent = ["reached", "tagged", "timeout"].map(key => key + " " + match.outcomes[key]).join(" · ");
+    const outcomes = document.createElement("p"), events = document.createElement("p");
+    outcomes.textContent = Object.entries(match.outcomes).filter(([key, n]) => n && key.startsWith("crash"))
+      .map(([key, n]) => pretty(key) + " " + n).join(" · ");
+    events.textContent = Object.entries(match.events).filter(([key, n]) => n && !["reached", "tagged", "timeout"].includes(key))
+      .map(([key, n]) => pretty(key) + " " + n).join(" · ");
+    details.append(summary, outcomes, events); line.insertCell().append(details);
+  }
+}
+element("round").addEventListener("change", refreshTable);
+element("map").addEventListener("change", refreshTable);
+refreshTable();
+</script>
+</html>

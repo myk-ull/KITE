@@ -1,4 +1,9 @@
-"""Batched tensor layouts. Quantities use the game frame and seconds."""
+"""Batched tensor layouts. Quantities use the game frame and seconds.
+
+In the 3D collision rules, ``tagged`` signals contact between the vehicle
+spheres. Its event and outcome codes are unchanged. ``tripwire`` is a reserved
+legacy event slot.
+"""
 
 import torch
 

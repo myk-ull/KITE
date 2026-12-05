@@ -1,14 +1,35 @@
 """Scripted policies for the simulated game."""
 
 from dataclasses import dataclass
-from math import pi
+from math import isfinite, pi
 
 import torch
 
-from contracts.api import QUAD_GOAL_SPEED_MPS
+from contracts.api import QUAD_GOAL_SPEED_MPS, room_to_game
 
 from .brains import GoalTransform, inverse_radial_tanh, unit
-from .observe import rotate_z
+from .observe import GRAVITY, PHYSICS_DT_S, _runner_frame, rotate_z
+
+
+@dataclass(frozen=True)
+class TeacherConfig:
+    # Estimated position error, plan-quad §7.3's MLP #2 cfsim mean.
+    # OPEN: no source for a guaranteed error bound under Flow drift.
+    quad_position_margin_m: float = room_to_game(0.13)
+    # Cfsim prior's clipped Flow velocity scale, cfsim_prior.estimate.json.
+    quad_flow_scale_error: float = 0.08
+    # Estimated response horizon, fitted_v1.plant.json pitch +10° p90 rise time.
+    quad_response_s: float = 0.33864099365472794
+    # OPEN: no source. Reserve half of the available load increment above level trim.
+    turn_load_fraction: float = 0.5
+
+    def __post_init__(self):
+        if not isfinite(self.quad_response_s) or self.quad_response_s <= 0:
+            raise ValueError("quad response time must be positive and finite")
+        if not isfinite(self.quad_position_margin_m) or self.quad_position_margin_m < 0:
+            raise ValueError("quad position margin must be nonnegative and finite")
+        if not 0 <= self.quad_flow_scale_error < 1 or not 0 <= self.turn_load_fraction <= 1:
+            raise ValueError("invalid Flow scale error or turn load fraction")
 
 
 @dataclass(frozen=True)
@@ -29,6 +50,9 @@ class TeacherAction:
 class QuadTeacher:
     side = "quad"
 
+    def __init__(self, config=TeacherConfig()):
+        self.config = config
+
     def act(self, tokens, memory=None):
         if tokens.side != self.side:
             raise ValueError("quad teacher requires quad tokens")
@@ -47,16 +71,72 @@ class QuadTeacher:
         # When no intercept exists, aim ahead over the current closing-time scale.
         approach = c.sqrt() / (speed + target_velocity.norm(dim=-1))
         lead = torch.where(has_intercept, intercept, approach).minimum(tokens.view["time_left_s"])
-        target_xy = other[:, :2] + lead[:, None] * target_velocity
+        marker = tokens.view["marker"][:, :2]
+        from_marker = other[:, :2] - marker
+        response = self.config.quad_response_s + tokens.goal_dt_s + PHYSICS_DT_S
+        safe_radius = tokens.view["no_go_radius_m"] + self.config.quad_position_margin_m
+        estimate_velocity = tokens.view["self"][:, 3:6]
+        telemetry = tokens.view.get("telemetry")
+        if telemetry is not None:
+            _, runner_velocity, _ = _runner_frame(tokens.view, telemetry)
+            valid = torch.isfinite(telemetry).all(-1)
+            estimate_velocity = torch.where(valid[:, None], runner_velocity, estimate_velocity)
+            displacement = room_to_game(telemetry[:, :2].norm(dim=-1))
+            # A constant scale s maps true travel to estimated travel. The
+            # worst conversion is division by 1 - the clipped scale error.
+            scale_error = self.config.quad_flow_scale_error
+            safe_radius = safe_radius + torch.where(valid, displacement * scale_error / (1 - scale_error), 0)
+        hold_radius = safe_radius + speed * response
+
+        # If the predicted path enters the hold ring, meet its first crossing.
+        # A negative entry time keeps that approach point while the fixed-wing
+        # passes inside the ring.
+        velocity_sq = target_velocity.square().sum(-1)
+        radial_motion = (from_marker * target_velocity).sum(-1)
+        line_discriminant = radial_motion.square() - velocity_sq * (
+            from_marker.square().sum(-1) - hold_radius**2
+        )
+        moving = velocity_sq > 0
+        line_root = line_discriminant.clamp_min(0).sqrt()
+        denominator = torch.where(moving, velocity_sq, 1)
+        entry = (-radial_motion - line_root) / denominator
+        exit = (-radial_motion + line_root) / denominator
+        crosses = moving & (line_discriminant >= 0) & (exit >= 0) & (entry <= lead)
+        target_offset = from_marker + torch.where(crosses, entry, lead)[:, None] * target_velocity
+
+        quad_offset = tokens.position[:, :2] - marker
+        radius = quad_offset.norm(dim=-1)
+        east = torch.stack((torch.ones_like(radius), torch.zeros_like(radius)), -1)
+        radial = unit(quad_offset, east)
+        target_radius = target_offset.norm(dim=-1).clamp_min(hold_radius)
+        target_xy = marker + unit(target_offset, radial) * target_radius[:, None]
         target = tokens.room.clamp_game(torch.cat((target_xy, tokens.position[:, 2:]), -1))
-        displacement = (target - tokens.position) / (speed * tokens.goal_dt_s)
-        displacement = torch.where(other[:, 6:7].bool(), displacement, 0)
-        latent = inverse_radial_tanh(rotate_z(displacement, -tokens.heading))
+        requested = target[:, :2] - tokens.position[:, :2]
+        requested = unit(requested) * (requested.norm(dim=-1) / response).clamp_max(speed)[:, None]
+        requested = torch.where(other[:, 6:7].bool(), requested, 0)
+        # Apply the hold radius to the route as well as the intercept point.
+        # Its response-distance reserve covers a lagging radial velocity
+        # estimate. The supporting half-plane still allows tangent motion.
+        radial_speed = (estimate_velocity[:, :2] * radial).sum(-1)
+        coast = (-radial_speed).clamp_min(0) * response
+        radial_floor = ((hold_radius + coast - radius) / response).clamp(-speed, speed)
+        radial_request = (requested * radial).sum(-1)
+        radial_command = radial_request.maximum(radial_floor).clamp_max(speed)
+        tangent = requested - radial_request[:, None] * radial
+        tangent_limit = (speed**2 - radial_command.square()).clamp_min(0).sqrt()
+        # Give the radial correction priority within the shared speed limit.
+        tangent_speed = tangent.norm(dim=-1).minimum(tangent_limit)
+        guarded = radial_command[:, None] * radial + tangent_speed[:, None] * unit(tangent)
+        velocity = torch.cat((guarded, torch.zeros_like(radius[:, None])), -1)
+        latent = inverse_radial_tanh(rotate_z(velocity / speed, -tokens.heading))
         return TeacherAction(latent, GoalTransform.from_tokens(tokens)), tokens.critic, memory
 
 
 class FixedWingTeacher:
     side = "fixedwing"
+
+    def __init__(self, config=TeacherConfig()):
+        self.config = config
 
     @staticmethod
     def _terrain_course(view, course):
@@ -89,28 +169,71 @@ class FixedWingTeacher:
             raise ValueError("fixed-wing teacher requires fixed-wing tokens")
         view = tokens.view
         self_track, quad = view["self"], view["other"]
-        trim, turn_radius = view["capability"]["trim_speed"], view["capability"]["turn_radius"]
+        trim = view["capability"]["trim_speed"].clamp(tokens.speed_min, tokens.speed_max)
+        limit_radius = view["capability"]["turn_radius"]
         heading_vector = torch.stack((tokens.heading.cos(), tokens.heading.sin()), -1)
-        marker = unit(view["marker"][:, :2] - tokens.position[:, :2], heading_vector)
-        away = tokens.position[:, :2] - quad[:, :2]
+        track = unit(self_track[:, 3:5], heading_vector)
+        to_marker = view["marker"][:, :2] - tokens.position[:, :2]
+        marker = unit(to_marker, track)
+        distance = to_marker.norm(dim=-1)
+
+        # Plan-sim §8.4 coordinated-turn radius, with lift proportional to V².
+        # Use both the structural load encoded in the view and this deck's
+        # equivalent level-trim speed, which leaves its stall margin intact.
+        structural_load = torch.hypot(torch.ones_like(trim), trim.square() / (GRAVITY * limit_radius))
+        speed_load = (trim / tokens.speed_min).square().clamp_min(1)
+        turning_load = torch.lerp(torch.ones_like(trim), structural_load.minimum(speed_load),
+                                  self.config.turn_load_fraction)
+        course_rate = GRAVITY * (turning_load.square() - 1).clamp_min(0).sqrt() / trim
+
+        away = tokens.position - quad[:, :3]
         separation = away.norm(dim=-1)
-        away_unit = unit(away, heading_vector)
-        relative_speed = self_track[:, 3:5] - quad[:, 3:5]
-        closing_speed = -(relative_speed * away_unit).sum(-1).clamp_max(0)
-        tag_radius = view["tag_radius_m"]
-        # The time to turn through one radian is r/V. Begin steering away
-        # when the closing time to the tag radius fits inside that interval.
-        closing_range = closing_speed * turn_radius / trim
-        remaining = (separation - tag_radius).clamp_min(0)
-        weight = (1 - remaining / torch.where(closing_range > 0, closing_range, 1)).clamp(0, 1)
-        close = ((closing_range > 0) | (separation <= tag_radius)) & quad[:, 6].bool()
-        weight = torch.where(close, weight, 0)
+        relative_velocity = self_track[:, 3:6] - quad[:, 3:6]
+        approach = -(relative_velocity * away).sum(-1)
+        closing_speed = approach / torch.where(separation > 0, separation, 1)
+        radius = view["fixedwing_collision_radius_m"] + view["quad_collision_radius_m"]
+        speed_squared = relative_velocity.square().sum(-1)
+        closest_time = approach / torch.where(speed_squared > 0, speed_squared, 1)
+        closest = away + relative_velocity * closest_time[:, None]
         left = torch.stack((-marker[:, 1], marker[:, 0]), -1)
-        turn = torch.where((left * away_unit).sum(-1, keepdim=True) >= 0, left, -left)
-        direction = torch.lerp(marker, turn, weight[:, None])
-        course = torch.atan2(direction[:, 1], direction[:, 0])
+        turn_side = torch.where((left * away[:, :2]).sum(-1) < 0, -1, 1)
+        collision_angle = (radius / separation.clamp_min(radius)).asin()
+        reach_time = distance / trim
+        # The sphere's apparent size and the available turn angle define
+        # when a predicted close pass warrants leaving the marker course.
+        closing = (closing_speed > 0) & quad[:, 6].bool()
+        closing_time = (separation - radius).clamp_min(0) / torch.where(closing, closing_speed, 1)
+        offset = (collision_angle - closing_time * course_rate).clamp_min(0).minimum(course_rate * reach_time)
+        near_quad = closing & (closest.norm(dim=-1) <= radius) & (offset > 0)
+        bearing = torch.atan2(marker[:, 1], marker[:, 0]) + torch.where(near_quad, turn_side * offset, 0)
+        track_course = torch.atan2(track[:, 1], track[:, 0])
+        error = bearing - track_course
+        error = torch.atan2(error.sin(), error.cos())
+        max_correction = course_rate * reach_time
+        course = track_course + error.clamp(-max_correction, max_correction)
         course, climb = self._terrain_course(view, course)
-        speed = torch.lerp(trim, tokens.speed_max, weight).clamp(tokens.speed_min, tokens.speed_max)
+        # Climb away from a quad below the fixed-wing using the deck's
+        # excess-power climb rate and the time left to gain vertical clearance.
+        can_climb_away = near_quad & (away[:, 2] >= 0) & (closest[:, 2] >= 0)
+        avoidance_climb = (radius - closest[:, 2]).clamp_min(0) / closest_time.clamp_min(tokens.goal_dt_s)
+        avoidance_climb = avoidance_climb.minimum(view["capability"]["climb_rate"])
+        climb = climb.maximum(torch.where(can_climb_away, avoidance_climb, 0))
+        previous_xy = unit(view["last_goal"][:, 3:5], track)
+        previous_course = torch.atan2(previous_xy[:, 1], previous_xy[:, 0])
+        change = course - previous_course
+        change = torch.atan2(change.sin(), change.cos())
+        course_step = course_rate * tokens.goal_dt_s
+        # Slew the close-quad correction. A direct marker bearing already
+        # changes continuously, and LQR starts with no course-rate history.
+        slewed_course = previous_course + change.clamp(-course_step, course_step)
+        course = torch.where(near_quad & ~tokens.episode_start, slewed_course, course)
+        # Ease from the sampled launch trim to cruise. At small flight-path
+        # angles the deck's excess power gives dV/dt = g * climb_rate / V.
+        # A synchronized prior Goal is present at reset and throughout rollout.
+        previous_speed = view["last_goal"][:, 3:6].norm(dim=-1).clamp(tokens.speed_min, tokens.speed_max)
+        acceleration = GRAVITY * view["capability"]["climb_rate"] / trim
+        speed_step = acceleration * tokens.goal_dt_s
+        speed = previous_speed + (trim - previous_speed).clamp(-speed_step, speed_step)
         horizontal = (speed.square() - climb.square()).clamp_min(0).sqrt()
         direction = torch.stack((horizontal * course.cos(), horizontal * course.sin(), climb), -1) / speed[:, None]
         # Lead the waypoint by the distance flown during this Goal interval.
@@ -118,5 +241,6 @@ class FixedWingTeacher:
         speed_width = tokens.speed_max - tokens.speed_min
         target_speed = 2 * (speed - tokens.speed_min) / torch.where(speed_width > 0, speed_width, 1) - 1
         last_inside = torch.nextafter(torch.ones_like(target_speed), torch.zeros_like(target_speed))
-        latent = torch.cat((inverse_radial_tanh(waypoint), target_speed.clamp(-last_inside, last_inside).atanh()[:, None]), -1)
+        speed_latent = target_speed.clamp(-last_inside, last_inside).atanh()
+        latent = torch.cat((inverse_radial_tanh(waypoint), speed_latent[:, None]), -1)
         return TeacherAction(latent, GoalTransform.from_tokens(tokens)), tokens.critic, memory

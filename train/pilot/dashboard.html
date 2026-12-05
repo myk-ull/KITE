@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Airleague | Phase A flight metrics</title>
+<style>
+:root{color-scheme:light;--ink:#152b35;--sub:#4b5e61;--paper:#f4f0e7;--line:#c9cac3;--lqr:#8e4d29;--pilot:#006a73}
+*{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Georgia,serif}
+main{width:min(1280px,calc(100% - 36px));margin:0 auto 48px} header{padding:35px 0 19px;border-bottom:3px solid var(--ink)}
+h1{font-size:clamp(35px,6vw,72px);margin:0;font-weight:400;letter-spacing:-.055em} h2{font-size:27px;font-weight:400;margin:0}
+p{margin:7px 0;color:var(--sub)} .status,.controls,th,td,.key,figcaption,output{font:13px/1.5 ui-monospace,monospace}
+section{padding:23px 0;border-bottom:1px solid var(--line)} .head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.controls,.key{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+select,button{font:inherit;color:var(--ink);background:#fffaf1;border:1px solid #8c9a96;padding:5px 8px}
+.key b{font-weight:600;white-space:nowrap}.key b::before{content:"";display:inline-block;width:24px;vertical-align:middle;margin-right:6px;border-top:2px solid}
+.lqr{color:var(--lqr)} .lqr::before{border-top-style:dashed!important}.pilot{color:var(--pilot)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin-top:13px}
+figure{margin:0;border:1px solid var(--line);background:#fffcf5;padding:10px}
+figcaption{color:var(--sub);padding:0 1px 5px} canvas{width:100%;height:148px;display:block}
+.scroller{overflow:auto;margin-top:12px} table{width:100%;border-collapse:collapse;white-space:nowrap}
+td,th{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left} th{font-weight:600;background:#e8e9df} tr:last-child td{border:0}
+.status{display:flex;gap:8px 28px;flex-wrap:wrap;padding:12px 0 0;color:var(--sub)}
+</style>
+<main>
+<header>
+  <h1>Phase A flight metrics</h1>
+  <div id="status" class="status"></div>
+</header>
+<section>
+  <div class="head"><h2>Held-out flights</h2><div class="key"><b class="lqr">LQR</b><b class="pilot">Pilot</b></div></div>
+  <div class="controls">
+    <label>Map <select id="map"></select></label>
+    <label>Scenario <select id="scenario"></select></label>
+    <label>Table update <select id="update"></select></label>
+  </div>
+  <div id="flight-charts" class="charts"></div>
+  <div class="scroller"><table id="table"></table></div>
+  <p>Cells show LQR → pilot. Saturation is the share of live 100 Hz ticks at a surface or throttle limit. Capture applies to waypoint and marker flights.</p>
+</section>
+<section>
+  <div class="head"><h2>PPO updates</h2><output id="point" aria-live="polite"></output></div>
+  <div id="train-charts" class="charts"></div>
+</section>
+<section>
+  <h2>Authority decisions</h2>
+  <p id="selection"></p>
+  <div class="scroller"><table id="stages"></table></div>
+</section>
+</main>
+<script>
+const data = /* PHASE_A_DATA */;
+const byId = id => document.getElementById(id);
+const base = data.evals.find(row => row.is_baseline);
+const evaluations = data.evals.filter(row => !row.is_baseline);
+const firstMap = Object.keys(base.maps)[0];
+const scenarioNames = Object.keys(base.maps[firstMap].overall.scenarios);
+const columns = n => n == null ? '—' : n.toFixed(2);
+const pct = n => n == null ? '—' : (n * 100).toFixed(1) + '%';
+const authority = n => (n * 100).toFixed(0) + '%';
+const num = n => n == null ? '—' : n.toLocaleString();
+const css = getComputedStyle(document.documentElement);
+const pilotColor = css.getPropertyValue('--pilot');
+const lqrColor = css.getPropertyValue('--lqr');
+const selected = data.selection;
+byId('status').textContent = [
+  'Selected update ' + selected.update + ' · ' + authority(selected.authority) + ' authority',
+  'Panel score ' + columns(selected.score) + ' m · LQR ' + columns(selected.lqr_score) + ' m',
+].join('   /   ');
+byId('selection').textContent = selected.selection;
+function options(id, entries) {
+  const select = byId(id);
+  select.replaceChildren(...entries.map(([value, label]) => new Option(label, value)));
+}
+options('map', Object.keys(base.maps).map(map => [map, map.replaceAll('_', ' ')]));
+options('scenario', [['combined', 'All scenarios'], ...scenarioNames.map(name => [name, name])]);
+options('update', evaluations.map(row => [row.update, `${row.update} · ${authority(row.authority)}`]).reverse());
+if (!evaluations.length) options('update', [[0, 'LQR baseline']]);
+
+function table(el, headers, rows) {
+  const add = (parent, tag, values) => {
+    const row = parent.insertRow();
+    for (const value of values) {
+      const cell = document.createElement(tag);
+      cell.textContent = value;
+      row.append(cell);
+    }
+  };
+  el.replaceChildren();
+  add(el.createTHead(), 'th', headers);
+  const body = el.createTBody();
+  for (const row of rows) add(body, 'td', row);
+}
+table(byId('stages'), ['Authority', 'Last update', 'Last score (m)', 'Last passed', 'Accepted score (m)', 'Retained'],
+  data.stages.map(row => [authority(row.authority), row.last_update, columns(row.last_score),
+    row.last_passes_lqr ? 'Yes' : 'No', columns(row.accepted_score), authority(row.retained_authority)]));
+
+const chart = (area, title) => {
+  const box = document.createElement('figure');
+  const label = document.createElement('figcaption');
+  label.textContent = title;
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', title + ' by update');
+  box.append(label,canvas);
+  byId(area).append(box);
+  return canvas;
+};
+const evalMetrics = [
+  ['Cross-track p95 (m)', row => row.cross_track_m_p50_p95[1]],
+  ['Point capture rate', row => row.capture_rate],
+  ['Median capture time (s)', row => row.waypoint_capture_s[0]],
+  ['Physical termination rate', row => row.physical_termination_rate],
+  ['Saturation rate', row => row.saturation_rate],
+];
+const trainMetrics = [
+  ['Policy loss', row => row.optimizer.policy_loss],
+  ['Normalized value loss', row => row.optimizer.value_loss],
+  ['Approximate KL', row => row.optimizer.approx_kl],
+  ['Entropy (nats per transition)', row => row.optimizer.entropy],
+  ['Gradient norm', row => row.optimizer.grad_norm],
+  ['Brain transitions / s', row => row.transitions_per_s],
+  ['Learning rate', row => row.learning_rate],
+  ['Residual authority', row => row.authority],
+];
+const evalCharts = evalMetrics.map(([label]) => chart('flight-charts', label));
+const trainCharts = trainMetrics.map(([label]) => chart('train-charts', label));
+function plot(canvas, points, baseline, guide, hoverLabel = '') {
+  const ratio = window.devicePixelRatio || 1;
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(ratio,ratio);
+  ctx.font = '10px ui-monospace,monospace';
+  const finite = points.filter(([,v]) => Number.isFinite(v));
+  const values = [...finite.map(([,v]) => v), ...guide];
+  if (Number.isFinite(baseline)) values.push(baseline);
+  if (!values.length) {
+    ctx.fillStyle = '#4b5e61';
+    ctx.fillText('No samples',12,25);
+    return;
+  }
+  const low = Math.min(...values), high = Math.max(...values);
+  const padding = (high - low || Math.abs(high) || 1) * .07;
+  const x0 = 54, x1 = width - 11, y0 = 10, y1 = height - 20;
+  const maxUpdate = Math.max(1, ...points.map(([u]) => u));
+  const x = u => x0 + (x1 - x0) * u / maxUpdate;
+  const y = v => y1 - (y1-y0) * (v-low+padding)/(high-low+2*padding);
+  function line(a,b,c,d,color,dash=[]) {
+    ctx.strokeStyle=color;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();
+  }
+  for (const value of [...new Set([low,(low+high)/2,high])]) {
+    line(x0,y(value),x1,y(value),'#e3e1d8');
+    ctx.fillStyle='#4b5e61';
+    ctx.fillText(Number(value.toPrecision(3)).toString(),1,y(value)+3,50);
+  }
+  ctx.fillText('0',x0,y1+15);
+  ctx.textAlign='right';ctx.fillText(maxUpdate,x1,y1+15);ctx.textAlign='left';
+  for (const value of guide) line(x0,y(value),x1,y(value),'#688180',[2,3]);
+  if (Number.isFinite(baseline)) line(x0,y(baseline),x1,y(baseline),lqrColor,[5,3]);
+  ctx.lineWidth=1.6;ctx.setLineDash([]);ctx.strokeStyle=pilotColor;ctx.beginPath();
+  let connected=false;
+  for (const [u,v] of points) {
+    if (!Number.isFinite(v)) {connected=false;continue;}
+    if (connected) ctx.lineTo(x(u),y(v)); else ctx.moveTo(x(u),y(v));
+    connected=true;
+  }
+  ctx.stroke();
+  if (!hoverLabel) {
+    ctx.fillStyle=pilotColor;
+    for (const [u,v] of finite) {ctx.beginPath();ctx.arc(x(u),y(v),2.6,0,2*Math.PI);ctx.fill();}
+  } else {
+    canvas.onpointermove = event => {
+      const update = (event.offsetX - x0)/(x1-x0)*maxUpdate;
+      if (!finite.length) return;
+      const closest = finite.reduce((a,b) => Math.abs(a[0]-update) <= Math.abs(b[0]-update) ? a : b);
+      byId('point').textContent = `Update ${closest[0]} · ${hoverLabel} · ${Number(closest[1].toPrecision(4))}`;
+    };
+  }
+}
+function metrics(row,map,kind) {
+  const overall = row.maps[map].overall;
+  return kind === 'combined' ? overall.combined : overall.scenarios[kind];
+}
+function draw() {
+  const map = byId('map').value, kind = byId('scenario').value;
+  const reference = metrics(base,map,kind);
+  const row = evaluations.find(item => item.update === +byId('update').value) || base;
+  for (const [i,[,access]] of evalMetrics.entries()) {
+    plot(evalCharts[i], evaluations.map(value => [value.update,access(metrics(value,map,kind))]), access(reference), []);
+  }
+  for (const [i,[label,access]] of trainMetrics.entries()) {
+    plot(trainCharts[i],data.metrics.map(value => [value.update,access(value)]),null,
+         label === 'Approximate KL' ? [0.01,0.02] : [],label);
+  }
+  const paired = (a,b,access,format) => `${format(access(a))} → ${format(access(b))}`;
+  const rows = (kind === 'combined' ? ['combined',...scenarioNames] : [kind]).map(name => {
+    const a = metrics(base,map,name), b = metrics(row,map,name);
+    return [name === 'combined' ? 'All scenarios' : name, num(a.flights),
+      paired(a,b,x=>x.cross_track_m_p50_p95[1],columns),
+      paired(a,b,x=>x.capture_rate,pct), paired(a,b,x=>x.waypoint_capture_s[0],columns),
+      paired(a,b,x=>x.physical_termination_rate,pct), paired(a,b,x=>x.physical_rates_by_reason.ground,pct),
+      paired(a,b,x=>x.physical_rates_by_reason.structural,pct),paired(a,b,x=>x.physical_rates_by_reason.model_exit,pct),
+      paired(a,b,x=>x.physical_rates_by_reason.nonfinite,pct),paired(a,b,x=>x.saturation_rate,pct)];
+  });
+  table(byId('table'), ['Scenario','Flights','Cross-track p95 (m)','Capture','Capture p50 (s)','Physical',
+    'Ground','Structural','Model exit','Nonfinite','Saturation'], rows);
+}
+for (const id of ['map','scenario','update']) byId(id).addEventListener('change', draw);
+window.addEventListener('resize',draw);
+draw();
+</script>
+</html>

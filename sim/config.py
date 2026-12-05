@@ -9,6 +9,16 @@ from contracts.api import RoomConfig, room_to_game
 from fixedwing.api import LOAD_MAX, LOAD_MIN, PilotConfig, PoolConfig
 from quadcopter.api import StubQuadConfig
 
+# Stage 0 room height (external/cfsim/docs/deploy.md §2.4) minus the top
+# margin in external/cfsim/deploy/safety.py RoomConfig.fence_for.
+SIM_ROOM_CEILING_M = 2.5 - 0.5
+
+# Bitcraze Crazyflie 2.1+ datasheet §8 reports 92 mm motor-to-motor.
+# https://www.bitcraze.io/documentation/hardware/crazyflie_2_1_plus/crazyflie_2_1_plus-datasheet.pdf
+# Bitcraze Propeller 47-17 (black) datasheet §1 gives a 47 mm diameter.
+# https://www.bitcraze.io/documentation/hardware/propellers_47_17_black/propellers_47_17_black-datasheet.pdf
+QUAD_COLLISION_RADIUS_M = room_to_game((0.092 + 0.047) / 2)
+
 
 @dataclass(frozen=True)
 class Clock:
@@ -26,7 +36,7 @@ class Clock:
 
 @dataclass(frozen=True)
 class World:
-    room: RoomConfig = field(default_factory=RoomConfig)
+    room: RoomConfig = field(default_factory=lambda: RoomConfig(max_z_m=SIM_ROOM_CEILING_M))
     terrain_path: str = "sim/terrain/blue_mountains.pt"  # S2.
     flat_ground: bool = False  # Spec §§0, 8.5.
     marker_z_m: float = 0.0  # Plan-sim §8.1, marker at the terrain datum.
@@ -38,18 +48,25 @@ class Start:
     range_max_m: float = 250.0  # OPEN: no source. S4 calibration.
     height_agl_m: float = 90.0  # OPEN: no source. S4 calibration.
     heading_spread_deg: float = 10.0  # OPEN: no source. S4 calibration.
+    # Plan-sim §8.4: sample the room box, excluding the square around the
+    # no-go disk when the rule is on. Overrides are S3 calibration geometry.
+    quad_inner_game_m: float | None = None
+    quad_outer_game_m: float | None = None
+    # OPEN: no source. Optional unsigned angular range from the fixed-wing start bearing.
+    quad_relative_bearing_deg: tuple[float, float] | None = None
 
 
 @dataclass(frozen=True)
 class Rules:
     reach_m: float = room_to_game(0.15)  # P2 and plan-sim §10.2.
     tag_m: float = room_to_game(0.5)  # P2 and plan-sim §10.2.
-    start_nogo_m: float = room_to_game(0.8)  # P2, view metadata only.
+    start_nogo_m: float = room_to_game(0.8)  # P2 / architecture D4, plan-sim §10.2.
     min_load: float = LOAD_MIN  # 14 CFR 23.337(b), agreed S7.
     max_load: float = LOAD_MAX  # 14 CFR 23.337(a), agreed S7.
     terminate_reached: bool = True  # Build scope §0.
     terminate_tagged: bool = True  # Build scope §0.
     timeout_s: float | None = None  # If absent, compute the §8.4 time budget from the initial bank.
+    enforce_quad_nogo: bool = True  # Plan-sim §10.2, enabled for G1 onward.
 
 
 @dataclass(frozen=True)
@@ -69,6 +86,16 @@ class SimConfig:
     quad: StubQuadConfig = field(default_factory=StubQuadConfig)
     fallback: str = "error"  # S19, use "bank" to flag and replace rejected rows.
 
+    @property
+    def quad_start_bounds_m(self):
+        inner = self.start.quad_inner_game_m
+        outer = self.start.quad_outer_game_m
+        if inner is None:
+            inner = self.rules.start_nogo_m if self.rules.enforce_quad_nogo else 0.0
+        if outer is None:
+            outer = room_to_game(self.world.room.half_width_m)
+        return inner, outer
+
     def __post_init__(self):
         if self.clock != Clock() or self.quad.dt != self.clock.dt:
             raise ValueError("v0 uses a 100 Hz tick and ten ticks per step")
@@ -83,8 +110,22 @@ class SimConfig:
             and 0 <= start.heading_spread_deg <= 180
         ):
             raise ValueError("start geometry must be finite and start beyond the box diagonal plus tag radius")
-        if not (0 < rules.reach_m and 0 < rules.tag_m and rules.min_load < 0 and rules.max_load > 1):
+        if not (
+            0 < rules.reach_m
+            and 0 < rules.tag_m
+            and 0 < rules.start_nogo_m < math.inf
+            and rules.min_load < 0
+            and rules.max_load > 1
+        ):
             raise ValueError("invalid physical rule settings")
+        inner, outer = self.quad_start_bounds_m
+        no_go = rules.start_nogo_m if rules.enforce_quad_nogo else 0
+        if not no_go <= inner < outer <= room_to_game(room.half_width_m):
+            raise ValueError("quad start square ring must fit between the no-go disk and room box")
+        if start.quad_relative_bearing_deg is not None:
+            lower, upper = start.quad_relative_bearing_deg
+            if not 0 <= lower <= upper <= 180:
+                raise ValueError("relative bearings must be an ordered range within [0, 180] degrees")
         if rules.timeout_s is not None and not 0 < rules.timeout_s < math.inf:
             raise ValueError("timeout must be positive and finite")
         if self.logging.hz not in (self.clock.hz // self.clock.ticks_per_step, self.clock.hz):
@@ -98,11 +139,20 @@ def config_dict(cfg):
 
 
 def load_config(path):
-    return config_from_dict(json.loads(Path(path).read_text()))
+    return config_from_dict(json.loads(Path(path).read_text()), default_quad_nogo=True)
 
 
-def config_from_dict(data):
+def config_from_dict(data, *, default_quad_nogo=False):
     data = dict(data)
+    # Historical episode manifests predate the field. Replay the old rules
+    # when hydrating those snapshots. Fresh configuration defaults to on.
+    rules = dict(data.get("rules", {}))
+    rules.setdefault("enforce_quad_nogo", default_quad_nogo)
+    data["rules"] = rules
+    if "start" in data and data["start"].get("quad_relative_bearing_deg") is not None:
+        start = dict(data["start"])
+        start["quad_relative_bearing_deg"] = tuple(start["quad_relative_bearing_deg"])
+        data["start"] = start
     sections = {
         "clock": Clock,
         "start": Start,

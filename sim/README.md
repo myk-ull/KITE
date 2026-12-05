@@ -57,6 +57,29 @@ from the initial gated bank at construction unless `Rules.timeout_s` is supplied
 The fixed-wing's `design` view starts with aerodeck's aero encoding and appends the remaining continuous and
 one-hot grammar fields. `env.manifest()` records the resolved simulation inputs.
 
+## Rules
+
+The marker is reached within 7.5 m horizontally. The quad no-go ring is
+40 m horizontally. The simulator's room fence tops out at 100 game m
+((2.5 m room height − 0.5 m margin) × 50). The guarded Goal floor is
+15 game m and quad ground contact is at 0 game m. The fixed-wing has no
+height band.
+
+The collision judge takes each lane's fixed-wing radius, half the deck
+span, and compares it plus the quad's 3.475 m radius against the 3D
+centre-to-centre distance on each 100 Hz tick. Sphere contact emits
+`tagged`, a quad win under the existing outcome precedence. `outcome_est`
+uses the quad estimate. The `tripwire` event index is reserved for
+compatibility. The quad dimensions come from the
+[Crazyflie 2.1+ datasheet](https://www.bitcraze.io/documentation/hardware/crazyflie_2_1_plus/crazyflie_2_1_plus-datasheet.pdf)
+and [47-17 propeller datasheet](https://www.bitcraze.io/documentation/hardware/propellers_47_17_black/propellers_47_17_black-datasheet.pdf).
+
+Both side views expose `fixedwing_collision_radius_m` (one value per lane)
+and `quad_collision_radius_m`. The default `GameEnv` call still uses the
+legacy horizontal judge. Collision mode is enabled in the evaluation
+documented in [collision.md](../train/sanity/collision.md) by supplying the
+radius and fence top directly to the tick judge.
+
 ## Logs and replay
 
 Pass `log_mask` to `GameEnv`, then call `close()` to flush finished episodes. Output in
@@ -99,7 +122,7 @@ ticks actually advanced. Both Antioch passes used the same 1,596 registered site
 Both Antioch sweeps reached a CUDA allocator OOM at 327,680 lanes. Each failed allocation requested
 36.78 GiB while the allocator held about 36.7 GiB of reserved, unallocated memory.
 
-The flat CPU demo at seed 0 recorded three tags at 6.49, 3.19, and 4.98 s. The 3.19 s episode replayed
+The flat CPU demo at seed 0 recorded three horizontal tags at 6.49, 3.19, and 4.98 s. The 3.19 s episode replayed
 with the same outcome and bitwise-equal final fixed-wing position and velocity. A room-window export from a
 separate recorded flight contained 72 samples from 10.80 to 17.85 s.
 
