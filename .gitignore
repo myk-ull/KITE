@@ -6,7 +6,7 @@ __pycache__/
 *.egg-info/
 .DS_Store
 
-# data, checkpoints and run outputs never go in git (see ops/paths.md)
+# data, checkpoints and run outputs never go in git (see train/ops/paths.md)
 runs/
 data/
 checkpoints/
@@ -14,3 +14,8 @@ checkpoints/
 *.npz
 *.parquet
 *.mcap
+
+# cfsim keeps its trained models and flight logs in git
+!external/cfsim/**/*.npz
+!external/cfsim/**/*.parquet
+!external/cfsim/**/*.pt

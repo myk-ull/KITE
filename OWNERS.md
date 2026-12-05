@@ -14,7 +14,7 @@ One owner per folder. Only the owner (and their Codex jobs) edits it; everyone e
 | `train/league/`, `train/evals/`, `train/ops/` | Teammate B | S5–S8, 0.4 |
 | `quadcopter/` | Ethan | E2 |
 | `real/crazyflie/`, `real/live/`, `real/logs/` | Ethan | E0, E1, E3–E6 |
-| `external/cfsim` | Ethan | submodule (Crazyflie stack, MLP #2) |
+| `external/cfsim` | Ethan | copy of ethzo/cfsim via git subtree (Crazyflie stack, MLP #2) |
 | `real/tello/` | Teammate A | T0–T11 |
 | `viz/` | Teammate A | M5, G4 screen |
 

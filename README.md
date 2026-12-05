@@ -33,7 +33,7 @@ airleague/
 | `train/` (rest) | Teammate B | League, evals, GPU ops |
 | `quadcopter/` | Ethan | Quad response model for the sim |
 | `real/crazyflie/`, `real/live/`, `real/logs/` | Ethan | Crazyflie bridge, stage process, logs |
-| `external/cfsim` | Ethan | Submodule: Crazyflie stack, MLP #2, deploy runner |
+| `external/cfsim` | Ethan | Ethan's cfsim repo, committed in (git subtree): Crazyflie stack, MLP #2, deploy runner |
 | `real/tello/` | Teammate A | Tello link, `TelloTrack`, choreography |
 | `viz/` | Teammate A | Live view, replays, airframe gallery, nines chart |
 | `docs/`, `pitch/`, `refs/` | Michael | Plans and specs; deck and research; reference data |
@@ -56,12 +56,20 @@ Who imports whom (everything may also import `contracts`):
    `uv run pytest`. Pull `main` often.
 5. **Codex writes the code**; owners drive and review it. Specs change before code does.
 6. **No data in git**: datasets, checkpoints and flight logs live on aether, Antioch or in `runs/` (ignored);
-   `train/ops/paths.md` says where.
+   `train/ops/paths.md` says where. Exception: cfsim's trained models and flight logs stay in `external/cfsim`.
 
 ## Setup
 
+`external/cfsim` is a copy of [ethzo/cfsim](https://github.com/ethzo/cfsim) `main` (git subtree, squashed). Ethan edits it here like any other folder; to pull new commits from his repo:
+
 ```bash
-git clone --recurse-submodules <repo-url>
+git subtree pull --prefix=external/cfsim https://github.com/ethzo/cfsim main --squash
+```
+
+Clone and install:
+
+```bash
+git clone https://github.com/myk-ull/airleague
 ```
 
 ```bash
