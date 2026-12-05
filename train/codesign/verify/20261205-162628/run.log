@@ -1,0 +1,9 @@
+runs/codesign-mps-all: 6 generations, 6 ranked and 6 unranked truth-confirmed, 12 unique finalists, 0 missing raw vectors
+runs/codesign-mps-tailless: 6 generations, 6 ranked and 6 unranked truth-confirmed, 12 unique finalists, 0 missing raw vectors
+held-out seed 0; shared baseline 5498d7d6a83d6be9 (runs/codesign-mps-all)
+/Users/michaelshen/Desktop/airleague/fixedwing/eval_pilot.py:48: RuntimeWarning: Using surrogate fixed-wing decks at 1.1705 kg/m³ under the experiment opt-in
+  return super()._register(raw, truth_tables, table_rows)
+/Users/michaelshen/Desktop/airleague/fixedwing/eval_pilot.py:48: RuntimeWarning: Using surrogate fixed-wing decks at 1.225 kg/m³ under the experiment opt-in
+  return super()._register(raw, truth_tables, table_rows)
+runs/codesign-mps-all baseline sample: 15 passed (15 in search)
+runs/codesign-mps-tailless baseline sample: 15 passed (15 in search)

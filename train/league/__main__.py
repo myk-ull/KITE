@@ -184,13 +184,16 @@ def league(args, cfg, resources, brains, started, offset):
         update += 1
         wall = perf_counter()
         fade = max(0.0, 1.0 - (wall - launch) / args.seconds)
+        # A frozen side (not in --train-sides) keeps its weights and collects nothing (user, 2026-12-05: the cloned
+        # fixed-wing degraded under RL; train the quad that flies on stage).
         stats = [
             update_side(side_batches, optimizer, cfg.steps, fade, fade * cfg.delta_penalty, cfg.phase_a_kl)
-            for side_batches, optimizer in zip(batches, optimizers, strict=True)
+            if side in args.train_sides else {"frozen": True, "maps": {}, "mean_reward": 0.0}
+            for side, side_batches, optimizer in zip(SIDES, batches, optimizers, strict=True)
         ]
         for result in stats:
-            result.update(result.pop("optimizer"))
-        rate = len(resources) * len(SIDES) * cfg.lanes * cfg.steps / (perf_counter() - wall)
+            result.update(result.pop("optimizer", {}))
+        rate = len(resources) * len(args.train_sides) * cfg.lanes * cfg.steps / (perf_counter() - wall)
         record = {
             "phase": "league", "update": update, "run_update": offset + update, "elapsed_s": perf_counter() - started,
             "transitions_per_s": rate, "shaping_scale": fade, "sides": dict(zip(SIDES, stats, strict=True)),
@@ -266,6 +269,8 @@ def main():
     parser.add_argument("--pilot-reports", type=Path)
     parser.add_argument("--confirmed-bank", type=Path, help="optional dual-density, packed truth bank")
     parser.add_argument("--exchange", action="store_true", help="atomically publish archives for periodic download")
+    parser.add_argument("--train-sides", nargs="+", choices=SIDES, default=list(SIDES),
+                        help="sides that learn in the league; others stay frozen at their BC weights")
     parser.add_argument("--residual-always", action="store_true",
                         help="train the phase-A residual jointly even if it missed its gate (user, 2026-12-05)")
     parser.add_argument("--skip-g3", action="store_true",

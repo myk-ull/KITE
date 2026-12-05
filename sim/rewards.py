@@ -43,12 +43,14 @@ def boundary_proximity(fw, quad_pos, marker, *, max_load, min_load, ceiling_m, n
     ring = (quad_pos[:, :2] - marker[:, :2]).norm(dim=-1) - nogo_m
     quad_near = torch.stack((ceiling_m - z, z, ring), -1).div(onset).neg().add(1).relu().amax(-1)
     return torch.stack((fw_near, quad_near), -1).nan_to_num(nan=1.0).clamp(0, 1)
+# S24 (user, 2026-12-05): only a hit (quad) or a reach (fixed-wing) pays. A timeout pays neither side, and the
+# other side's crash pays nothing; own crashes and fouls stay at CRASH_PENALTY.
 TERMINAL = {
     msg.REACHED: (1.0, -1.0),
     msg.TAGGED: (-1.0, 1.0),
-    msg.TIMEOUT: (-0.5, 0.5),
-    msg.CRASH_FW: (CRASH_PENALTY, 0.5),
-    msg.CRASH_QUAD: (-0.5, CRASH_PENALTY),
+    msg.TIMEOUT: (0.0, 0.0),
+    msg.CRASH_FW: (CRASH_PENALTY, 0.0),
+    msg.CRASH_QUAD: (0.0, CRASH_PENALTY),
     msg.CRASH_BOTH: (CRASH_PENALTY, CRASH_PENALTY),
 }
 

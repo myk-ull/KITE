@@ -1,5 +1,6 @@
 """Device-resident PPO over complete time-major environment sequences."""
 
+import copy
 from dataclasses import dataclass, fields, is_dataclass, replace
 from typing import Any, Protocol
 
@@ -163,6 +164,40 @@ class PPO:
             state = next_state
         return tuple(torch.stack(values) for values in zip(*scores, strict=True))
 
+    # OPEN: halvings tried before a minibatch step is abandoned (2^-20 ~ 1e-6 of the base step).
+    MAX_BACKTRACKS = 20
+
+    def _provisional_step(self, obs, actions, state, starts, old_log_prob, include, budget):
+        """Take one Adam step whose post-step KL to the behaviour policy is within budget; None if none is.
+
+        The accepted step-size scale persists across updates (self.step_scale) so later updates start near the size
+        the trust region allows, and grows back toward the configured learning rate when steps are far inside it.
+        """
+        if not hasattr(self, "step_scale"):
+            self.step_scale = 1.0
+            self.base_lrs = [group["lr"] for group in self.optimizer.param_groups]
+        parameters = [p for group in self.optimizer.param_groups for p in group["params"]]
+        saved_params = [p.detach().clone() for p in parameters]
+        saved_state = copy.deepcopy(self.optimizer.state_dict())
+        for attempt in range(self.MAX_BACKTRACKS + 1):
+            for group, base in zip(self.optimizer.param_groups, self.base_lrs, strict=True):
+                group["lr"] = base * self.step_scale
+            self.optimizer.step()
+            with torch.no_grad():
+                new_log_prob, _, _ = self._evaluate(obs, actions, state, starts)
+                log_ratio = new_log_prob - old_log_prob
+                kl = _mean(log_ratio.exp() - 1 - log_ratio, include)
+            if bool(torch.isfinite(kl)) and float(kl) <= budget:
+                if attempt == 0 and float(kl) < 0.25 * budget:
+                    self.step_scale = min(1.0, self.step_scale * 2)
+                return kl
+            with torch.no_grad():
+                for p, saved in zip(parameters, saved_params, strict=True):
+                    p.copy_(saved)
+            self.optimizer.load_state_dict(saved_state)
+            self.step_scale *= 0.5
+        return None
+
     def update(self, rollout: Rollout):
         """Optimise one rollout. Returned metrics stay on the rollout device."""
         cfg = self.cfg
@@ -205,10 +240,22 @@ class PPO:
                 self.optimizer.zero_grad(set_to_none=True)
                 loss.backward()
                 grad = nn.utils.clip_grad_norm_(self.policy.parameters(), cfg.max_grad_norm)
-                self.optimizer.step()
+                if cfg.target_kl is None:
+                    self.optimizer.step()
+                    with torch.no_grad():
+                        kl = _mean((ratio - 1) - log_ratio, include)
+                else:
+                    # Trust region enforced on the step itself (train/league/residual_collapse.md): the pre-step check
+                    # above cannot see the step about to be taken, and one Adam step moved the narrow fixed-wing
+                    # Goal policy 14.85 nats against a 0.045 budget. Each step is provisional: re-score the candidate
+                    # on this minibatch; over budget -> restore weights and Adam state, halve the step, retry.
+                    kl = self._provisional_step(obs, actions, state, starts, rollout.old_log_prob.index_select(1, indices),
+                                                include, 1.5 * cfg.target_kl)
+                    if kl is None:
+                        stop = True
+                        break
                 with torch.no_grad():
-                    kl = _mean((ratio - 1) - log_ratio, include)
-                    stats += torch.stack((actor, critic, entropy, kl, grad))
+                    stats += torch.stack((actor.detach(), critic.detach(), entropy.detach(), kl, grad))
                 steps += 1
         result = dict(zip(
             ("policy_loss", "value_loss", "entropy", "approx_kl", "grad_norm"),

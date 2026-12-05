@@ -1,0 +1,12 @@
+/Users/michaelshen/Desktop/airleague/fixedwing/eval_pilot.py:48: RuntimeWarning: Using surrogate fixed-wing decks at 1.1705 kg/m³ under the experiment opt-in
+  return super()._register(raw, truth_tables, table_rows)
+/Users/michaelshen/Desktop/airleague/fixedwing/eval_pilot.py:48: RuntimeWarning: Using surrogate fixed-wing decks at 1.225 kg/m³ under the experiment opt-in
+  return super()._register(raw, truth_tables, table_rows)
+cpu threads=1 map=blue_mountains lanes=1024 20 brain steps 4.003s
+cpu threads=4 map=blue_mountains lanes=1024 20 brain steps 3.440s
+cpu threads=8 map=blue_mountains lanes=1024 20 brain steps 4.112s
+cpu threads=1 map=flat lanes=1024 20 brain steps 3.434s
+cpu threads=4 map=flat lanes=1024 20 brain steps 2.942s
+cpu threads=8 map=flat lanes=1024 20 brain steps 3.285s
+mps threads=1 map=blue_mountains lanes=1024 20 brain steps 1.747s
+mps threads=1 map=flat lanes=1024 20 brain steps 1.764s

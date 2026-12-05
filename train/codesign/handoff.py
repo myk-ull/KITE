@@ -2,9 +2,9 @@
 
 import argparse
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import torch
@@ -64,7 +64,7 @@ def main():
     verify.add_argument("--checkpoint", type=Path, required=True)
     verify.add_argument("--cache", type=Path, required=True)
     verify.add_argument("--workers", type=int, required=True)
-    verify.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
+    verify.add_argument("--device", choices=("cpu", "cuda", "mps"), default="cuda")
     args = parser.parse_args()
     if args.command == "stage":
         candidates(torch.load(args.raw, weights_only=True, map_location="cpu")["raw"], args.out)
