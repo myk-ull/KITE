@@ -124,6 +124,7 @@ def _install_state_hook() -> None:
                 Tello.LOGGER.error(ex)
                 time.sleep(0.2)
                 continue
+            arrived = time.monotonic()
             address = address[0]
             if address not in tello_mod.drones:
                 continue
@@ -131,7 +132,19 @@ def _install_state_hook() -> None:
                 text = data.decode("ASCII")
             except UnicodeDecodeError:
                 continue
-            tello_mod.drones[address]["state"] = Tello.parse_state(text)
+            fields = Tello.parse_state(text)
+            peer = tello_mod.drones.get(address)
+            if peer is None:
+                continue
+            peer["state"] = fields
+            capture = peer.get("flight_log")
+            if capture is not None:
+                raw_fields = dict(item.split(":", 1) for item in text.strip().split(";") if ":" in item)
+                payload = {"raw": text, "fields": raw_fields}
+                drone = peer["flight_log_drone"]()
+                if drone is not None:
+                    payload["flying"] = bool(drone.is_flying)
+                capture.record("state", payload, arrived)
 
     Tello.udp_state_receiver = staticmethod(udp_state_receiver)  # type: ignore[method-assign]
     Tello._library_drone_state_hook = True  # type: ignore[attr-defined]

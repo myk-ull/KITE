@@ -1,0 +1,25 @@
+{
+  "limits": {
+    "x_bounds": [null, null],
+    "y_bounds": [null, null],
+    "ceiling": null,
+    "clearance": null,
+    "speed_bounds": [null, null]
+  },
+  "review": {
+    "plan_start_t": null,
+    "initial_pos_m": [null, null, null],
+    "lag_s": null,
+    "max_packet_gap_s": null,
+    "max_plan_error_m": null,
+    "calibration": {
+      "velocity_fields": [null, null, null],
+      "velocity_m_s_per_unit": [null, null, null],
+      "velocity_frame": null,
+      "yaw_rad_per_unit": null,
+      "yaw_offset_rad": null,
+      "takeoff_heading_rad": null,
+      "tof_m_per_unit": null
+    }
+  }
+}

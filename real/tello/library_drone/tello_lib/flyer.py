@@ -6,9 +6,11 @@ This package does not load neural policies.
 
 from __future__ import annotations
 
+from itertools import count
 import socket
 import threading
 import time
+import weakref
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -65,7 +67,9 @@ class TelloFlyer:
         flyer.disconnect()
     """
 
-    def __init__(self, host: str = DRONE_HOST, stream_on_connect: bool = True) -> None:
+    def __init__(self, host: str = DRONE_HOST, stream_on_connect: bool = True, *, flight_log=None) -> None:
+        self._flight_log = flight_log
+        self._command_ids = count(1)
         self.host = host.strip() or DRONE_HOST
         self.stream_on_connect = stream_on_connect
         self._lock = threading.Lock()
@@ -170,6 +174,9 @@ class TelloFlyer:
         self._watch_commands(drone)
         try:
             own = drone.get_own_udp_object()
+            if self._flight_log is not None:
+                own["flight_log_drone"] = weakref.ref(drone)
+                own["flight_log"] = self._flight_log
             own["responses"].clear()
             own["state"].clear()
         except Exception:
@@ -505,12 +512,34 @@ class TelloFlyer:
         """Copy each SDK packet into the command log, and failures into output."""
         original_return = drone.send_command_with_return
         original_blind = drone.send_command_without_return
-        drone._library_send_with_return = original_return  # type: ignore[attr-defined]
+        def log_send(command, expect_reply):
+            if self._flight_log is None:
+                return None
+            command_id = next(self._command_ids)
+            self._flight_log.record("command", {"command_id": command_id, "command": command,
+                                                "expects_reply": expect_reply})
+            return command_id
+
+        def logged_return(command, timeout=Tello.RESPONSE_TIMEOUT):
+            command_id = log_send(command, True)
+            try:
+                response = original_return(command, timeout=timeout)
+            except Exception as exc:
+                if self._flight_log is not None:
+                    self._flight_log.record("reply", {"command_id": command_id, "reply": str(exc),
+                                                      "source": "sdk_error"})
+                raise
+            if self._flight_log is not None:
+                self._flight_log.record("reply", {"command_id": command_id, "reply": str(response),
+                                                  "source": "sdk_return"})
+            return response
+
+        drone._library_send_with_return = logged_return  # include ground keepalives
 
         def send_command_with_return(command: str, timeout: int = Tello.RESPONSE_TIMEOUT) -> str:
             self._record_command(f"> {command}")
             try:
-                response = original_return(command, timeout=timeout)
+                response = logged_return(command, timeout=timeout)
             except Exception as ex:
                 self._record_command(f"< {ex}")
                 self._record_output(f"{command}: {ex}")
@@ -530,6 +559,7 @@ class TelloFlyer:
                     self._record_command(f"> {command}")
             else:
                 self._record_command(f"> {command}")
+            log_send(command, False)
             return original_blind(command)
 
         drone.send_command_with_return = send_command_with_return  # type: ignore[method-assign]
