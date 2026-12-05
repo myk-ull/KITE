@@ -46,5 +46,18 @@
    "body": "quad",
    "event": "tagged"
   }
- ]
+ ],
+ "validation": {
+  "t_end_s": 9.290000000000001,
+  "tello_failures_A": 0,
+  "tello_failures_B": 0,
+  "twin_vs_sim_quad_mean_m": 0.067,
+  "twin_vs_sim_quad_at_hit_m": 0.086,
+  "twin_to_fixedwing_at_hit_m": 0.076,
+  "twin_height_m": [
+   0.77,
+   1.79
+  ],
+  "method": "deploy.fly --sim, round-1 models/track/student.npz, room -3 3 -3 3 3 margin 0.5"
+ }
 }

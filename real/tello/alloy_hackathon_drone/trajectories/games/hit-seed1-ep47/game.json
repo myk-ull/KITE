@@ -1,0 +1,63 @@
+{
+ "source": "real/tello/alloy_hackathon_drone/trajectories/games/hit-seed1-ep47/recording",
+ "outcome": "tagged",
+ "t_end_s": 1.83,
+ "seed": 1,
+ "episode": [
+  47,
+  0
+ ],
+ "design_hash": "299cabc5f9d64f54",
+ "scale": "room metres = game metres / 50; time unchanged",
+ "room_frame": "origin at the stage floor centre, the same axes for both drones (tape them on the floor)",
+ "tello_takeoff_mark_room_m": [
+  1.41,
+  -0.641
+ ],
+ "tello_start_room_m": [
+  1.41,
+  -0.641,
+  1.65
+ ],
+ "crazyflie_takeoff_mark_room_m": [
+  0.983,
+  -0.871
+ ],
+ "crazyflie_start_height_m": 0.804,
+ "crazyflie_hold_s": 3.0,
+ "crazyflie_lead_s": 0.45,
+ "tello_height_range_m": [
+  1.646,
+  1.65
+ ],
+ "tello_speed_range_m_s": [
+  0.184,
+  0.254
+ ],
+ "crazyflie_height_range_m": [
+  0.804,
+  1.578
+ ],
+ "crazyflie_max_target_speed_m_s": 0.5,
+ "closest_centre_distance_room_m": 0.095,
+ "events": [
+  {
+   "t": 1.83,
+   "body": "quad",
+   "event": "tagged"
+  }
+ ],
+ "validation": {
+  "t_end_s": 1.83,
+  "tello_failures_A": 0,
+  "tello_failures_B": 0,
+  "twin_vs_sim_quad_mean_m": 0.038,
+  "twin_vs_sim_quad_at_hit_m": 0.088,
+  "twin_to_fixedwing_at_hit_m": 0.118,
+  "twin_height_m": [
+   0.79,
+   1.56
+  ],
+  "method": "deploy.fly --sim, round-1 models/track/student.npz, room -3 3 -3 3 3 margin 0.5"
+ }
+}

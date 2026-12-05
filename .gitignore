@@ -27,3 +27,6 @@ aerodeck/checkpoints/deploy-all.pt
 # quad model files (controller, plant, estimate) are small and needed to reproduce the sim (plan-quad.md section 5)
 !quadcopter/models/
 !quadcopter/models/*.pt
+
+# Source recordings of the physical recreations (small; needed to re-export from git)
+!real/tello/alloy_hackathon_drone/trajectories/games/*/recording/*.parquet

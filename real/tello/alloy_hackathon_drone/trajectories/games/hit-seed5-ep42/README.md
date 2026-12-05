@@ -8,6 +8,7 @@ quad hits the fixed-wing at **t = 9.29 s** (sphere centres 0.109 m apart in room
 |---|---|---|
 | `crazyflie_targets.json` | Ethan's runner (`deploy.fly --targets`) | `[[t, [x, y, z]], ...]`, 100 Hz, Crazyflie takeoff frame (x, y from its takeoff mark, z above the floor) |
 | `tello.json` | Tello player (`player.py --trajectory`) | fixed-wing path, 10 Hz, game frame (the player divides by 50) |
+| `../../../../../../sim/replays/hit_recreations.html` | everyone | the sim replay of this game (pick it in the episode list) |
 | `game.json` | everyone | marks, heights, speeds, timing, provenance |
 
 ## Safety (user decision, 2026-12-05)
