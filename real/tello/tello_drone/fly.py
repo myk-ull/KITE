@@ -167,7 +167,7 @@ class FlyWindow:
         self.path_button = self._button(left, "Flight path previews", self._open_path, BUTTON)
         self.path_button.pack(anchor="w", pady=(6, 0))
 
-        self.solo_button = self._button(left, "Start solo flight…", self._solo_flight, ACCENT)
+        self.solo_button = self._button(left, "Fly solo out-and-back…", self._solo_flight, ACCENT)
         self.solo_button.pack(anchor="w", pady=(4, 0))
 
         manual = tk.LabelFrame(
@@ -446,17 +446,18 @@ class FlyWindow:
 
         self._run(disconnect)
 
-    def _solo_flight(self) -> None:
+    def _solo_flight(self, filename=None) -> None:
         if self._solo_controls or self._wifi_busy:
             return
         snap = self.flyer.state()
-        if snap.connected or snap.connecting or snap.busy or snap.flying:
-            self.flyer.report("Land and close the manual connection before starting solo flight.")
+        if snap.connecting or snap.busy or snap.flying:
+            self.flyer.report("Solo flight starts with the Tello grounded and idle.")
             return
         from real.tello.handover.solo import fly_solo, solo_plan
 
-        filename = filedialog.askopenfilename(parent=self.root, title="Choose measured handover settings",
-                                              filetypes=[("JSON settings", "*.json")])
+        if filename is None:
+            filename = filedialog.askopenfilename(parent=self.root, title="Choose measured handover settings",
+                                                  filetypes=[("JSON settings", "*.json")])
         if not filename:
             return
         try:
@@ -465,6 +466,21 @@ class FlyWindow:
         except (ValueError, KeyError, OSError, TypeError) as exc:
             messagebox.showerror("Solo flight settings", str(exc), parent=self.root)
             return
+        # djitellopy keeps its UDP receiver threads alive even after disconnect().
+        # Release them before the solo player opens the telemetry port.
+        import djitellopy.tello as sdk
+        if sdk.threads_initialized:
+            if not messagebox.askokcancel(
+                "Switch to solo control?",
+                "Close the manual connection and reopen the solo controls with these settings? "
+                "You will confirm the route before takeoff.", parent=self.root,
+            ):
+                return
+            if self.flyer.state().flying or self.flyer.state().busy:
+                return
+            self.flyer.shutdown()
+            os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve()),
+                                      "--solo-settings", str(Path(filename).resolve())])
         if not messagebox.askokcancel(
             "Start solo flight?",
             "Place one grounded Tello at the surveyed origin, facing room +X. "
@@ -663,7 +679,7 @@ class FlyWindow:
             self._solo_thread = None
             self._solo_controls = None
         active = self._solo_controls is not None
-        self.solo_button.configure(state="disabled" if active or self._wifi_busy or snap.connected
+        self.solo_button.configure(state="disabled" if active or self._wifi_busy
                                    or snap.connecting or snap.busy or snap.flying else "normal")
         self.connect_button.configure(
             state="disabled" if active or self._wifi_busy or snap.connected or snap.connecting or snap.busy or snap.flying else "normal"
@@ -762,7 +778,14 @@ def _merge(key_sign: int, mouse_sign: int) -> int:
 
 
 def main() -> None:
-    FlyWindow().run()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--solo-settings", type=Path)
+    args = parser.parse_args()
+    window = FlyWindow()
+    if args.solo_settings:
+        window.root.after_idle(lambda: window._solo_flight(args.solo_settings))
+    window.run()
 
 
 if __name__ == "__main__":

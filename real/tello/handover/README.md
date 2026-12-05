@@ -168,10 +168,11 @@ measured calibration values remain pending.
 
 ## Start solo flight in Tello Fly
 
-Join the Tello Wi-Fi and open the manual app. Choose **Start solo flight…** before
-using **Connect**. The solo player opens its own command and state sockets.
-If another client already owns UDP port 8890, close it. After using the manual
-connection, land the aircraft, quit the app and reopen it in solo mode.
+Join the Tello Wi-Fi and choose **Fly solo out-and-back…** in Tello Fly while
+the aircraft is grounded. If the manual controller has opened the UDP sockets,
+the app offers to switch control. It closes the manual session, reopens with
+the same settings, and asks for flight confirmation before sending commands.
+Close any other app that owns UDP port 8890.
 
 Select a copy of `settings.template.json` filled with your measured room
 limits and calibration. The confirmation shows the full route. From the
