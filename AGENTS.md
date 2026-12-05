@@ -21,6 +21,9 @@ Hackathon build, Sat 5 Dec 2026. These are the user's standing calls; they overr
   or a sync. Use watchers or notifications to see when they finish.
 
 ## Engineering rules
+- **Root cause, not surface patches** (user rule): when something fails, isolate it and find out why before changing
+  anything (test the component alone, watch replays, read the numbers). Fix the cause; never hide a symptom with a
+  tweak, clamp, threshold or retry. Say what the root cause was.
 - **Do not change the game's high-level structure** (user rule): roles, scale, reach / tag / no-go radii, structural
   limits, terminations, what each side controls, the two-tier control structure. Do not balance the game unless the
   brief says so; report imbalance with numbers instead.
