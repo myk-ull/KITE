@@ -318,6 +318,13 @@
     @media print {
       #what-we-built .what-callouts .what-pending { opacity: 1; }
     }
+
+    /* Read-along mode (?notes): the script under each slide. */
+    #notes-bar { display: none; }
+    .with-notes #notes-bar { display: block; width: min(100%, 1440px); margin: 0 auto; padding: 14px 22px 18px; color: #f5f5f5; font: 24px/1.45 Helvetica, Arial, sans-serif; }
+    .with-notes #notes-bar .meta { color: #9a9a9a; font-size: 16px; margin-bottom: 6px; }
+    .with-notes.presenting .slide { width: min(100vw, calc((100dvh - 250px) * 16 / 9)); }
+    .with-notes.presenting main { min-height: auto; }
   </style>
   <link rel="stylesheet" href="anim/slides.css">
 </head>
@@ -932,6 +939,7 @@
       </p>
     </section>
   </main>
+  <div id="notes-bar" aria-live="polite"></div>
   <nav hidden aria-label="Presentation controls">
     <button id="previous" type="button" aria-label="Previous slide" title="Left arrow">←</button>
     <output id="position" aria-live="polite"></output>
@@ -1023,6 +1031,19 @@
       if (updateLocation) history.replaceState(null, '', '#' + slides[current].id);
       slides[current].dispatchEvent(new Event('slideshown', { bubbles: true }));
       announce();
+      showNotes();
+    }
+
+    let deckNotes = null;
+    const notesBar = document.getElementById('notes-bar');
+    if (new URLSearchParams(location.search).has('notes')) {
+      document.body.classList.add('with-notes');
+      fetch('notes.json', { cache: 'no-store' }).then(r => r.json()).then(n => { deckNotes = n; showNotes(); }).catch(() => {});
+    }
+    function showNotes() {
+      if (!deckNotes || !notesBar) return;
+      const n = deckNotes[slides[current].id];
+      notesBar.innerHTML = n ? '<div class="meta">' + n.time + ' · ' + n.title + '</div>' + n.say : '<div class="meta">(no script for this slide)</div>';
     }
 
     // Presenter notes (press N) and slide-change timing log for rebuilding the video (pitch/present_server.py).
