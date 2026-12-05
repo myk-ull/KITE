@@ -24,6 +24,12 @@ copy_from() { antioch service cp --session "$session" "sim:$1" "$2"; }
 
 release() {
     [[ -n "$session" ]] || return 0
+    # Capacity is scarce: AIRLEAGUE_KEEP_SESSION=1 leaves the session up for the next run (release it by hand).
+    if [[ "${AIRLEAGUE_KEEP_SESSION:-0}" == "1" ]]; then
+        echo "keeping session $session (AIRLEAGUE_KEEP_SESSION=1)" >&2
+        session=
+        return 0
+    fi
     antioch session release "$session" --force --json > "$out/release.json" || return 1
     antioch session status "$session" --json > "$out/status-after.json" || return 1
     while rg -q '"state": "stopping"' "$out/status-after.json"; do
