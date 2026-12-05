@@ -634,6 +634,7 @@ If the 3090 target is missed, the levers in order: CUDA-graph capture of the 10-
 | S18 | Quad model form and stub τ_v | stub τ_v from one cfsim TrackingExpert run; fitted v1 = per-axis ARX + saturation + estimate-error process | 7.3, 7.4 |
 | S19 | Gate failures at reset | raise by default; `fallback="bank"` marked per row for training | aerodeck `sample_trusted` semantics |
 | S20 | How the quad wins | **Decided (user, 2026-12-05): only a truth 3D sphere-sphere collision. The quad must track and physically hit the fixed-wing; no proximity, cylinder, tripwire or shaping term may give it a win. Fixed-wing crashes/fouls stay fixed-wing losses but are reported apart from hits.** | user; §10.2 |
+| S21 | Contact on stage | **Decided (user, 2026-12-05): real contact on stage.** The deployed quad policy is the one trained to collide; the stage run is a Crazyflie 2.1+ (27 g) meeting a Tello replaying the fixed-wing's flight, indoors. Stage safety is a requirement on the real lane (owner Ethan): prop guards, a kill switch held by a person, geofence, people clear of the flight volume | user; plan-tello; plan-tasks E3 |
 
 ## 16. Requests to other owners
 
