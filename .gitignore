@@ -23,3 +23,7 @@ aerodeck/checkpoints/deploy-all.pt
 !aerodeck/checkpoints/
 !aerodeck/checkpoints/README.md
 !aerodeck/checkpoints/*.part-*
+
+# quad model files (controller, plant, estimate) are small and needed to reproduce the sim (plan-quad.md section 5)
+!quadcopter/models/
+!quadcopter/models/*.pt

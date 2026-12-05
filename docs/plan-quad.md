@@ -242,6 +242,17 @@ All torch, float32, batched, no numpy/numba/cfsim at run time (plan-sim H3, H4).
 6. **Outputs**: truth (room frame), estimate (takeoff frame → room frame through `contracts.frames`), `truth_rpy`
    (so the tilt rules can run), status (tilt > 45°, floor, non-finite).
 
+**Swappable parts (requirement, user 11:55).** The model is three files, each loaded by path from config, none
+hardcoded:
+| Part | File | Swap by |
+|---|---|---|
+| Controller | `quadcopter/models/<name>.mlp.pt`, made by `python -m quadcopter.fit.convert_mlp --npz <cfsim student.npz>` | any cfsim `MLPPolicy` file: layer sizes, activation, obs version (1, 2, 3), action scaling, shadow-expert gains and `max_target_speed` are read from the file's own arrays and metadata, as `runtime/mlp.py` does |
+| Plant | `quadcopter/models/<name>.plant.pt` (+ `.json` with how it was fitted) | refit with J5, or hand-set nominal |
+| Estimate model | `quadcopter/models/<name>.estimate.json` (per-episode parameter distributions) | cfsim prior, or a real-log refit (J7) |
+`FittedQuad(QuadConfig(mlp=..., plant=..., estimate=...), n, device)`. The version string carries all three hashes.
+The plant and estimate model do not depend on which MLP flies them, so a new MLP needs no refit, only the V1 check
+(`python -m quadcopter.fit.check_mlp --npz ... --pt ...`).
+
 **Why this is the right split.**
 - MLP #2 stays literally inside (A5): whatever Goal stream the brain invents, the network's own response is
   computed, not extrapolated by a fit. Its port is checkable to float32 precision against `runtime/mlp.py` on recorded
