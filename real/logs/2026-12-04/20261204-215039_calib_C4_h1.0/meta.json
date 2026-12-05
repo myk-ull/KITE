@@ -1,0 +1,855 @@
+{
+ "name": "calib_C4_h1.0",
+ "created": "2026-12-04T21:50:39.457739",
+ "ok": false,
+ "aborted": "Kalman estimator did not converge: [False]",
+ "error": "Kalman estimator did not converge: [False]",
+ "policy": {
+  "class": "CalibPolicy",
+  "path": null,
+  "meta": {
+   "firmware": "2026.08",
+   "flight": "C4",
+   "spec": {
+    "name": "C4",
+    "duration": 71.0,
+    "holds": [
+     [
+      0.0,
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ]
+    ],
+    "injections": [
+     {
+      "t0": 4.0,
+      "channel": "thrust",
+      "amp": 6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 6.5,
+      "channel": "thrust",
+      "amp": -6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 9.0,
+      "channel": "thrust",
+      "amp": 6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 11.5,
+      "channel": "thrust",
+      "amp": -6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 14.0,
+      "channel": "thrust",
+      "amp": 6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 16.5,
+      "channel": "thrust",
+      "amp": -6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 19.0,
+      "channel": "thrust",
+      "amp": 6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 21.5,
+      "channel": "thrust",
+      "amp": -6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 24.0,
+      "channel": "thrust",
+      "amp": 6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 26.5,
+      "channel": "thrust",
+      "amp": -6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 29.0,
+      "channel": "thrust",
+      "amp": 6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 31.5,
+      "channel": "thrust",
+      "amp": -6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 34.0,
+      "channel": "thrust",
+      "amp": 6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 36.5,
+      "channel": "thrust",
+      "amp": -6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 39.0,
+      "channel": "thrust",
+      "amp": 6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 41.5,
+      "channel": "thrust",
+      "amp": -6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 44.0,
+      "channel": "thrust",
+      "amp": 6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 46.5,
+      "channel": "thrust",
+      "amp": -6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 49.0,
+      "channel": "thrust",
+      "amp": 6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 51.5,
+      "channel": "thrust",
+      "amp": -6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 54.0,
+      "channel": "thrust",
+      "amp": 6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 56.5,
+      "channel": "thrust",
+      "amp": -6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 59.0,
+      "channel": "thrust",
+      "amp": 6000.0,
+      "dur": 0.4
+     },
+     {
+      "t0": 61.5,
+      "channel": "thrust",
+      "amp": -6000.0,
+      "dur": 0.4
+     }
+    ],
+    "height": 1.0,
+    "vbat_stop": null,
+    "prompts": [
+     [
+      "landing_x_m",
+      "landing spot x (forward along the takeoff heading) from the takeoff mark [cm]"
+     ],
+     [
+      "landing_y_m",
+      "landing spot y (left) from the takeoff mark [cm]"
+     ]
+    ],
+    "note": "C4 thrust steps +-6000 u16 x 0.4 s, every 2.5 s, 12 pairs, 6 s quiet hover at the end",
+    "marks": []
+   }
+  }
+ },
+ "policy_metadata": {
+  "metadata": {
+   "firmware": "2026.08",
+   "cmd_hz": 100.0
+  },
+  "source": "CalibPolicy attributes (controller)",
+  "problems": [],
+  "decision": "ok",
+  "rate_hz": 100.0,
+  "expect_firmware": "2026.08",
+  "firmware_source": "CalibPolicy attributes (controller)",
+  "task_info": {
+   "task": "fly_to",
+   "obs_version": null,
+   "velocity_aware": false,
+   "max_target_speed": null,
+   "problems": []
+  }
+ },
+ "fallback": "PositionExpert",
+ "firmware_expected": "2026.08",
+ "firmware_source": "CalibPolicy attributes (controller)",
+ "links": [
+  {
+   "name": "cf0",
+   "uri": "radio://0/80/2M/E7E7E7E701",
+   "sent": {
+    "setpoint": 0,
+    "stop": 0,
+    "notify": 0,
+    "hl_takeoff": 0,
+    "hl_land": 0,
+    "estop": 0,
+    "unlock": 0
+   },
+   "describe": {
+    "sim": false,
+    "uri": "radio://0/80/2M/E7E7E7E701",
+    "log_period_ms": 10,
+    "blocks": [
+     [
+      "obs",
+      [
+       [
+        "stateEstimateZ.x",
+        "int16_t"
+       ],
+       [
+        "stateEstimateZ.y",
+        "int16_t"
+       ],
+       [
+        "stateEstimateZ.z",
+        "int16_t"
+       ],
+       [
+        "stateEstimateZ.vx",
+        "int16_t"
+       ],
+       [
+        "stateEstimateZ.vy",
+        "int16_t"
+       ],
+       [
+        "stateEstimateZ.vz",
+        "int16_t"
+       ],
+       [
+        "stateEstimate.roll",
+        "FP16"
+       ],
+       [
+        "stateEstimate.pitch",
+        "FP16"
+       ],
+       [
+        "stateEstimate.yaw",
+        "FP16"
+       ],
+       [
+        "gyro.x",
+        "FP16"
+       ],
+       [
+        "gyro.y",
+        "FP16"
+       ],
+       [
+        "gyro.z",
+        "FP16"
+       ],
+       [
+        "pm.vbatMV",
+        "uint16_t"
+       ]
+      ]
+     ],
+     [
+      "extra0",
+      [
+       [
+        "acc.z",
+        "FP16"
+       ],
+       [
+        "stabilizer.thrust",
+        "FP16"
+       ]
+      ]
+     ],
+     [
+      "status",
+      [
+       [
+        "pm.state",
+        "int8_t"
+       ],
+       [
+        "supervisor.info",
+        "uint16_t"
+       ]
+      ]
+     ]
+    ],
+    "link_errors": [],
+    "lost": null,
+    "dropped_after_estop": 0,
+    "sender": {
+     "sent": 0,
+     "coalesced": 0,
+     "dropped": 0,
+     "max_send_s": 0.0,
+     "slow_sends": 0,
+     "slow_examples": []
+    },
+    "latency_p95_ms": 5.43471574783325,
+    "latency_source": "p95 of 10 pings in the window"
+   }
+  }
+ ],
+ "rate_hz": 100.0,
+ "takeoff": "hl",
+ "takeoff_height": 1.0,
+ "takeoff_duration": 2.5,
+ "settle_s": 1.0,
+ "flight_time_s": 71.5,
+ "land_duration": null,
+ "room": {
+  "x": [
+   -1.5,
+   1.5
+  ],
+  "y": [
+   -1.5,
+   1.5
+  ],
+  "height": 2.0,
+  "margin_xy": 0.5,
+  "margin_z": 0.5
+ },
+ "takeoff_xy": [
+  [
+   0.0,
+   0.0
+  ]
+ ],
+ "safety": {
+  "fence_lo": [
+   [
+    -1.0,
+    -1.0,
+    -1.0
+   ]
+  ],
+  "fence_hi": [
+   [
+    1.0,
+    1.0,
+    1.5
+   ]
+  ],
+  "takeoff_xy": [
+   [
+    0.0,
+    0.0
+   ]
+  ],
+  "max_tilt_deg": 45.0,
+  "warn_tilt_deg": 35.0,
+  "warn_tilt_s": 0.1,
+  "stale_s": 0.1,
+  "stale_hold_s": 0.0,
+  "max_sample_age_s": 0.04,
+  "max_transit_growth_s": 0.03,
+  "backlog_s": 0.2,
+  "min_vbat": 3.2,
+  "vbat_debounce_s": 1.0,
+  "battery_grace_s": 2.0,
+  "max_flight_s": 120.0,
+  "min_separation_m": 0.4,
+  "land_all_on_trigger": true,
+  "ignore_tilt_below_z": -1.0
+ },
+ "targets": [
+  [
+   0.0,
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ]
+ ],
+ "preflight": [
+  {
+   "name": "cf0",
+   "uri": "radio://0/80/2M/E7E7E7E701",
+   "ok": true,
+   "checks": [
+    {
+     "name": "firmware_tag",
+     "ok": true,
+     "value": "2026.08",
+     "expected": "2026.08",
+     "msg": "firmware '2026.08' -> cfsim '2026.08'",
+     "severity": "error"
+    },
+    {
+     "name": "firmware_modified",
+     "ok": true,
+     "value": 0,
+     "expected": 0,
+     "msg": "",
+     "severity": "warn"
+    },
+    {
+     "name": "flow_deck",
+     "ok": true,
+     "value": 1,
+     "expected": 1,
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "estimator",
+     "ok": true,
+     "value": 2,
+     "expected": 2,
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "controller",
+     "ok": true,
+     "value": 1,
+     "expected": 1,
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "pm_state",
+     "ok": true,
+     "value": 0,
+     "expected": 0,
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "battery",
+     "ok": true,
+     "value": 4.133,
+     "expected": ">= 3.8 V",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "supervisor",
+     "ok": true,
+     "value": {
+      "can_arm": false,
+      "armed": true,
+      "auto_arm": true,
+      "can_fly": true,
+      "flying": false,
+      "tumbled": false,
+      "locked": false,
+      "crashed": false,
+      "hl_active": false,
+      "hl_traj_finished": true,
+      "hl_disabled": false,
+      "deck_fault": false
+     },
+     "expected": "not locked/crashed/tumbled",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "supervisor_can_fly",
+     "ok": true,
+     "value": true,
+     "expected": true,
+     "msg": "",
+     "severity": "warn"
+    },
+    {
+     "name": "log_rate",
+     "ok": true,
+     "value": 99.99924580902562,
+     "expected": ">= 90 Hz",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "link_latency",
+     "ok": true,
+     "value": 5.43471574783325,
+     "expected": "<= 15.0 ms",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "link_latency_good",
+     "ok": true,
+     "value": 5.43471574783325,
+     "expected": "<= 8 ms",
+     "msg": "",
+     "severity": "warn"
+    },
+    {
+     "name": "flightmode",
+     "ok": true,
+     "value": null,
+     "expected": {
+      "flightmode.althold": 0,
+      "flightmode.poshold": 0,
+      "flightmode.posSet": 0,
+      "flightmode.yawMode": 2,
+      "flightmode.stabModeRoll": 1,
+      "flightmode.stabModePitch": 1,
+      "flightmode.stabModeYaw": 0,
+      "motorPowerSet.enable": 0
+     },
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "pid_gains",
+     "ok": true,
+     "value": null,
+     "expected": "2026.08 defaults",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "tumble_check",
+     "ok": true,
+     "value": 1,
+     "expected": 1,
+     "msg": "",
+     "severity": "warn"
+    },
+    {
+     "name": "sample_age",
+     "ok": true,
+     "value": {
+      "p50": 2.884479486510827,
+      "p95": 3.0359673440216284
+     },
+     "expected": "p95 <= 40 ms",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "sample_age_student",
+     "ok": true,
+     "value": 2.884479486510827,
+     "expected": "p50 <= 20 ms",
+     "msg": "",
+     "severity": "warn"
+    }
+   ],
+   "readings": {
+    "firmware_tag": "2026.08",
+    "firmware_modified": 0,
+    "deck_bcFlow2": 1,
+    "estimator": 2,
+    "controller": 1,
+    "firmware_revision": [
+     1425219108,
+     14859
+    ],
+    "flightmode": {
+     "flightmode.althold": 0,
+     "flightmode.poshold": 0,
+     "flightmode.posSet": 0,
+     "flightmode.yawMode": 2,
+     "flightmode.stabModeRoll": 1,
+     "flightmode.stabModePitch": 1,
+     "flightmode.stabModeYaw": 0,
+     "motorPowerSet.enable": 0
+    },
+    "pid": {
+     "pid_attitude.roll_kp": 6,
+     "pid_attitude.roll_ki": 3,
+     "pid_attitude.roll_kd": 0,
+     "pid_attitude.pitch_kp": 6,
+     "pid_attitude.pitch_ki": 3,
+     "pid_attitude.pitch_kd": 0,
+     "pid_attitude.yaw_kp": 6,
+     "pid_attitude.yaw_ki": 1,
+     "pid_attitude.yaw_kd": 0.3499999940395355,
+     "pid_rate.roll_kp": 250,
+     "pid_rate.roll_ki": 500,
+     "pid_rate.roll_kd": 2.5,
+     "pid_rate.pitch_kp": 250,
+     "pid_rate.pitch_ki": 500,
+     "pid_rate.pitch_kd": 2.5,
+     "pid_rate.yaw_kp": 120,
+     "pid_rate.yaw_ki": 16.700000762939453,
+     "pid_rate.yaw_kd": 0
+    },
+    "tumble_check": 1,
+    "log_rate_hz": 99.99924580902562,
+    "sample_age_ms": {
+     "p50": 2.884479486510827,
+     "p95": 3.0359673440216284
+    },
+    "vbat": 4.133,
+    "pm_state": 0,
+    "supervisor_info": 526,
+    "latency_p95_ms": 5.43471574783325
+   }
+  }
+ ],
+ "events": [],
+ "stats": {},
+ "phases": [
+  "idle",
+  "hl_takeoff",
+  "policy",
+  "hold_level",
+  "hl_land",
+  "stopped",
+  "estopped",
+  "landed",
+  "lost"
+ ],
+ "final_phase": [
+  "idle"
+ ],
+ "extra_log_vars": [
+  [
+   "acc.z",
+   "stabilizer.thrust",
+   "pm.state",
+   "supervisor.info"
+  ]
+ ],
+ "offset_ground_s": [
+  null
+ ],
+ "kill": {
+  "dispatch_t": null,
+  "reason": null,
+  "estop_sent_t": [
+   []
+  ]
+ },
+ "clock": "MonotonicClock",
+ "versions": {
+  "python": "3.12.15",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "numpy": "2.5.5",
+  "cflib": "0.1.34"
+ },
+ "calib_spec": {
+  "name": "C4",
+  "duration": 71.0,
+  "holds": [
+   [
+    0.0,
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  ],
+  "injections": [
+   {
+    "t0": 4.0,
+    "channel": "thrust",
+    "amp": 6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 6.5,
+    "channel": "thrust",
+    "amp": -6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 9.0,
+    "channel": "thrust",
+    "amp": 6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 11.5,
+    "channel": "thrust",
+    "amp": -6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 14.0,
+    "channel": "thrust",
+    "amp": 6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 16.5,
+    "channel": "thrust",
+    "amp": -6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 19.0,
+    "channel": "thrust",
+    "amp": 6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 21.5,
+    "channel": "thrust",
+    "amp": -6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 24.0,
+    "channel": "thrust",
+    "amp": 6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 26.5,
+    "channel": "thrust",
+    "amp": -6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 29.0,
+    "channel": "thrust",
+    "amp": 6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 31.5,
+    "channel": "thrust",
+    "amp": -6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 34.0,
+    "channel": "thrust",
+    "amp": 6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 36.5,
+    "channel": "thrust",
+    "amp": -6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 39.0,
+    "channel": "thrust",
+    "amp": 6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 41.5,
+    "channel": "thrust",
+    "amp": -6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 44.0,
+    "channel": "thrust",
+    "amp": 6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 46.5,
+    "channel": "thrust",
+    "amp": -6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 49.0,
+    "channel": "thrust",
+    "amp": 6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 51.5,
+    "channel": "thrust",
+    "amp": -6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 54.0,
+    "channel": "thrust",
+    "amp": 6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 56.5,
+    "channel": "thrust",
+    "amp": -6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 59.0,
+    "channel": "thrust",
+    "amp": 6000.0,
+    "dur": 0.4
+   },
+   {
+    "t0": 61.5,
+    "channel": "thrust",
+    "amp": -6000.0,
+    "dur": 0.4
+   }
+  ],
+  "height": 1.0,
+  "vbat_stop": null,
+  "prompts": [
+   [
+    "landing_x_m",
+    "landing spot x (forward along the takeoff heading) from the takeoff mark [cm]"
+   ],
+   [
+    "landing_y_m",
+    "landing spot y (left) from the takeoff mark [cm]"
+   ]
+  ],
+  "note": "C4 thrust steps +-6000 u16 x 0.4 s, every 2.5 s, 12 pairs, 6 s quiet hover at the end",
+  "marks": []
+ },
+ "argv": [
+  "/Users/ezo/cfsim/calib/run.py",
+  "C4",
+  "--uris",
+  "radio://0/80/2M/E7E7E7E701",
+  "--room",
+  "-1.5",
+  "1.5",
+  "-1.5",
+  "1.5",
+  "2.0",
+  "--margin",
+  "0.5",
+  "--takeoff-xy",
+  "0",
+  "0"
+ ]
+}

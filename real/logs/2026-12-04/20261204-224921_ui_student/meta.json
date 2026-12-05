@@ -1,0 +1,1166 @@
+{
+ "name": "ui_student",
+ "created": "2026-12-04T22:49:21.207313",
+ "ok": true,
+ "aborted": null,
+ "error": null,
+ "policy": {
+  "class": "LivePolicy",
+  "path": "/Users/ezo/cfsim/models/fly/student.npz",
+  "meta": {
+   "round": 4,
+   "data": [
+    "models/fly/v2/data/data_r0.npz",
+    "models/fly/v2/data/data_r1.npz",
+    "models/fly/v2/data/data_r2.npz",
+    "models/fly/v2/data/data_r3.npz",
+    "models/fly/v2/data/data_r4.npz"
+   ],
+   "rows_train": 14002782,
+   "rows_val": 737314,
+   "epochs": 30,
+   "batch": 8192,
+   "lr": 0.003,
+   "device": "mps",
+   "history": [
+    {
+     "epoch": 1,
+     "val_mse_norm": [
+      0.00114120461512357,
+      0.0011702408082783222,
+      3.1082556688488694e-06,
+      0.00024112245591823012
+     ],
+     "val_wmse": 0.00023526290897279978,
+     "time_s": 1.4041659832000732
+    },
+    {
+     "epoch": 2,
+     "val_mse_norm": [
+      0.0009470231598243117,
+      0.0010363964829593897,
+      1.7513190186946304e-06,
+      0.00016885375953279436
+     ],
+     "val_wmse": 0.00019717041868716478,
+     "time_s": 2.7385668754577637
+    },
+    {
+     "epoch": 3,
+     "val_mse_norm": [
+      0.0009324269485659897,
+      0.0010246539022773504,
+      1.4059224668017123e-05,
+      0.00014563118747901171
+     ],
+     "val_wmse": 0.00020108820172026753,
+     "time_s": 4.081119060516357
+    },
+    {
+     "epoch": 4,
+     "val_mse_norm": [
+      0.0008609212236478925,
+      0.0008293584687635303,
+      1.0888396673180978e-06,
+      0.0001236672978848219
+     ],
+     "val_wmse": 0.00016548346320632845,
+     "time_s": 5.4307379722595215
+    },
+    {
+     "epoch": 5,
+     "val_mse_norm": [
+      0.00073300173971802,
+      0.0008831086452119052,
+      1.982548837986542e-06,
+      0.00010525994002819061
+     ],
+     "val_wmse": 0.00015762656403239816,
+     "time_s": 6.780537843704224
+    },
+    {
+     "epoch": 6,
+     "val_mse_norm": [
+      0.0006982188206166029,
+      0.0007354251574724913,
+      2.142011453543091e-06,
+      9.440012217964977e-05
+     ],
+     "val_wmse": 0.00014014344196766615,
+     "time_s": 8.14170503616333
+    },
+    {
+     "epoch": 7,
+     "val_mse_norm": [
+      0.0007047140970826149,
+      0.0006684842519462109,
+      4.4823300981988723e-07,
+      0.00010527059930609539
+     ],
+     "val_wmse": 0.00013463874347507954,
+     "time_s": 9.515204906463623
+    },
+    {
+     "epoch": 8,
+     "val_mse_norm": [
+      0.0006563867209479213,
+      0.000600083323661238,
+      1.4238711401048931e-06,
+      6.176171882543713e-05
+     ],
+     "val_wmse": 0.0001201763516291976,
+     "time_s": 10.895136833190918
+    },
+    {
+     "epoch": 9,
+     "val_mse_norm": [
+      0.0005703363567590714,
+      0.0005534816300496459,
+      4.3516340042515367e-07,
+      7.040864147711545e-05
+     ],
+     "val_wmse": 0.00010854940774152055,
+     "time_s": 12.275254011154175
+    },
+    {
+     "epoch": 10,
+     "val_mse_norm": [
+      0.0005637665162794292,
+      0.0005259346798993647,
+      6.084563892727601e-07,
+      5.8373607316752896e-05
+     ],
+     "val_wmse": 0.00010430504335090518,
+     "time_s": 13.647197961807251
+    },
+    {
+     "epoch": 11,
+     "val_mse_norm": [
+      0.0005195148987695575,
+      0.0006241888040676713,
+      1.9072278973908396e-06,
+      6.505771307274699e-05
+     ],
+     "val_wmse": 0.00011089265171904117,
+     "time_s": 15.014723777770996
+    },
+    {
+     "epoch": 12,
+     "val_mse_norm": [
+      0.00046528931125067174,
+      0.0004540558438748121,
+      2.3748457067540585e-07,
+      4.807707227882929e-05
+     ],
+     "val_wmse": 8.76909980433993e-05,
+     "time_s": 16.38177990913391
+    },
+    {
+     "epoch": 13,
+     "val_mse_norm": [
+      0.0004777286958415061,
+      0.00045387758291326463,
+      2.414583661902725e-07,
+      4.734602407552302e-05
+     ],
+     "val_wmse": 8.870413876138628e-05,
+     "time_s": 17.758538961410522
+    },
+    {
+     "epoch": 14,
+     "val_mse_norm": [
+      0.0004151605535298586,
+      0.0004462485376279801,
+      5.573808152803394e-07,
+      4.1984381823567674e-05
+     ],
+     "val_wmse": 8.210399391828105e-05,
+     "time_s": 19.60038471221924
+    },
+    {
+     "epoch": 15,
+     "val_mse_norm": [
+      0.00042730793938972056,
+      0.0004331466043367982,
+      2.3874130761214474e-07,
+      5.919905015616678e-05
+     ],
+     "val_wmse": 8.362749213119969e-05,
+     "time_s": 21.78010892868042
+    },
+    {
+     "epoch": 16,
+     "val_mse_norm": [
+      0.00035820883931592107,
+      0.00038547415169887245,
+      6.863382395749795e-07,
+      4.077592529938556e-05
+     ],
+     "val_wmse": 7.151768659241498e-05,
+     "time_s": 23.781859874725342
+    },
+    {
+     "epoch": 17,
+     "val_mse_norm": [
+      0.00034978738403879106,
+      0.0003503683255985379,
+      7.289182235581393e-07,
+      3.8361882616300136e-05
+     ],
+     "val_wmse": 6.736953218933195e-05,
+     "time_s": 25.685054063796997
+    },
+    {
+     "epoch": 18,
+     "val_mse_norm": [
+      0.00033766243723221123,
+      0.00035815598675981164,
+      1.4873349130084534e-07,
+      3.366091550560668e-05
+     ],
+     "val_wmse": 6.607535033253953e-05,
+     "time_s": 27.653880834579468
+    },
+    {
+     "epoch": 19,
+     "val_mse_norm": [
+      0.0003206636756658554,
+      0.00034133001463487744,
+      4.2041139636239677e-07,
+      3.454145189607516e-05
+     ],
+     "val_wmse": 6.333424244076014e-05,
+     "time_s": 29.700127124786377
+    },
+    {
+     "epoch": 20,
+     "val_mse_norm": [
+      0.00030557397985830903,
+      0.0003212536103092134,
+      4.993298716726713e-07,
+      2.993581620103214e-05
+     ],
+     "val_wmse": 5.9740679716924205e-05,
+     "time_s": 31.921131134033203
+    },
+    {
+     "epoch": 21,
+     "val_mse_norm": [
+      0.00030633999267593026,
+      0.0003299834788776934,
+      1.1368160812708084e-07,
+      2.8768146876245737e-05
+     ],
+     "val_wmse": 6.0196271078893915e-05,
+     "time_s": 33.90919208526611
+    },
+    {
+     "epoch": 22,
+     "val_mse_norm": [
+      0.0002841306559275836,
+      0.00030970911029726267,
+      8.62020144154485e-08,
+      2.8454915081965737e-05
+     ],
+     "val_wmse": 5.633887485601008e-05,
+     "time_s": 35.986741065979004
+    },
+    {
+     "epoch": 23,
+     "val_mse_norm": [
+      0.0002841060340870172,
+      0.00029889584402553737,
+      1.061756762510413e-07,
+      2.8664147976087406e-05
+     ],
+     "val_wmse": 5.539698031498119e-05,
+     "time_s": 37.94667887687683
+    },
+    {
+     "epoch": 24,
+     "val_mse_norm": [
+      0.00027068384224548936,
+      0.0002995623217429966,
+      4.991854751779101e-08,
+      2.630116796353832e-05
+     ],
+     "val_wmse": 5.3969975851941854e-05,
+     "time_s": 39.83271789550781
+    },
+    {
+     "epoch": 25,
+     "val_mse_norm": [
+      0.0002651140675880015,
+      0.0002887365117203444,
+      7.001505508696937e-08,
+      2.565666909504216e-05
+     ],
+     "val_wmse": 5.244240310275927e-05,
+     "time_s": 41.87568807601929
+    },
+    {
+     "epoch": 26,
+     "val_mse_norm": [
+      0.0002630407689139247,
+      0.000284964480670169,
+      3.727478414816687e-08,
+      2.5091756469919346e-05
+     ],
+     "val_wmse": 5.1833361794706434e-05,
+     "time_s": 43.6397168636322
+    },
+    {
+     "epoch": 27,
+     "val_mse_norm": [
+      0.00025628902949392796,
+      0.0002824376861099154,
+      3.8358546561312323e-08,
+      2.435536043776665e-05
+     ],
+     "val_wmse": 5.0926759286085144e-05,
+     "time_s": 45.28594207763672
+    },
+    {
+     "epoch": 28,
+     "val_mse_norm": [
+      0.00025637942599132657,
+      0.0002794750325847417,
+      2.927829001464488e-08,
+      2.400871744612232e-05
+     ],
+     "val_wmse": 5.062342461314984e-05,
+     "time_s": 46.7717809677124
+    },
+    {
+     "epoch": 29,
+     "val_mse_norm": [
+      0.0002538262924645096,
+      0.00027783995028585196,
+      2.5807583625692132e-08,
+      2.3842141672503203e-05
+     ],
+     "val_wmse": 5.0228518375661224e-05,
+     "time_s": 48.11243987083435
+    },
+    {
+     "epoch": 30,
+     "val_mse_norm": [
+      0.0002518234250601381,
+      0.00027534208493307233,
+      2.5186801977383766e-08,
+      2.3564472940051928e-05
+     ],
+     "val_wmse": 4.9794642109191045e-05,
+     "time_s": 50.12886190414429
+    }
+   ],
+   "val_mse_norm": [
+    0.0002518234250601381,
+    0.00027534208493307233,
+    2.5186801977383766e-08,
+    2.3564472940051928e-05
+   ],
+   "label_std_norm": [
+    0.2787187397480011,
+    0.2764159142971039,
+    0.01939556561410427,
+    0.2528172731399536
+   ],
+   "hidden": [
+    128,
+    128
+   ],
+   "activation": "tanh",
+   "obs_version": 2
+  }
+ },
+ "policy_metadata": {
+  "metadata": {
+   "obs_version": "v2",
+   "firmware": "2026.08",
+   "cmd_hz": 100,
+   "drones_on_dongle": 2,
+   "train_sample_age_ms": {
+    "p50": 13.0,
+    "p95": 20.0
+   },
+   "trained": "2026-12-04",
+   "git_free_hash": "229c94941b196c47ceeb1174592f584b46ffdbe8d653ba7cb3871db4338f66a6",
+   "obs_dim": 23,
+   "features": [
+    "dx",
+    "dy",
+    "dz",
+    "vx",
+    "vy",
+    "vz",
+    "roll_rad",
+    "pitch_rad",
+    "sin_yaw",
+    "cos_yaw",
+    "gyro_x_rad",
+    "gyro_y_rad",
+    "gyro_z_rad",
+    "z",
+    "vbat_m3p8",
+    "prev_roll_n",
+    "prev_pitch_n",
+    "prev_yawrate_n",
+    "prev_thrust_n",
+    "i_pos_z_mps",
+    "i_vel_x_deg",
+    "i_vel_y_deg",
+    "i_vel_z_kthrust"
+   ],
+   "expert_gains": {
+    "pos_kp": [
+     2.0,
+     2.0,
+     2.0
+    ],
+    "pos_ki": [
+     0.0,
+     0.0,
+     0.5
+    ],
+    "pos_kd": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "pos_kff": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "vel_kp": [
+     25.0,
+     25.0,
+     25.0
+    ],
+    "vel_ki": [
+     1.0,
+     1.0,
+     15.0
+    ],
+    "vel_kd": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "vel_kff": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "xy_vel_max": 1.0,
+    "z_vel_max": 1.0,
+    "vel_max_overhead": 1.1,
+    "rp_limit": 20.0,
+    "rp_limit_overhead": 1.1,
+    "thrust_base": 41000.0,
+    "thrust_min": 20000.0,
+    "thrust_scale": 1000.0,
+    "i_limit": 5000.0,
+    "pos_i_limit": [
+     5000.0,
+     5000.0,
+     0.2
+    ],
+    "vel_i_limit": [
+     5000.0,
+     5000.0,
+     0.5
+    ],
+    "d_filter": true,
+    "d_cutoff": 20.0,
+    "yaw_kp": 3.0,
+    "yawrate_max": 90.0,
+    "yaw_target": 0.0,
+    "takeoff_z": 0.15
+   }
+  },
+  "source": "policy.metadata",
+  "problems": [],
+  "decision": "ok",
+  "rate_hz": 100.0,
+  "expect_firmware": "2026.08",
+  "firmware_source": "policy.metadata",
+  "task_info": {
+   "task": "fly_to",
+   "obs_version": 2,
+   "velocity_aware": false,
+   "max_target_speed": null,
+   "problems": []
+  }
+ },
+ "fallback": "PositionExpert",
+ "firmware_expected": "2026.08",
+ "firmware_source": "policy.metadata",
+ "links": [
+  {
+   "name": "cf0",
+   "uri": "radio://0/80/2M/E7E7E7E701",
+   "sent": {
+    "setpoint": 838,
+    "stop": 0,
+    "notify": 4,
+    "hl_takeoff": 2,
+    "hl_land": 2,
+    "estop": 0,
+    "unlock": 2
+   },
+   "describe": {
+    "sim": false,
+    "uri": "radio://0/80/2M/E7E7E7E701",
+    "log_period_ms": 10,
+    "blocks": [
+     [
+      "obs",
+      [
+       [
+        "stateEstimateZ.x",
+        "int16_t"
+       ],
+       [
+        "stateEstimateZ.y",
+        "int16_t"
+       ],
+       [
+        "stateEstimateZ.z",
+        "int16_t"
+       ],
+       [
+        "stateEstimateZ.vx",
+        "int16_t"
+       ],
+       [
+        "stateEstimateZ.vy",
+        "int16_t"
+       ],
+       [
+        "stateEstimateZ.vz",
+        "int16_t"
+       ],
+       [
+        "stateEstimate.roll",
+        "FP16"
+       ],
+       [
+        "stateEstimate.pitch",
+        "FP16"
+       ],
+       [
+        "stateEstimate.yaw",
+        "FP16"
+       ],
+       [
+        "gyro.x",
+        "FP16"
+       ],
+       [
+        "gyro.y",
+        "FP16"
+       ],
+       [
+        "gyro.z",
+        "FP16"
+       ],
+       [
+        "pm.vbatMV",
+        "uint16_t"
+       ]
+      ]
+     ],
+     [
+      "status",
+      [
+       [
+        "pm.state",
+        "int8_t"
+       ],
+       [
+        "supervisor.info",
+        "uint16_t"
+       ]
+      ]
+     ]
+    ],
+    "link_errors": [],
+    "lost": null,
+    "dropped_after_estop": 0,
+    "sender": {
+     "sent": 846,
+     "coalesced": 0,
+     "dropped": 0,
+     "max_send_s": 0.0016576249618083239,
+     "slow_sends": 0,
+     "slow_examples": []
+    },
+    "latency_p95_ms": 3.836333751678466,
+    "latency_source": "p95 of 10 pings in the window"
+   }
+  }
+ ],
+ "rate_hz": 100.0,
+ "takeoff": "hl",
+ "takeoff_height": 0.4,
+ "takeoff_duration": 2.0,
+ "settle_s": 1.0,
+ "flight_time_s": 180.0,
+ "land_duration": null,
+ "room": {
+  "x": [
+   -1.5,
+   1.5
+  ],
+  "y": [
+   -1.5,
+   1.5
+  ],
+  "height": 2.0,
+  "margin_xy": 0.5,
+  "margin_z": 0.5
+ },
+ "takeoff_xy": [
+  [
+   0.0,
+   0.0
+  ]
+ ],
+ "safety": {
+  "fence_lo": [
+   [
+    -1.0,
+    -1.0,
+    -1.0
+   ]
+  ],
+  "fence_hi": [
+   [
+    1.0,
+    1.0,
+    1.5
+   ]
+  ],
+  "takeoff_xy": [
+   [
+    0.0,
+    0.0
+   ]
+  ],
+  "max_tilt_deg": 45.0,
+  "warn_tilt_deg": 35.0,
+  "warn_tilt_s": 0.1,
+  "stale_s": 0.1,
+  "stale_hold_s": 0.0,
+  "max_sample_age_s": 0.04,
+  "max_transit_growth_s": 0.03,
+  "backlog_s": 0.2,
+  "min_vbat": 3.2,
+  "vbat_debounce_s": 1.0,
+  "battery_grace_s": 2.0,
+  "max_flight_s": 193.0,
+  "min_separation_m": 0.4,
+  "land_all_on_trigger": true,
+  "ignore_tilt_below_z": -1.0
+ },
+ "targets": {
+  "set": [
+   [
+    279.00471320806537,
+    0,
+    [
+     0.7,
+     0.0,
+     1.1
+    ]
+   ]
+  ],
+  "current": [
+   [
+    0.7,
+    0.0,
+    1.1
+   ]
+  ],
+  "history_dropped": 0
+ },
+ "preflight": [
+  {
+   "name": "cf0",
+   "uri": "radio://0/80/2M/E7E7E7E701",
+   "ok": true,
+   "checks": [
+    {
+     "name": "firmware_tag",
+     "ok": true,
+     "value": "2026.08",
+     "expected": "2026.08",
+     "msg": "firmware '2026.08' -> cfsim '2026.08'",
+     "severity": "error"
+    },
+    {
+     "name": "firmware_modified",
+     "ok": true,
+     "value": 0,
+     "expected": 0,
+     "msg": "",
+     "severity": "warn"
+    },
+    {
+     "name": "flow_deck",
+     "ok": true,
+     "value": 1,
+     "expected": 1,
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "estimator",
+     "ok": true,
+     "value": 2,
+     "expected": 2,
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "controller",
+     "ok": true,
+     "value": 1,
+     "expected": 1,
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "pm_state",
+     "ok": true,
+     "value": 0,
+     "expected": 0,
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "battery",
+     "ok": true,
+     "value": 3.9530000000000003,
+     "expected": ">= 3.8 V",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "supervisor",
+     "ok": true,
+     "value": {
+      "can_arm": false,
+      "armed": true,
+      "auto_arm": true,
+      "can_fly": true,
+      "flying": false,
+      "tumbled": false,
+      "locked": false,
+      "crashed": false,
+      "hl_active": false,
+      "hl_traj_finished": true,
+      "hl_disabled": false,
+      "deck_fault": false
+     },
+     "expected": "not locked/crashed/tumbled",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "supervisor_can_fly",
+     "ok": true,
+     "value": true,
+     "expected": true,
+     "msg": "",
+     "severity": "warn"
+    },
+    {
+     "name": "log_rate",
+     "ok": true,
+     "value": 99.99962500437155,
+     "expected": ">= 90 Hz",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "link_latency",
+     "ok": true,
+     "value": 3.836333751678466,
+     "expected": "<= 15.0 ms",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "link_latency_good",
+     "ok": true,
+     "value": 3.836333751678466,
+     "expected": "<= 8 ms",
+     "msg": "",
+     "severity": "warn"
+    },
+    {
+     "name": "flightmode",
+     "ok": true,
+     "value": null,
+     "expected": {
+      "flightmode.althold": 0,
+      "flightmode.poshold": 0,
+      "flightmode.posSet": 0,
+      "flightmode.yawMode": 2,
+      "flightmode.stabModeRoll": 1,
+      "flightmode.stabModePitch": 1,
+      "flightmode.stabModeYaw": 0,
+      "motorPowerSet.enable": 0
+     },
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "pid_gains",
+     "ok": true,
+     "value": null,
+     "expected": "2026.08 defaults",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "tumble_check",
+     "ok": true,
+     "value": 1,
+     "expected": 1,
+     "msg": "",
+     "severity": "warn"
+    },
+    {
+     "name": "sample_age",
+     "ok": true,
+     "value": {
+      "p50": 3.329791533815296,
+      "p95": 3.401393811964226
+     },
+     "expected": "p95 <= 40 ms",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "sample_age_student",
+     "ok": true,
+     "value": 3.329791533815296,
+     "expected": "p50 <= 20 ms",
+     "msg": "",
+     "severity": "warn"
+    }
+   ],
+   "readings": {
+    "firmware_tag": "2026.08",
+    "firmware_modified": 0,
+    "deck_bcFlow2": 1,
+    "estimator": 2,
+    "controller": 1,
+    "firmware_revision": [
+     1425219108,
+     14859
+    ],
+    "flightmode": {
+     "flightmode.althold": 0,
+     "flightmode.poshold": 0,
+     "flightmode.posSet": 0,
+     "flightmode.yawMode": 2,
+     "flightmode.stabModeRoll": 1,
+     "flightmode.stabModePitch": 1,
+     "flightmode.stabModeYaw": 0,
+     "motorPowerSet.enable": 0
+    },
+    "pid": {
+     "pid_attitude.roll_kp": 6,
+     "pid_attitude.roll_ki": 3,
+     "pid_attitude.roll_kd": 0,
+     "pid_attitude.pitch_kp": 6,
+     "pid_attitude.pitch_ki": 3,
+     "pid_attitude.pitch_kd": 0,
+     "pid_attitude.yaw_kp": 6,
+     "pid_attitude.yaw_ki": 1,
+     "pid_attitude.yaw_kd": 0.3499999940395355,
+     "pid_rate.roll_kp": 250,
+     "pid_rate.roll_ki": 500,
+     "pid_rate.roll_kd": 2.5,
+     "pid_rate.pitch_kp": 250,
+     "pid_rate.pitch_ki": 500,
+     "pid_rate.pitch_kd": 2.5,
+     "pid_rate.yaw_kp": 120,
+     "pid_rate.yaw_ki": 16.700000762939453,
+     "pid_rate.yaw_kd": 0
+    },
+    "tumble_check": 1,
+    "log_rate_hz": 99.99962500437155,
+    "sample_age_ms": {
+     "p50": 3.329791533815296,
+     "p95": 3.401393811964226
+    },
+    "vbat": 3.9530000000000003,
+    "pm_state": 0,
+    "supervisor_info": 526,
+    "latency_p95_ms": 3.836333751678466
+   }
+  }
+ ],
+ "events": [
+  {
+   "t": 275.9715962500777,
+   "drone": -1,
+   "kind": "info",
+   "action": "hl_takeoff",
+   "reason": "HL takeoff to 0.4 m in 2.0 s"
+  },
+  {
+   "t": 278.97159716603346,
+   "drone": -1,
+   "kind": "info",
+   "action": "policy",
+   "reason": "handover to the policy for drones [0]"
+  },
+  {
+   "t": 285.07159704109654,
+   "drone": 0,
+   "kind": "info",
+   "action": "land",
+   "reason": "policy finished"
+  }
+ ],
+ "stats": {
+  "steps": 1457,
+  "rate_hz": 100.0,
+  "overruns": 0,
+  "lateness_s": {
+   "p50": 0.0,
+   "p95": 4.0978193283081055e-08,
+   "p99": 7.579568773508185e-07,
+   "p100": 0.00332287501078099
+  },
+  "policy_dt_s": {
+   "p50": 0.0001568745356053114,
+   "p95": 0.0003402727597858756,
+   "p99": 0.0005009449587669222,
+   "p100": 0.0008673330303281546
+  },
+  "send_dt_s": {
+   "p50": 6.854534149169922e-06,
+   "p95": 1.374789280816911e-05,
+   "p99": 2.088814508169884e-05,
+   "p100": 0.0002004159614443779
+  },
+  "send_busy_s": {
+   "p50": 0.0,
+   "p95": 0.0,
+   "p99": 0.0,
+   "p100": 0.0
+  },
+  "telemetry_age_s_policy": {
+   "p50": 0.007365479017607868,
+   "p95": 0.010235699836630373,
+   "p99": 0.010977719882503149,
+   "p100": 0.011489833937957883
+  },
+  "sample_age_s_policy": {
+   "p50": 0.008537625002418281,
+   "p95": 0.010493022462515,
+   "p99": 0.01116915943355707,
+   "p100": 0.011889208001321094
+  },
+  "sample_age_ground_s_policy": {
+   "p50": 0.006350792055400234,
+   "p95": 0.006351500013374789,
+   "p99": 0.00635215945139862,
+   "p100": 0.006360875065638538
+  },
+  "period_s": {
+   "p50": 0.010000000009313226,
+   "p95": 0.010000625043176115,
+   "p99": 0.010002589388750493,
+   "p100": 0.013325416017323732
+  },
+  "telemetry_samples": [
+   1458
+  ],
+  "telemetry_interval_s": [
+   {
+    "p50": 0.010000000000218279,
+    "p95": 0.010000000000218279,
+    "p99": 0.010000000000218279,
+    "p100": 0.010000000000218279
+   }
+  ]
+ },
+ "phases": [
+  "idle",
+  "hl_takeoff",
+  "policy",
+  "hold_level",
+  "hl_land",
+  "stopped",
+  "estopped",
+  "landed",
+  "lost"
+ ],
+ "final_phase": [
+  "landed"
+ ],
+ "extra_log_vars": [
+  [
+   "pm.state",
+   "supervisor.info"
+  ]
+ ],
+ "offset_ground_s": [
+  -3052.341754166999
+ ],
+ "drone_config": [
+  {
+   "uri": "radio://0/80/2M/E7E7E7E701",
+   "address": "E7E7E7E701",
+   "name": "drone 1",
+   "thrust_base": 38800.0,
+   "source": "C4 flights/20261204-215454_calib_C4_h1.0: hover 38797 +-168 u16 at 1 m (-5.4 % vs 41000), 30.5-31 g, battery R_int 0.133 ohm"
+  }
+ ],
+ "kill": {
+  "dispatch_t": null,
+  "reason": null,
+  "estop_sent_t": [
+   []
+  ]
+ },
+ "clock": "MonotonicClock",
+ "versions": {
+  "python": "3.12.15",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "numpy": "2.5.5",
+  "cflib": "0.1.34"
+ },
+ "argv": [
+  "/Users/ezo/cfsim/ui/server.py",
+  "--uris",
+  "radio://0/80/2M/E7E7E7E701",
+  "--room",
+  "-1.5",
+  "1.5",
+  "-1.5",
+  "1.5",
+  "2.0",
+  "--margin",
+  "0.5",
+  "--takeoff-xy",
+  "0",
+  "0",
+  "--policy",
+  "models/fly/student.npz",
+  "--port",
+  "8772"
+ ],
+ "ui": {
+  "mode": "hardware",
+  "argv": [
+   "/Users/ezo/cfsim/ui/server.py",
+   "--uris",
+   "radio://0/80/2M/E7E7E7E701",
+   "--room",
+   "-1.5",
+   "1.5",
+   "-1.5",
+   "1.5",
+   "2.0",
+   "--margin",
+   "0.5",
+   "--takeoff-xy",
+   "0",
+   "0",
+   "--policy",
+   "models/fly/student.npz",
+   "--port",
+   "8772"
+  ],
+  "targets": {
+   "set": [
+    [
+     279.00471320806537,
+     0,
+     [
+      0.7,
+      0.0,
+      1.1
+     ]
+    ]
+   ],
+   "current": [
+    [
+     0.7,
+     0.0,
+     1.1
+    ]
+   ],
+   "history_dropped": 0
+  },
+  "events": [
+   {
+    "t": 268.7888726250967,
+    "drone": -1,
+    "kind": "ui",
+    "action": "takeoff",
+    "reason": "flight started (all 1 drone(s); HL takeoff to 0.4 m, then hover at (0, 0, 0.4)); controller page-37ec416d-2676-4773-9660-fe69fc5b6000 [client page-37ec416d-2676-4773-9660-fe69fc5b6000 @ 127.0.0.1:50636, origin http://127.0.0.1:8772]"
+   },
+   {
+    "t": 268.78917608305346,
+    "drone": 0,
+    "kind": "ui",
+    "action": "mission",
+    "reason": "take off, fly to [0.7, 0.0, 1.1], land on arrival [client page-37ec416d-2676-4773-9660-fe69fc5b6000 @ 127.0.0.1:50636, origin http://127.0.0.1:8772]"
+   },
+   {
+    "t": 279.00473083299585,
+    "drone": 0,
+    "kind": "ui",
+    "action": "target",
+    "reason": "go to [0.7, 0.0, 1.1] (one-click Go)"
+   },
+   {
+    "t": 285.0682496250374,
+    "drone": 0,
+    "kind": "ui",
+    "action": "land",
+    "reason": "arrived (estimate within 3.0 cm of the marker for 1 s, 6.1 s after Go) -> landing drone(s) [0]"
+   }
+  ],
+  "events_dropped": 0,
+  "land_requested": [
+   true
+  ]
+ },
+ "measured": {
+  "landing_x_m": 1.19,
+  "landing_y_m": 0.05,
+  "method": "tape from the takeoff mark, by the user after landing",
+  "frame": "takeoff frame: x forward along the takeoff heading, y left",
+  "test": "drift test flight 2/6 (0.7 m forward at 1.1 m)",
+  "target_xy_m": [
+   0.7,
+   0.0
+  ],
+  "final_estimate_xy_m": [
+   0.757,
+   -0.021
+  ],
+  "true_error_vs_target_m": [
+   0.49,
+   0.05
+  ],
+  "true_error_norm_m": 0.493,
+  "estimate_drift_m": [
+   0.433,
+   0.071
+  ],
+  "estimate_drift_norm_m": 0.439
+ }
+}
