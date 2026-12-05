@@ -47,7 +47,8 @@ def _outcome(fw_bad, quad_bad, fw_reason, quad_reason, reach, tag, timeout):
     return code, winner, reason
 
 
-def judge(cfg, timeout_tick, state, fw, quad, active, battery_event, *, fixedwing_radius_m=None, quad_ceiling_m=None):
+def judge(cfg, timeout_tick, state, fw, quad, active, battery_event, *, fixedwing_radius_m, quad_ceiling_m):
+    """Judge one physics tick. The quad wins only by a truth 3D sphere-sphere collision (plan-sim §10.2, S20)."""
     deadline = state.tick >= timeout_tick
     speed_exit = fw.exit_axes.any(-1) | (fw.off_map & ~fw.nonfinite)
     structural = (fw.load > cfg.max_load) | (fw.load < cfg.min_load)
@@ -61,10 +62,9 @@ def judge(cfg, timeout_tick, state, fw, quad, active, battery_event, *, fixedwin
     est_ground = quad.est_pos[:, 2] <= 0
     quad_status = quad.status != 0
     quad_nonfinite = ~truth_finite
-    if fixedwing_radius_m is None:
-        quad_nonfinite = quad_nonfinite | ~est_finite
-    above_fence = quad.truth_pos[:, 2] > quad_ceiling_m if quad_ceiling_m is not None else torch.zeros_like(active)
-    est_above_fence = quad.est_pos[:, 2] > quad_ceiling_m if quad_ceiling_m is not None else torch.zeros_like(active)
+    # The quad's vertical limit is the room fence top (deploy RoomConfig) in the game frame.
+    above_fence = quad.truth_pos[:, 2] > quad_ceiling_m
+    est_above_fence = quad.est_pos[:, 2] > quad_ceiling_m
     if cfg.enforce_quad_nogo:
         marker_xy = state.marker[:, :2]
         quad_nogo = (quad.truth_pos[:, :2] - marker_xy).norm(dim=-1) < cfg.start_nogo_m
@@ -77,13 +77,10 @@ def judge(cfg, timeout_tick, state, fw, quad, active, battery_event, *, fixedwin
     sep = delta[:, :2].norm(dim=-1)
     sep_3d = delta.norm(dim=-1)
     reach = ((fw.pos[:, :2] - state.marker[:, :2]).norm(dim=-1) <= cfg.reach_m) & ~fw_bad
-    if fixedwing_radius_m is None:
-        tag = sep <= cfg.tag_m
-        tag_est = delta_est[:, :2].norm(dim=-1) <= cfg.tag_m
-    else:
-        tag_radius = fixedwing_radius_m + QUAD_COLLISION_RADIUS_M
-        tag = sep_3d <= tag_radius
-        tag_est = delta_est.norm(dim=-1) <= tag_radius
+    # Collision: the two spheres touch (fixed-wing: half span; quad: Crazyflie 2.1+ radius with props x50).
+    contact_radius = fixedwing_radius_m + QUAD_COLLISION_RADIUS_M
+    tag = sep_3d <= contact_radius
+    tag_est = delta_est.norm(dim=-1) <= contact_radius
     fw_reason = torch.where(speed_exit, msg.EV_FW_MODEL_EXIT + 1, 0)
     fw_reason = torch.where(structural, msg.EV_FW_STRUCTURAL + 1, fw_reason)
     fw_reason = torch.where(fw.ground, msg.EV_FW_GROUND + 1, fw_reason)

@@ -57,19 +57,21 @@ class QuadTeacher:
         if tokens.side != self.side:
             raise ValueError("quad teacher requires quad tokens")
         other = tokens.view["other"]
-        relative = other[:, :2] - tokens.position[:, :2]
-        target_velocity = other[:, 3:5]
         speed = QUAD_GOAL_SPEED_MPS
-        # The virtual tag is a horizontal cylinder (plan-sim §10.2).
-        a = target_velocity.square().sum(-1) - speed**2
-        b = (relative * target_velocity).sum(-1)
-        c = relative.square().sum(-1)
+        # The quad wins only by a 3D sphere-sphere collision (plan-sim §10.2, S20): predicted intercept in 3D,
+        # re-planned every brain tick from the fixed-wing's current position and velocity.
+        relative_3d = other[:, :3] - tokens.position[:, :3]
+        velocity_3d = other[:, 3:6]
+        target_velocity = velocity_3d[:, :2]
+        a = velocity_3d.square().sum(-1) - speed**2
+        b = (relative_3d * velocity_3d).sum(-1)
+        c = relative_3d.square().sum(-1)
         discriminant = b.square() - a * c
         denominator = discriminant.clamp_min(0).sqrt() - b
         has_intercept = (discriminant >= 0) & (denominator > 0)
         intercept = c / torch.where(has_intercept, denominator, 1)
         # When no intercept exists, aim ahead over the current closing-time scale.
-        approach = c.sqrt() / (speed + target_velocity.norm(dim=-1))
+        approach = c.sqrt() / (speed + velocity_3d.norm(dim=-1))
         lead = torch.where(has_intercept, intercept, approach).minimum(tokens.view["time_left_s"])
         marker = tokens.view["marker"][:, :2]
         from_marker = other[:, :2] - marker
@@ -110,10 +112,21 @@ class QuadTeacher:
         radial = unit(quad_offset, east)
         target_radius = target_offset.norm(dim=-1).clamp_min(hold_radius)
         target_xy = marker + unit(target_offset, radial) * target_radius[:, None]
-        target = tokens.room.clamp_game(torch.cat((target_xy, tokens.position[:, 2:]), -1))
+        # Height of the predicted meeting point (same time as the horizontal aim point), inside the room.
+        meet_time = torch.where(crosses, entry.clamp_min(0), lead)
+        target_z = other[:, 2:3] + meet_time[:, None] * velocity_3d[:, 2:3]
+        target = tokens.room.clamp_game(torch.cat((target_xy, target_z), -1))
         requested = target[:, :2] - tokens.position[:, :2]
         requested = unit(requested) * (requested.norm(dim=-1) / response).clamp_max(speed)[:, None]
         requested = torch.where(other[:, 6:7].bool(), requested, 0)
+        # Fence top (judged on truth, plan-sim §10.2): keep the estimate error margin below it and climb no faster
+        # than the quad can stop within one response time (same reserve as the no-go ring).
+        ceiling = room_to_game(tokens.room.max_z_m) - self.config.quad_position_margin_m
+        climb_target = target[:, 2].minimum(torch.full_like(target[:, 2], ceiling))
+        climb_request = ((climb_target - tokens.position[:, 2]) / response).clamp(-speed, speed)
+        climb_request = climb_request.minimum((ceiling - tokens.position[:, 2]) / response
+                                              - estimate_velocity[:, 2].clamp_min(0))
+        climb_request = torch.where(other[:, 6].bool(), climb_request, 0)
         # Apply the hold radius to the route as well as the intercept point.
         # Its response-distance reserve covers a lagging radial velocity
         # estimate. The supporting half-plane still allows tangent motion.
@@ -123,11 +136,14 @@ class QuadTeacher:
         radial_request = (requested * radial).sum(-1)
         radial_command = radial_request.maximum(radial_floor).clamp_max(speed)
         tangent = requested - radial_request[:, None] * radial
-        tangent_limit = (speed**2 - radial_command.square()).clamp_min(0).sqrt()
-        # Give the radial correction priority within the shared speed limit.
-        tangent_speed = tangent.norm(dim=-1).minimum(tangent_limit)
-        guarded = radial_command[:, None] * radial + tangent_speed[:, None] * unit(tangent)
-        velocity = torch.cat((guarded, torch.zeros_like(radius[:, None])), -1)
+        # Give the radial (no-go ring) correction priority within the 3D speed limit; tangent and climb share
+        # the rest in proportion to what they ask for.
+        remaining = (speed**2 - radial_command.square()).clamp_min(0).sqrt()
+        tangent_norm = tangent.norm(dim=-1)
+        other_norm = (tangent_norm.square() + climb_request.square()).sqrt()
+        share = (remaining / other_norm.clamp_min(1e-6)).clamp_max(1)
+        guarded = radial_command[:, None] * radial + (tangent_norm * share)[:, None] * unit(tangent)
+        velocity = torch.cat((guarded, (climb_request * share)[:, None]), -1)
         latent = inverse_radial_tanh(rotate_z(velocity / speed, -tokens.heading))
         return TeacherAction(latent, GoalTransform.from_tokens(tokens)), tokens.critic, memory
 

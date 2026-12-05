@@ -108,7 +108,8 @@ class GameRewards:
     def potential(self, fw_pos, quad_pos, marker):
         distance = torch.stack((
             (fw_pos[:, :2] - marker[:, :2]).norm(dim=-1),
-            (quad_pos[:, :2] - fw_pos[:, :2]).norm(dim=-1),
+            # 3D: the quad wins only by contact (S20), so its potential is the 3D separation.
+            (quad_pos - fw_pos).norm(dim=-1),
         ), dim=-1)
         return -(distance / self.max_distance).nan_to_num(nan=0, posinf=1).clamp(0, 1) * self.potential_scale
 

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import torch
 
-from contracts.api import extrapolate, game_goal_to_room, game_to_room, goal_guard
+from contracts.api import extrapolate, game_goal_to_room, game_to_room, goal_guard, room_to_game
 from contracts.api import messages as msg
 from fixedwing.api import GATE_NAMES, MODEL_EXIT_NAMES, DeckPool, DeckSlots, DesignRejected, FixedWing, LQRPilot
 from quadcopter.api import StubQuad
@@ -15,7 +15,7 @@ from .config import SimConfig
 from .monitors import Monitors
 from .rewards import GameRewards, own_failures
 from .rng import EpisodeRNG
-from .rules import judge
+from .rules import fixedwing_collision_radius_m, judge
 from .start import required_half_width, sample_start, timeout_ticks
 from .state import GameState, merge_quad, to_game_quad
 from .version import manifest
@@ -264,6 +264,9 @@ class GameEnv:
         state.quad_target = torch.where(initially_live[:, None], guarded, state.quad_target)
         step_events = torch.zeros_like(self.events)
         self._history.begin_step()
+        # Collision radii (plan-sim §10.2): deck refs are (area, span, chord, x_ref).
+        fw_radius = fixedwing_collision_radius_m(self.slots.deck.refs[:, 1])
+        quad_ceiling = room_to_game(cfg.world.room.max_z_m)
         for _ in range(cfg.clock.ticks_per_step):
             active = state.outcome == msg.ONGOING
             before = self.fw.state
@@ -275,7 +278,8 @@ class GameEnv:
             self._quad_out = quad_out
             state.tick = state.tick + active
             result = judge(
-                cfg.rules, self.timeout_tick, state, fw, quad_out, active, fw.battery_empty & ~before.battery_empty
+                cfg.rules, self.timeout_tick, state, fw, quad_out, active, fw.battery_empty & ~before.battery_empty,
+                fixedwing_radius_m=fw_radius, quad_ceiling_m=quad_ceiling,
             )
             step_events |= result.events
             state.outcome = torch.where(active, result.outcome, state.outcome)
