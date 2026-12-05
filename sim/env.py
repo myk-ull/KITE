@@ -13,7 +13,7 @@ from quadcopter.api import StubQuad
 
 from .config import SimConfig
 from .monitors import Monitors
-from .rewards import GameRewards, own_failures
+from .rewards import GameRewards, boundary_proximity, own_failures
 from .rng import EpisodeRNG
 from .rules import fixedwing_collision_radius_m, judge
 from .start import required_half_width, sample_start, timeout_ticks
@@ -267,6 +267,7 @@ class GameEnv:
         # Collision radii (plan-sim §10.2): deck refs are (area, span, chord, x_ref).
         fw_radius = fixedwing_collision_radius_m(self.slots.deck.refs[:, 1])
         quad_ceiling = room_to_game(cfg.world.room.max_z_m)
+        boundary = torch.zeros((self.n, 2), device=self.device)
         for _ in range(cfg.clock.ticks_per_step):
             active = state.outcome == msg.ONGOING
             before = self.fw.state
@@ -282,6 +283,13 @@ class GameEnv:
                 fixedwing_radius_m=fw_radius, quad_ceiling_m=quad_ceiling,
             )
             step_events |= result.events
+            # Soft guards: the worst limit proximity over the brain step, each side.
+            near = boundary_proximity(
+                fw, quad_out.truth_pos, state.marker, max_load=cfg.rules.max_load, min_load=cfg.rules.min_load,
+                ceiling_m=quad_ceiling, nogo_m=cfg.rules.start_nogo_m if cfg.rules.enforce_quad_nogo else 0.0,
+                brain_dt=cfg.clock.brain_dt,
+            )
+            boundary = torch.where(active[:, None], torch.maximum(boundary, near), boundary)
             state.outcome = torch.where(active, result.outcome, state.outcome)
             state.winner = torch.where(active, result.winner, state.winner)
             state.reason = torch.where(active, result.reason, state.reason)
@@ -310,6 +318,7 @@ class GameEnv:
             quad_goal=state.quad_guarded,
             own_failure=own_failures(fw, quad_out, step_events),
             shaping_scale=shaping_scale,
+            boundary=boundary,
         )
         info = self._info(done, step_events)
         views = self._views()

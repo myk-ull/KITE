@@ -5,7 +5,7 @@ from math import ceil, isnan, sqrt
 
 import torch
 
-from contracts.api import LENGTH_SCALE, messages as msg
+from contracts.api import LENGTH_SCALE, QUAD_GOAL_SPEED_MPS, messages as msg
 from fixedwing.api import SPEED_MAX
 
 
@@ -13,6 +13,39 @@ TIME_COST = 0.2  # Plan-sim §10.4 / S14, total through the deadline.
 SHAPING_BUDGET = 0.1  # Plan-sim §10.4, per side and episode.
 SMOOTHNESS_BUDGET = 0.05  # Plan-sim §10.4, per side and episode.
 CRASH_PENALTY = -5.0  # Plan-sim §10.4, includes own fouls.
+# Soft guards (user, 2026-12-05): a per-side cost that grows as a vehicle nears its own hard limits, so RL keeps a
+# margin before the crash penalty. OPEN: total per side and episode when sitting on a limit for the whole episode.
+# It must stay under the terminal-ordering gap without it (0.150, verify_ordering) so an outcome never outranks a
+# better one; 0.1 leaves a 0.05 margin.
+BOUNDARY_BUDGET = 0.1
+GRAVITY_MPS2 = 9.80665
+# Quad onset distance = how far it travels before it can react, plus its estimate error (same reserve as the
+# teacher's no-go hold): Goal speed limit x response time (fitted_v1.plant.json pitch +10 deg p90 rise time)
+# + the brain interval, + MLP #2 mean estimate error (plan-quad §7.3, 0.13 room m).
+QUAD_RESPONSE_S = 0.33864099365472794
+QUAD_ESTIMATE_MARGIN_M = 0.13 * LENGTH_SCALE
+# OPEN (shared with policy.teachers.TeacherConfig.turn_load_fraction): the fixed-wing load cost starts at this
+# fraction of the structural range above (and below) 1 g.
+LOAD_ONSET_FRACTION = 0.5
+
+
+def boundary_proximity(fw, quad_pos, marker, *, max_load, min_load, ceiling_m, nogo_m, brain_dt):
+    """Per side, how close each vehicle is to its nearest hard limit: 0 = clear, 1 = at the limit."""
+    relu = torch.relu
+    # Fixed-wing ground: onset at the tightest pull-up radius at its current speed within the structural limit.
+    pull_up = fw.speed.square() / (GRAVITY_MPS2 * sqrt(max_load**2 - 1))
+    ground = relu(1 - fw.agl / pull_up.clamp_min(1e-3))
+    onset_hi = 1 + LOAD_ONSET_FRACTION * (max_load - 1)
+    onset_lo = 1 + LOAD_ONSET_FRACTION * (min_load - 1)
+    load = torch.maximum(relu((fw.load - onset_hi) / (max_load - onset_hi)),
+                         relu((onset_lo - fw.load) / (onset_lo - min_load)))
+    fw_near = torch.maximum(ground, load)
+    # Quad: fence top, floor and the no-go ring, each with the response-distance onset.
+    onset = QUAD_GOAL_SPEED_MPS * (QUAD_RESPONSE_S + brain_dt) + QUAD_ESTIMATE_MARGIN_M
+    z = quad_pos[:, 2]
+    ring = (quad_pos[:, :2] - marker[:, :2]).norm(dim=-1) - nogo_m
+    quad_near = torch.stack((ceiling_m - z, z, ring), -1).div(onset).neg().add(1).relu().amax(-1)
+    return torch.stack((fw_near, quad_near), -1).nan_to_num(nan=1.0).clamp(0, 1)
 TERMINAL = {
     msg.REACHED: (1.0, -1.0),
     msg.TAGGED: (-1.0, 1.0),
@@ -115,7 +148,7 @@ class GameRewards:
 
     def step(
         self, *, tick_before, tick_after, active, outcome, previous_potential, next_potential,
-        fw_goal, quad_goal, own_failure, shaping_scale=1.0,
+        fw_goal, quad_goal, own_failure, shaping_scale=1.0, boundary=None,
     ):
         """Pay the truth outcome once and charge for ticks actually advanced."""
         # Use a scalar kernel argument for Python values. Tensor schedules
@@ -157,6 +190,8 @@ class GameRewards:
         # crashes. The crashed side still gets its own failure penalty.
         terminal = torch.where(own_failure, CRASH_PENALTY, self.table.index_select(0, outcome))
         reward = shaping - fraction[:, None] * TIME_COST - smoothness
+        if boundary is not None:
+            reward = reward - BOUNDARY_BUDGET * fraction[:, None] * boundary
         return torch.where(active[:, None], reward + torch.where(ended[:, None], terminal, 0.0), 0.0)
 
 
@@ -172,7 +207,7 @@ def verify_ordering(timeout_tick):
     for side, values in zip(("fixedwing", "quad"), orders, strict=True):
         base = torch.tensor(values, dtype=ticks.dtype)[:, None] - TIME_COST * ticks
         base[1, :-1] = base[1, -1]  # Timeout only occurs at the deadline.
-        lo = (base - SMOOTHNESS_BUDGET * ticks).amin(dim=1)
+        lo = (base - (SMOOTHNESS_BUDGET + BOUNDARY_BUDGET) * ticks).amin(dim=1)
         hi = (base + SHAPING_BUDGET).amax(dim=1)
         minimum = (lo[:-1] - hi[1:]).min().item()
         if minimum <= 0:
