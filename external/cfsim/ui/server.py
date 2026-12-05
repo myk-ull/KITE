@@ -35,6 +35,7 @@ import mimetypes
 import re
 import secrets
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -57,6 +58,9 @@ from .live import (FLIGHT_WARN_S, MAX_PATH_S, MAX_STEP, MAX_TARGET_ACCEL, MAX_TA
                    check_separation, check_target, load_policy, path_params_problems, policy_info, target_box)
 
 STATIC = Path(__file__).resolve().parent / "static"
+ROOT = Path(__file__).resolve().parent.parent
+VIZ = ROOT / "viz"               # replay viewer (viz/replay.html) and saved replays (viz/replays/*.json)
+REPLAY_TIMEOUT_S = 180
 HOST = "127.0.0.1"
 DEFAULT_PORT = 8770
 HEARTBEAT_S = 2.0
@@ -99,8 +103,16 @@ def build_parser():
                     help="hover target after the handover, (0, 0, height) [m] (default: --takeoff-height)")
     ap.add_argument("--takeoff", choices=("hl", "policy"), default="hl",
                     help="hl: firmware takeoff then handover (default); policy: the policy takes off from the floor")
-    ap.add_argument("--takeoff-height", type=float, default=0.4)
-    ap.add_argument("--takeoff-duration", type=float, default=2.0)
+    # fast takeoff / landing by default (2026-12-05 real flights): the Flow deck cannot see drift low over a
+    # plain or patterned floor, so spend as little time as possible below ~0.6 m
+    ap.add_argument("--takeoff-height", type=float, default=0.9)
+    ap.add_argument("--takeoff-duration", type=float, default=1.8)
+    ap.add_argument("--land-duration", type=float, default=2.5,
+                    help="HL landing duration [s] (default 2.5; 0 = height / 0.25 m/s, clamped to 2-8 s); "
+                         "shorter = less time low over a floor the Flow deck cannot track")
+    ap.add_argument("--land-cutoff", type=float, default=0.08,
+                    help="HL-land to this height [m] (0.03-0.15), then motors off: skips the ground-effect "
+                         "slide in the last few cm (default 0.08; 0 = land all the way to the floor)")
     ap.add_argument("--max-flight", type=float, default=180.0,
                     help="policy phase limit per flight [s] (the runner lands at the end)")
     ap.add_argument("--rate", type=float, default=100.0, help="control rate [Hz]; must equal the policy's cmd_hz")
@@ -1248,6 +1260,30 @@ class MissionControl:
         self._ui_event(-1, "estop", reason + who)
         return {"ok": True, "dispatch_ms": round((time.perf_counter() - t0) * 1e3, 3)}
 
+    def save_replay(self, who="") -> dict:
+        """POST /api/replay: the sim twin of the last flight (viz/sim_replay.py: the same marker, timing, takeoff and
+        landing, flown by the sim) saved as viz/replays/<flight>.json for the replay viewer (/replay.html). On the
+        ground only; it runs in its own process, so it never touches the links or the flight loop."""
+        with self._lock:
+            if self._flying:
+                raise ApiError(409, ["flying: land first"])
+            lr = self.last_result or {}
+        d = lr.get("dir")
+        if not d or not (Path(d) / "flight.npz").is_file():
+            raise ApiError(409, ["no finished flight to replay yet"])
+        src = Path(d).resolve()
+        try:
+            r = subprocess.run([sys.executable, "-m", "viz.sim_replay", str(src)], cwd=str(ROOT), capture_output=True,
+                               text=True, timeout=REPLAY_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            raise ApiError(500, [f"the sim replay took longer than {REPLAY_TIMEOUT_S} s"])
+        out = (r.stdout or "").strip().splitlines()
+        if not (VIZ / "replays" / f"{src.name}.json").is_file() or r.returncode not in (0, 1):
+            tail = ((r.stderr or "") + (r.stdout or "")).strip().splitlines()[-3:]
+            raise ApiError(500, ["sim replay failed: " + " | ".join(tail)])
+        self._ui_event(-1, "replay", f"sim replay saved: {src.name}{who}")
+        return {"ok": True, "name": src.name, "url": f"/replay.html?r={src.name}", "summary": out[-2:]}
+
     def reset(self, who="") -> dict:
         if self.mode != "sim":
             raise ApiError(400, ["reset is sim only (hardware: power-cycle the drones, restart the server)"])
@@ -1445,7 +1481,7 @@ def build(argv=None, *, sim_world_kwargs=None, heartbeat_s=HEARTBEAT_S):
         hover = a.takeoff_height if a.height is None else a.height
         name = a.name or f"ui_{'sim_' if a.sim else ''}{Path(a.policy).stem}"
         kw = dict(rate_hz=a.rate, room=room, takeoff_xy=takeoff_xy, name=name, out_dir=a.out,
-                  takeoff=a.takeoff, takeoff_height=a.takeoff_height, takeoff_duration=a.takeoff_duration,
+                  takeoff=a.takeoff, takeoff_height=a.takeoff_height, takeoff_duration=a.takeoff_duration, land_duration=a.land_duration or None, land_cutoff=a.land_cutoff or None,
                   flight_time_s=a.max_flight, fallback=None if a.fallback == "none" else "expert",
                   verbose=not a.quiet, allow_metadata_mismatch=a.allow_metadata_mismatch,
                   metadata={"argv": list(sys.argv if argv is None else argv), "ui": True})
@@ -1667,6 +1703,8 @@ class Handler(BaseHTTPRequestHandler):
                 r = mc.land(_drones(b.get("drones")), client, _flag(b, "take_control"), who)
             elif path == "/api/reset":
                 r = mc.reset(who)
+            elif path == "/api/replay":
+                r = mc.save_replay(who)
             else:
                 raise ApiError(404, [f"unknown endpoint {path}"])
             self._json(200, r)
@@ -1680,8 +1718,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def _static(self, path):
         rel = "index.html" if path in ("", "/") else path.lstrip("/")
-        f = (STATIC / rel).resolve()
-        if STATIC.resolve() not in f.parents or not f.is_file():
+        base = STATIC
+        if rel == "replay.html" or (rel.startswith("replays/") and rel.count("/") == 1 and rel.endswith(".json")):
+            base = VIZ                                   # the replay viewer + saved replays (viz/)
+        f = (base / rel).resolve()
+        if base.resolve() not in f.parents or not f.is_file():
             return self._send(404, b"not found", "text/plain")
         ctype = mimetypes.guess_type(str(f))[0] or "application/octet-stream"
         if f.suffix == ".js":
