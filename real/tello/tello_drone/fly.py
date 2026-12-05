@@ -1,6 +1,7 @@
 """Simple Tello window: same Wi-Fi join as classes/drone, then manual sticks.
 
-Open networks whose name starts with TELLO are listed every second.
+On macOS, join the TELLO network in System Settings before choosing Connect.
+On Windows, open networks whose name starts with TELLO are listed every second.
 Connect joins that network and opens the drone at 192.168.10.1.
 
 Sticks (hold):
@@ -33,7 +34,7 @@ if str(LIBRARY) not in sys.path:
 
 def _relaunch_in_library_venv() -> None:
     """Use library_drone's venv when this interpreter cannot import djitellopy."""
-    venv_python = LIBRARY / ".venv" / "Scripts" / "python.exe"
+    venv_python = LIBRARY / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     if not venv_python.exists():
         return
     if Path(sys.executable).resolve() == venv_python.resolve():
@@ -60,6 +61,7 @@ OK = "#2f6f4e"
 DANGER = "#8c2f39"
 ACCENT = "#1d4ed8"
 BUTTON = "#2e3646"
+MACOS = sys.platform == "darwin"
 STICK = 40
 VIDEO_W = 480
 VIDEO_H = 360
@@ -219,9 +221,15 @@ class FlyWindow:
         self.wifi_list.bind("<KeyPress>", self._key_down)
         self.wifi_list.bind("<KeyRelease>", self._key_up)
         self.root.protocol("WM_DELETE_WINDOW", self._close)
-        self._remember_home_wifi()
-        self._scan_gen += 1
-        self._kick_scan(self._scan_gen)
+        if MACOS:
+            self.wifi_list.pack_forget()
+            self.wifi_time.pack_forget()
+            self.wifi_note.configure(text="Join the TELLO network in System Settings → Wi-Fi, then click Connect.")
+            self.root.bind("<FocusOut>", self._clear_manual_input)
+        else:
+            self._remember_home_wifi()
+            self._scan_gen += 1
+            self._kick_scan(self._scan_gen)
         self._tick()
 
     def _fit_to_screen(self, left: tk.Frame) -> None:
@@ -361,6 +369,11 @@ class FlyWindow:
         snap = self.flyer.state()
         if snap.flying or snap.connecting or snap.busy:
             return
+        if MACOS:
+            if not snap.connected:
+                self._show_video = True
+                self._run(lambda: self.flyer.connect(DRONE_HOST))
+            return
         chosen = self.wifi_list.curselection()
         if not chosen:
             self.flyer.report("Select a Tello Wi-Fi network.")
@@ -412,7 +425,8 @@ class FlyWindow:
 
         def disconnect() -> None:
             self.flyer.disconnect()
-            self._restore_home_wifi()
+            if not MACOS:
+                self._restore_home_wifi()
 
         self._run(disconnect)
 
@@ -472,6 +486,11 @@ class FlyWindow:
             self.flyer.report(f"Could not rejoin {ssid}: {ex}")
         finally:
             self._wifi_busy = False
+
+    def _clear_manual_input(self, _event: tk.Event) -> None:
+        self._keys.clear()
+        self._mouse = dict.fromkeys(self._mouse, 0)
+        self.flyer.hover()
 
     def _key_down(self, event: tk.Event):
         if event.keysym == "space":
@@ -643,7 +662,7 @@ class FlyWindow:
 
 def _key_held(keysym: str) -> bool:
     vk = _HELD_KEYS.get(keysym.lower() if len(keysym) == 1 else keysym)
-    if vk is None:
+    if os.name != "nt" or vk is None:
         return False
     return bool(ctypes.windll.user32.GetAsyncKeyState(vk) & 0x8000)
 
