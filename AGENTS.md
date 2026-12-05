@@ -1,0 +1,44 @@
+# AGENTS.md: how agents work in airleague (read first, every agent: Codex, Claude, anyone)
+
+Hackathon build, Sat 5 Dec 2026. These are the user's standing calls; they override defaults.
+
+## Who does what
+- **All code is written by Codex.** Claude plans, writes specs and briefs, orchestrates and reviews. Claude does not
+  hand-write module code; it sends the work to Codex.
+- **Codex runs on `gpt-6.2-sol` with the ultrafast service tier whenever the model offers it**:
+  ```bash
+  codex exec -m gpt-6.2-sol -c service_tier='"ultrafast"' -c model_reasoning_effort='"high"' -C /path/to/airleague "<brief>"
+  ```
+  (verified working on 2026-12-05). If a model has no `ultrafast` tier, use `priority` (Fast). Let Codex decide
+  implementation and ML training details; briefs give goals, interfaces, budgets and acceptance, not recipes.
+- Several Codex jobs may run in parallel in one working tree: each brief names the files that job owns; jobs do not
+  run state-changing git commands; the orchestrator commits.
+
+## Speed
+- **No tests during the hackathon**: do not write test files, do not run test suites. Running the code once end to
+  end to show it works is fine.
+- **Run long commands in the background and keep working**; never block waiting on a build, a download, a GPU job
+  or a sync. Use watchers or notifications to see when they finish.
+
+## Engineering rules
+- **No arbitrary caps.** Every bound names its source: physics, a real part's datasheet, a published standard, the
+  aircraft class, a real hardware limit, or a decision in `docs/plan-tasks.md` / a spec. No source → it is an open
+  decision in config, marked `OPEN`, never an invented number. Mark estimates as estimates.
+- **Neutral framing.** The vehicles are "the fixed-wing" and "the quad"; the fixed-wing **reaches** the marker, the
+  quad **tags** the fixed-wing. No attacker/defender or military language in code, specs or docs.
+- **GPU training stack is PyTorch**: everything in a simulation or training loop is batched torch on `device`
+  (Antioch RTX Pro 6000, aether RTX 3090, Mac CPU). No numpy, numba or per-environment Python loops in `reset`/`step`;
+  runtime code does not import cfsim or numba (they do not run on Antioch). Offline tools may use numpy.
+- **Everything needed to reproduce goes in git** (terrain heightmaps, the deployed surrogate checkpoint as parts in
+  `aerodeck/checkpoints/`, design banks), so every dev machine and GPU host gets the same inputs from a clone.
+  Large raw datasets stay on aether.
+- One owner per folder; folders meet only through `contracts/` and each other's `api.py` (README.md).
+
+## Hosts
+- `ssh aether`: RTX 3090, venv `~/aerodeck-venv`, aerodeck data in `~/cfsim-aerodeck/data`. The Mac→aether uplink is
+  slow (~0.5 MB/s): rsync code only, never upload checkpoints (aether already has them).
+- Antioch: run our own scripts with `uv run antioch service exec -- python -m ...`; no Isaac Sim.
+
+## Where things are
+Plan and decisions: `docs/plan-tasks.md`. Specs: `docs/plan-sim.md` (simulator), `docs/plan-aerodeck.md`
+(airframe surrogate), `docs/plan-tello.md`. Layout and owners: `README.md`, `OWNERS.md`.
