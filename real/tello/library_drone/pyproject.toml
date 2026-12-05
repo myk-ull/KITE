@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tello-lib"
+version = "0.1.0"
+description = "Simple Tello flight library for policy projects (from classes/drone)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "djitellopy>=2.5.0",
+  "numpy>=1.24.0",
+  "Pillow>=10.0.0",
+]
+
+[project.optional-dependencies]
+dev = ["opencv-python>=4.8.0"]
+
+[tool.setuptools.packages.find]
+include = ["tello_lib*"]
