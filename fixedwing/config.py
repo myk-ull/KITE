@@ -5,6 +5,7 @@ from dataclasses import dataclass
 class PoolConfig:
     # OPEN: no source. Startup batch size bounds peak transient deck-build memory.
     build_batch_size: int = 256
+    allow_surrogate_decks: bool = False  # plan-aerodeck §8.5: experiment opt-in.
 
 
 @dataclass(frozen=True)

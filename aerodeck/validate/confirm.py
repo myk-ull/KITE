@@ -3,6 +3,7 @@
 import argparse
 from contextlib import nullcontext
 from fcntl import LOCK_EX, flock
+from hashlib import file_digest
 from multiprocessing import get_context
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -68,6 +69,52 @@ def _ensure_tables(task):
         return False
 
 
+def _cache_records(raw, hashes, cache, pool):
+    unique = {key: row.numpy() for key, row in zip(hashes, raw, strict=True)}
+    tasks = [(cache / f"{key}.pt", row) for key, row in unique.items()]
+    hits = map(_ensure_tables, tasks) if pool is None else pool.imap(_ensure_tables, tasks)
+    cache_hits = dict(zip(unique, hits, strict=True))
+    records = {key: torch.load(path, map_location="cpu", weights_only=True)
+               for key, (path, _) in zip(unique, tasks, strict=True)}
+    for key, row in zip(hashes, raw, strict=True):
+        if not torch.equal(row, records[key]["raw"]):
+            raise ValueError(f"truth cache raw vector differs for design {key}")
+    return records, cache_hits
+
+
+def _cache_path(cache_dir):
+    cache = Path(cache_dir) / schema.SCHEMA_VERSION / schema.GENERATOR_VERSION
+    (cache / "locks").mkdir(parents=True, exist_ok=True)
+    return cache
+
+
+def _table_batch(batches):
+    if batches:
+        return {key: torch.cat([tables[key] for tables in batches]) if len(batches) > 1
+                else batches[0][key] for key in TABLE_SHAPES}
+    return {key: torch.empty((0, *shape), dtype=torch.bool if key == "mask" else torch.float32)
+            for key, shape in TABLE_SHAPES.items()}
+
+
+def _restore_tables(raw, cache_dir, workers, batch_size):
+    """Restore the tables for previously confirmed rows without re-gating them."""
+    cache = _cache_path(cache_dir)
+    hashes = design_hash(raw.numpy())
+    truth_rows, batches = [], []
+    context = get_context("spawn").Pool(workers) if workers > 1 and len(raw) else nullcontext()
+    with context as pool:
+        for start in range(0, len(raw), batch_size):
+            stop = start + batch_size
+            keys = hashes[start:stop]
+            records, _ = _cache_records(raw[start:stop], keys, cache, pool)
+            usable = [i for i, key in enumerate(keys) if records[key].get("flags", {}).get("finite", False)]
+            if usable:
+                truth_rows.extend(start + i for i in usable)
+                batches.append({key: torch.stack([records[keys[i]]["tables"][key] for i in usable])
+                                for key in TABLE_SHAPES})
+    return {"truth_rows": torch.tensor(truth_rows, dtype=torch.int64), "truth_tables": _table_batch(batches)}
+
+
 def _trusted_rows(raw, builder, reasons):
     # Check raw bounds/layout before the surrogate encodes catalogue indices.
     basic = {key: flag.cpu() for key, flag in builder.trust_region._design_flags(raw.to(builder.device)).items()}
@@ -111,8 +158,7 @@ def confirm(raw, densities, *, builder=None, cache_dir=DEFAULT_CACHE, workers=1,
     # plan-sim.md H5 applies to deck derivation as well as flight.
     torch.backends.cuda.matmul.allow_tf32 = False
     truth_builder = DeckBuilder(None, catalogue=builder.catalogue, device=builder.device)
-    cache = Path(cache_dir) / schema.SCHEMA_VERSION / schema.GENERATOR_VERSION
-    (cache / "locks").mkdir(parents=True, exist_ok=True)
+    cache = _cache_path(cache_dir)
 
     hashes = design_hash(raw.numpy())
     reasons = [[] for _ in hashes]
@@ -133,19 +179,12 @@ def confirm(raw, densities, *, builder=None, cache_dir=DEFAULT_CACHE, workers=1,
             allowed_layout[start:stop] = layout
             selected = (selected + start).tolist()
             trusted[selected] = True
-            unique = {hashes[i]: raw[i].numpy() for i in selected}
-            tasks = [(cache / f"{key}.pt", row) for key, row in unique.items()]
-            hits = map(_ensure_tables, tasks) if pool is None else pool.imap(_ensure_tables, tasks)
-            cache_hits = dict(zip(unique, hits, strict=True))
-            records = {key: torch.load(path, map_location="cpu", weights_only=True)
-                       for key, (path, _) in zip(unique, tasks, strict=True)}
+            records, cache_hits = _cache_records(raw[selected], [hashes[i] for i in selected], cache, pool)
 
             usable = []
             for i in selected:
                 key = hashes[i]
                 record = records[key]
-                if not torch.equal(raw[i], record["raw"]):
-                    raise ValueError(f"truth cache raw vector differs for design {key}")
                 cached[i] = cache_hits[key]
                 generation_seconds[i] = record["seconds"]
                 if "error" in record:
@@ -177,12 +216,6 @@ def confirm(raw, densities, *, builder=None, cache_dir=DEFAULT_CACHE, workers=1,
     for key, flags in gates.items():
         for i in torch.nonzero(~flags[truth_rows].all(-1)).flatten().tolist():
             reasons[truth_rows[i]].append(key)
-    if truth_tables:
-        aero = {key: torch.cat([tables[key] for tables in truth_tables]) if len(truth_tables) > 1
-               else truth_tables[0][key] for key in TABLE_SHAPES}
-    else:
-        aero = {key: torch.empty((0, *shape), dtype=torch.bool if key == "mask" else torch.float32)
-               for key, shape in TABLE_SHAPES.items()}
     return {
         "raw": raw,
         "raw_fields": list(RAW_FIELDS),
@@ -196,7 +229,8 @@ def confirm(raw, densities, *, builder=None, cache_dir=DEFAULT_CACHE, workers=1,
         "density_pass": density_pass,
         "density_margin": density_margin(densities, density_pass),
         "truth_rows": torch.tensor(truth_rows, dtype=torch.int64),
-        "truth_tables": aero,
+        "truth_tables": _table_batch(truth_tables),
+        "checkpoint_sha256": builder.trust_region.checkpoint_sha256,
         "generator_version": schema.GENERATOR_VERSION,
         "schema_version": schema.SCHEMA_VERSION,
         "generator_flags": generator_flags,
@@ -209,7 +243,9 @@ def confirm(raw, densities, *, builder=None, cache_dir=DEFAULT_CACHE, workers=1,
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bank", type=Path, required=True)
-    parser.add_argument("--densities", type=float, nargs="+", required=True, metavar="KG_M3")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--densities", type=float, nargs="+", metavar="KG_M3")
+    mode.add_argument("--restore-tables", action="store_true", help="Restore tables for already confirmed raw rows")
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE)
@@ -221,21 +257,25 @@ def main():
     args = parser.parse_args()
     if min(args.workers, args.batch_size) < 1 or (args.limit is not None and args.limit < 1):
         parser.error("workers, batch-size and limit must be positive")
-    try:
-        densities = density_values(args.densities)
-    except ValueError as exc:
-        parser.error(str(exc))
-
     bank = torch.load(args.bank, map_location="cpu", weights_only=True)
     if tuple(bank["raw_fields"]) != tuple(RAW_FIELDS):
         raise ValueError("bank raw field order differs from the design grammar")
     raw = bank["raw"][:args.limit]
     if "design_hash" in bank and design_hash(raw.numpy()) != list(bank["design_hash"][:args.limit]):
         raise ValueError("bank design hashes do not match the raw designs")
+    if args.restore_tables:
+        _save(_restore_tables(raw, args.cache_dir, args.workers, args.batch_size), args.out)
+        return
+    try:
+        densities = density_values(args.densities)
+    except ValueError as exc:
+        parser.error(str(exc))
     builder = DeckBuilder(args.checkpoint, device=args.device, trust_region=args.trust_region)
     started = perf_counter()
     result = confirm(raw, densities, builder=builder, cache_dir=args.cache_dir,
                      workers=args.workers, batch_size=args.batch_size)
+    with args.trust_region.open("rb") as stream:
+        result["trust_region_sha256"] = file_digest(stream, "sha256").hexdigest()
     _save(result, args.out)
     for i, key in enumerate(result["design_hash"]):
         generation = result["generation_seconds"][i].item()
