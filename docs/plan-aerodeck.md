@@ -326,9 +326,12 @@ quantities come from the design's own deck at **its map's density** (§8.5); no 
    speed at maximum thrust = where upward continuation stops at (a).
 4. **Tier-1 trim criterion:** upward continuation from V_omin reaches V_omax by stop (a), every control within range
    along the way, V_omin < V_omax. Stops (b), (c), (d) first = control- or aero-limited: fail, reason recorded.
-5. **Probe speeds** for linearisation, controllability, the actuator check and LQR: V_omin, the geometric mean of the
-   ends, and an interior point below V_omax (every probe is an interior continuation point, trimmed by construction).
-   Spacing of the top probe below V_omax: OPEN until the sim defines the fixed-wing's command increments.
+5. **Probe speeds** for linearisation, controllability, the actuator check, LQR and the closed-loop check: V_omin, the
+   geometric mean of V_omin and V_omax, and V_omax itself (the continuation endpoint, throttle = 1, trimmed by
+   construction). The 30 s closed-loop check at V_omax runs with the throttle saturated (speed unregulated, phugoid
+   free): whether the aircraft stays flyable at its own top speed. Source: MIL-F-8785C Table I, V_omax = V_MAT is the
+   edge of the Category B operational envelope. No free parameter. (If the sim later defines fixed-wing command limits
+   and a sensor model, the diagnostic step test may move to V_omax − ΔV_step without changing the tier-1 label.)
 
 ### 9.2 Trim residual limits
 Probes are interior equilibria, so the residual is numerical: Newton converges to force ≤ 1e-5 of weight and moments
