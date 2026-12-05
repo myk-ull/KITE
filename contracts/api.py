@@ -12,7 +12,7 @@ from .frames import (
     room_to_game,
     room_velocity_to_game,
 )
-from .guard import QUAD_GOAL_SPEED_MPS, extrapolate, goal_guard
+from .guard import QUAD_GOAL_SPEED_MPS, STAGE_SEPARATION_M, extrapolate, goal_guard, proximity_guard
 from .messages import Goal, Outcome, Track, track
 
 CONTRACT_VERSION = "0.1-draft"
@@ -32,6 +32,8 @@ __all__ = [
     "game_to_room",
     "game_velocity_to_room",
     "goal_guard",
+    "proximity_guard",
+    "STAGE_SEPARATION_M",
     "log_schema",
     "messages",
     "room_goal_to_game",
