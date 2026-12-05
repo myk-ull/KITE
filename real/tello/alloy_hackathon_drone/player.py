@@ -7,7 +7,11 @@ h holds, l lands, e cuts the motors. e is the only emergency key.
 from __future__ import annotations
 
 import argparse
+import builtins
 import math
+import os
+import queue
+import sys
 import threading
 import time
 from dataclasses import dataclass, field
@@ -502,6 +506,9 @@ def _wait_release(control: Control, publisher: Publisher) -> str:
 
 
 def _keys(control: Control, host: str) -> None:
+    if sys.platform != "win32":
+        _keys_posix(control, host)
+        return
     import msvcrt
 
     while not control.done.is_set():
@@ -518,6 +525,81 @@ def _keys(control: Control, host: str) -> None:
                 print("Hold.")
                 control.hold.set()
         time.sleep(STICK_PERIOD_S)
+
+
+# macOS / Linux keys. One reader owns the terminal (cbreak, no Enter needed). While a question from input() is open
+# the letters go to the answer, so e / l / h would be typed, not acted on: Esc is the emergency key at all times.
+_ORIG_INPUT = builtins.input
+_READER = {"active": False, "asking": threading.Event(), "lines": queue.Queue(), "in_orig": threading.Event()}
+
+
+def _input(prompt: object = "") -> str:
+    if not _READER["active"]:
+        _READER["in_orig"].set()
+        try:
+            return _ORIG_INPUT(prompt)
+        finally:
+            _READER["in_orig"].clear()
+    sys.stdout.write(str(prompt))
+    sys.stdout.flush()
+    _READER["asking"].set()
+    try:
+        return _READER["lines"].get()
+    finally:
+        _READER["asking"].clear()
+
+
+if sys.platform != "win32":
+    builtins.input = _input
+
+
+def _keys_posix(control: Control, host: str) -> None:
+    import select
+    import termios
+    import tty
+
+    fd = sys.stdin.fileno()
+    if not os.isatty(fd):
+        print("No terminal: the e / l / h keys are off. Use Ctrl-C.")
+        return
+    while _READER["in_orig"].is_set() and not control.done.is_set():   # an Enter prompt started first: let it finish
+        time.sleep(STICK_PERIOD_S)
+    old = termios.tcgetattr(fd)
+    tty.setcbreak(fd)
+    _READER["active"] = True
+    print("Keys: e emergency (Esc also, even while a question is open), l land, h hold.")
+    buf: list[str] = []
+    try:
+        while not control.done.is_set():
+            if not select.select([fd], [], [], STICK_PERIOD_S)[0]:
+                continue
+            ch = os.read(fd, 1).decode(errors="ignore")
+            if ch == "\x1b" or (ch.lower() == "e" and not _READER["asking"].is_set()):
+                print("\nEmergency.")
+                _send_emergency(host)
+                control.emergency.set()
+            elif _READER["asking"].is_set():
+                if ch in ("\r", "\n"):
+                    sys.stdout.write("\n")
+                    _READER["lines"].put("".join(buf))
+                    buf.clear()
+                elif ch in ("\x7f", "\b"):
+                    if buf:
+                        buf.pop()
+                        sys.stdout.write("\b \b")
+                else:
+                    buf.append(ch)
+                    sys.stdout.write(ch)
+                sys.stdout.flush()
+            elif ch.lower() == "l":
+                print("Land.")
+                control.land.set()
+            elif ch.lower() == "h":
+                print("Hold.")
+                control.hold.set()
+    finally:
+        _READER["active"] = False
+        termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 
 def _press(holder: dict, name: str) -> None:
