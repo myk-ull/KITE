@@ -21,6 +21,9 @@ Hackathon build, Sat 5 Dec 2026. These are the user's standing calls; they overr
   or a sync. Use watchers or notifications to see when they finish.
 
 ## Engineering rules
+- **Do not change the game's high-level structure** (user rule): roles, scale, reach / tag / no-go radii, structural
+  limits, terminations, what each side controls, the two-tier control structure. Do not balance the game unless the
+  brief says so; report imbalance with numbers instead.
 - **No arbitrary caps.** Every bound names its source: physics, a real part's datasheet, a published standard, the
   aircraft class, a real hardware limit, or a decision in `docs/plan-tasks.md` / a spec. No source → it is an open
   decision in config, marked `OPEN`, never an invented number. Mark estimates as estimates.
