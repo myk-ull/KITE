@@ -1,6 +1,7 @@
 """Train both imitation brains and advance the recurrent PPO league past G3."""
 
 import argparse
+from math import log, sqrt
 from dataclasses import asdict, dataclass, replace
 import json
 from pathlib import Path
@@ -57,6 +58,19 @@ def widen(pilot, fraction):
         output.bias.mul_(scale)
         pilot.log_std.add_(output.bias.new_tensor(scale).log())
     pilot.cfg = replace(pilot.cfg, authority_fraction=fraction)
+
+
+def exploration_from_bc(path):
+    """Initial league exploration per side = its measured imitation error (bounded-action RMS of the last BC update).
+
+    BC fits only the mean action, so the Gaussian log_std stays at its OPEN initial value (std 1 in latent units),
+    which made the cloned fixed-wing fly near-random commands in the first league update (reach 1 %, caught 93 %).
+    """
+    rows = [json.loads(line) for line in path.read_text().splitlines() if '"phase": "bc"' in line]
+    if not rows:
+        return None
+    last = rows[-1]["sides"]
+    return {side: max(sqrt(max(float(last[side]["policy_loss"]), 0.0)), 1e-3) for side in SIDES}
 
 
 def checkpoint(directory, brains, label, phase, update, run_update, elapsed_s, pilot=None):
@@ -294,6 +308,12 @@ def main():
         brains = [load(args.out / "bc" / f"{side}.pt", device=args.device, sim_version=SIM_VERSION).train()
                   for side in SIDES]
     updates = 0
+    noise = exploration_from_bc(args.out / "metrics.jsonl")
+    if noise is not None and args.phase != "bc":
+        with torch.no_grad():
+            for side, brain in zip(SIDES, brains, strict=True):
+                brain.log_std.fill_(log(noise[side]))
+        print(f"League exploration std from BC error: {noise}", flush=True)
     if (gate["passed"] or args.skip_g3) and args.phase != "bc":
         updates = league(args, cfg, resources, brains, started, gate["update"])
     atomic_json(args.out / "training_done.json", dict(g3_passed=gate["passed"], league_updates=updates))
