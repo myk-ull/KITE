@@ -10,8 +10,11 @@ from pathlib import Path
 
 import torch
 
+from aerodeck.grammar import FIELD_INDEX
 from contracts.api import room_to_game
+from sim.config import QUAD_COLLISION_RADIUS_M
 from sim.replay import read_episode
+from sim.rules import fixedwing_collision_radius_m
 from sim.world.terrain import FlatGround
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,9 +27,9 @@ TRACKS = {
 }
 POSITION = ("x", "y", "z")
 ATTITUDE = ("qw", "qx", "qy", "qz")
-COLORS = {"quad": "#53e2d0", "estimate": "#c6a7f9", "marker": "#ffe07a"}
+COLORS = {"wing": "#8ec2ff", "quad": "#53e2d0", "estimate": "#c6a7f9", "marker": "#ffe07a", "hit": "#ff806d"}
 SPEED_LOW, SPEED_HIGH = "#63aaf8", "#ffd56c"
-# Display glyph in body forward/right/down coordinates, scaled by the logged reach radius.
+# Display glyph in body forward/right/down coordinates, scaled to the design span.
 WING_SHAPE = [
     (1.25, 0, 0),
     (-0.24, 0.20, 0),
@@ -47,6 +50,82 @@ def numeric(values):
     return [round(value, 5) for value in values] if all(v is not None and math.isfinite(v) for v in values) else None
 
 
+def collision_radii(header):
+    fixedwing = header.get("fixedwing_collision_radius_m")
+    quad = header.get("quad_collision_radius_m")
+    if fixedwing is None:
+        fixedwing = fixedwing_collision_radius_m(header["design"][FIELD_INDEX["wing_span"]])
+    if quad is None:
+        quad = QUAD_COLLISION_RADIUS_M
+    return {"wing": fixedwing, "quad": quad}
+
+
+CRASH_EVENTS = {
+    "fw_ground", "fw_structural", "fw_model_exit", "quad_fence", "quad_nogo", "quad_status", "nonfinite", "quad_ground",
+    "tripwire",
+}
+
+
+def replay_events(path, header, times, tracks, radii, legacy_tag):
+    import pyarrow.parquet as pq
+
+    event_path = path / "events.parquet"
+    records = pq.read_table(event_path, columns=["t", "event"]).to_pylist() if event_path.is_file() else []
+    terminal = header["outcome"]
+    if terminal in ("reached", "tagged") or terminal.startswith("crash_"):
+        records.append({"t": header["t_end"], "event": header["reason"]})
+
+    kinds = {"reached": "reach", "tagged": "legacy" if legacy_tag else "hit"}
+    kinds.update(dict.fromkeys(CRASH_EVENTS, "crash"))
+    events = {}
+    previous = {}
+    hz = header["manifest"]["config"]["clock"]["hz"]
+    for row in sorted(records, key=lambda row: row["t"]):
+        reason = row["event"]
+        if reason not in kinds:
+            continue
+        tick = round(row["t"] * hz)
+        last = previous.get(reason, -2)
+        previous[reason] = tick
+        if tick <= last + 1:
+            continue  # A tick-level flag can stay set until the vehicles clear the zone.
+        events.setdefault((row["t"], kinds[reason]), []).append(reason)
+
+    closest = (math.inf, 0.0)
+    previous_offset = None
+    contact = sum(radii.values())
+    for i, (t, wing, quad) in enumerate(zip(times, tracks["wing"], tracks["quad"], strict=True)):
+        offset = [a - b for a, b in zip(wing[:3], quad, strict=True)] if wing is not None and quad is not None else None
+        if offset is not None:
+            separation = math.hypot(*offset)
+            closest = min(closest, (separation, t))
+            if previous_offset is not None:
+                # Both tracks are linear between samples. Minimize the squared
+                # length of their relative offset over that segment.
+                delta = [b - a for a, b in zip(previous_offset, offset, strict=True)]
+                length2 = math.sumprod(delta, delta)
+                if length2:
+                    projection = math.sumprod(previous_offset, delta)
+                    mix = min(1.0, max(0.0, -projection / length2))
+                    sep = math.hypot(*(a + mix * d for a, d in zip(previous_offset, delta, strict=True)))
+                    start = times[i - 1]
+                    closest = min(closest, (sep, start + mix * (t - start)))
+                    start_gap2 = math.sumprod(previous_offset, previous_offset) - contact**2
+                    if legacy_tag and start_gap2 > 0 and sep <= contact:
+                        # First intersection of the relative segment with the combined sphere.
+                        discriminant = max(0.0, projection**2 - length2 * start_gap2)
+                        entry = start_gap2 / (-projection + math.sqrt(discriminant))
+                        events[(start + entry * (t - start), "inferred")] = []
+            elif legacy_tag and separation <= contact:
+                events[(t, "inferred")] = []
+        previous_offset = offset
+
+    separation, t = closest
+    if math.isfinite(separation):
+        events[(t, "closest")] = []
+    return [{"t": t, "kind": kind, "reasons": reasons} for (t, kind), reasons in sorted(events.items())]
+
+
 def load_episode(path, label):
     header, streams = read_episode(path)
     config = header["manifest"]["config"]
@@ -55,7 +134,8 @@ def load_episode(path, label):
         name = TRACKS.get((row["body"], row["kind"]))
         if name is None:
             continue
-        position = numeric([row[field] for field in POSITION])
+        xyz = [row[field] for field in POSITION]
+        position = xyz if all(v is not None and math.isfinite(v) for v in xyz) else None
         value = position
         if name == "wing" and position is not None:
             attitude = numeric([row[field] for field in ATTITUDE])
@@ -76,6 +156,9 @@ def load_episode(path, label):
         header["terrain_datum_m"],
         config["world"]["terrain_path"],
     )
+    tracks = {key: [series[key][t] for t in times] for key in ("wing", "quad", "estimate")}
+    radii = collision_radii(header)
+    legacy_tag = "tag_m" in config["rules"] and header.get("quad_collision_radius_m") is None
     return {
         "label": label,
         "terrain": header["terrain_id"],
@@ -87,11 +170,12 @@ def load_episode(path, label):
         "reason": header["reason"],
         "times": times,
         "marker": marker,
-        "tracks": {key: [series[key][t] for t in times] for key in ("wing", "quad", "estimate")},
+        "tracks": tracks,
         "half_width": room_to_game(room["half_width_m"]),
-        "band": [room_to_game(room[key]) for key in ("min_z_m", "max_z_m")],
         "reach": config["rules"]["reach_m"],
-        "tag": config["rules"]["tag_m"],
+        "radii": radii,
+        "legacy_tag": legacy_tag,
+        "events": replay_events(path, header, times, tracks, radii, legacy_tag),
     }, terrain
 
 
@@ -112,7 +196,7 @@ def terrain_for(name, digest, datum, terrain_path):
 def find_episodes(root):
     if (root / "header.parquet").is_file():
         return [root]
-    paths = sorted(path.parent for path in root.rglob("header.parquet") if path.parent.parent.name == "episodes")
+    paths = sorted(path.parent for path in root.rglob("header.parquet") if (path.parent / "streams.parquet").is_file())
     if not paths:
         raise ValueError(f"{root}: no simulator episode directories found")
     return paths
@@ -123,9 +207,13 @@ def visible_bounds(episode):
     points = [
         episode["marker"],
         [-half, -half, 0],
-        [half, half, episode["band"][1]],
-        *(p[:3] for track in episode["tracks"].values() for p in track if p is not None),
+        [half, half, 0],
     ]
+    for key, track in episode["tracks"].items():
+        radius = episode["radii"].get(key, 0)
+        for p in track:
+            if p is not None:
+                points.extend(([v - radius for v in p[:3]], [v + radius for v in p[:3]]))
     axes = list(zip(*points, strict=True))
     return [(min(axis), max(axis)) for axis in axes]
 
@@ -216,13 +304,15 @@ THE SOFTWARE. -->
   select{margin-left:8px;max-width:100%}
   button{cursor:pointer} button:hover,select:hover{border-color:var(--muted)}
   :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,245px);border:1px solid var(--line)}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,265px);border:1px solid var(--line)}
   .viewport{position:relative;min-height:clamp(380px,62vh,760px);overflow:hidden;background:#101e26}
   #view{position:absolute;inset:0}
   canvas{display:block;touch-action:none;cursor:grab} canvas:active{cursor:grabbing}
   .scene-tools{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:start;
     justify-content:space-between;gap:8px;pointer-events:none}
   .scene-tools button{pointer-events:auto;background:#111d23ec;font-size:13px}
+  .camera-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+  button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
   #location{margin:0;padding:8px 10px;background:#111d23ec;border:1px solid var(--line);border-radius:4px;
     color:var(--muted);font:12px var(--mono)}
   #error{position:absolute;left:12px;right:12px;bottom:40px;background:var(--panel);padding:12px;color:var(--gold)}
@@ -233,7 +323,10 @@ THE SOFTWARE. -->
   dl{margin:12px 0 20px}
   dl div{display:flex;justify-content:space-between;gap:8px;margin:0 0 7px}
   dt{color:var(--muted)} dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+  .live dd{white-space:nowrap}
   #outcome{color:var(--gold);font-weight:bold}
+  .note{font-size:12px;color:var(--muted);margin:8px 0 0}
+  .contact{color:#ff806d;font-weight:bold}
   .block{padding-top:16px;margin-top:16px;border-top:1px solid var(--line)}
   .legend{list-style:none;padding:0;margin:12px 0 0}
   .legend li{display:flex;align-items:center;gap:8px;margin:7px 0}
@@ -241,21 +334,50 @@ THE SOFTWARE. -->
   .estimate{border-color:var(--estimate);border-top-style:dashed}
   .marker{border-color:var(--gold)}
   .box{border-color:#a2c6c2;border-top-width:1px}
-  .tag{border-color:var(--quad);border-top-style:dotted}
+  .sphere{border-color:#8ec2ff;border-top-style:dotted}
+  .ghost{border-color:#d9e1e5;border-top-style:dashed}
   .gradient{height:4px;margin-top:8px;background:linear-gradient(90deg,#63aaf8,#ffd56c);border-radius:2px}
   .numbers{display:flex;justify-content:space-between;font:11px var(--mono);margin:6px 0 9px;color:var(--muted)}
-  .transport{display:flex;align-items:center;gap:12px;padding:12px;background:var(--panel);border:1px solid var(--line);
-    border-top:0}
+  .transport{display:flex;align-items:center;gap:12px;padding:12px;background:var(--panel);border-top:1px solid var(--line)}
   #play{min-width:82px;background:var(--gold);color:#1b211d;border-color:var(--gold);font-weight:bold}
   #clock{font:12px var(--mono);min-width:126px;text-align:right}
-  #timeline{margin:0;flex:1;min-width:40px;accent-color:var(--gold)}
+  .scrubber{flex:1;min-width:60px;--thumb:14px}
+  #timeline{display:block;width:100%;height:20px;margin:0;appearance:none;background:transparent}
+  #timeline::-webkit-slider-runnable-track{height:4px;background:#43565c;border-radius:2px}
+  #timeline::-moz-range-track{height:4px;background:#43565c;border-radius:2px}
+  #timeline::-webkit-slider-thumb{appearance:none;width:var(--thumb);height:var(--thumb);margin-top:-5px;
+    background:var(--gold);border:0;border-radius:50%}
+  #timeline::-moz-range-thumb{width:var(--thumb);height:var(--thumb);background:var(--gold);border:0;border-radius:50%}
+  #ticks{position:relative;height:28px;margin:0 calc(var(--thumb) / 2)}
+  .event{--event:#8ec2ff}
+  .event[data-kind="reach"]{--event:var(--gold)}
+  .event[data-kind="hit"],.event[data-kind="inferred"]{--event:#ff806d}
+  .event[data-kind="crash"]{--event:#eca3d2}
+  .event[data-kind="legacy"]{--event:#c5b9a3}
+  .tick{position:absolute;top:0;transform:translateX(-50%);width:14px;height:7px;min-height:0;
+    padding:0;border:0;background:transparent}
+  .tick[data-kind="reach"]{top:7px}
+  .tick[data-kind="hit"],.tick[data-kind="legacy"],.tick[data-kind="inferred"]{top:14px}
+  .tick[data-kind="crash"]{top:21px}
+  .tick::before{content:"";display:block;width:4px;height:6px;margin:auto;border-radius:1px;background:var(--event)}
+  .tick:hover::before,.tick[aria-pressed="true"]::before{width:8px}
+  .event-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;background:var(--panel);
+    border-top:1px solid var(--line)}
+  #events{display:flex;gap:6px;flex-wrap:wrap}
+  .jump{min-height:30px;padding:4px 8px;border-left:3px solid var(--event);font:12px var(--mono)}
+  #clear-ghost{font-size:12px;min-height:30px;padding:4px 8px}
   footer{font-size:11px;color:var(--muted);margin-top:9px}
   @media(max-width:720px){
     header{align-items:start;flex-direction:column}.layout{grid-template-columns:1fr}
+    .viewport{min-height:clamp(350px,49vh,550px)}
     aside{border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:14px}
     .block{padding:0;margin:0;border:0} dl{margin-bottom:0}
+    .block.live{grid-column:1 / -1;grid-row:1;padding-bottom:12px;border-bottom:1px solid var(--line)}
   }
-  @media(max-width:440px){.transport{gap:7px;flex-wrap:wrap}#timeline{order:3;flex-basis:100%}#clock{margin-left:auto}}
+  @media(max-width:440px){
+    .scene-tools{display:grid;justify-content:start}.camera-tools{justify-content:start}#location{width:max-content}
+    .transport{gap:7px;flex-wrap:wrap}.scrubber{order:3;flex-basis:100%}#clock{margin-left:auto}
+  }
 </style>
 </head>
 <body>
@@ -265,23 +387,43 @@ THE SOFTWARE. -->
   <label>Episode <select id="episode"></select></label>
 </header>
 <div class="layout">
-  <section class="viewport" aria-label="Interactive 3D flight replay">
-    <div id="view"></div>
-    <div class="scene-tools">
-      <p id="location"></p>
-      <div><button id="frame" type="button">Frame flight</button> <button id="map" type="button">Terrain overview</button></div>
+  <div class="viewer">
+    <section class="viewport" aria-label="Interactive 3D flight replay">
+      <div id="view"></div>
+      <div class="scene-tools">
+        <p id="location"></p>
+        <div class="camera-tools">
+          <button id="frame" type="button">Frame flight</button>
+          <button id="map" type="button">Terrain overview</button>
+          <button id="top" type="button" aria-pressed="false">Top-down</button>
+        </div>
+      </div>
+      <p id="error" role="alert" hidden></p>
+      <p class="hint" id="camera-hint">Drag to orbit · Scroll to zoom · Right-drag to pan</p>
+    </section>
+    <div class="transport">
+      <button id="play" type="button">Play</button>
+      <select id="rate" aria-label="Playback speed"><option value="1">1×</option><option value="4">4×</option></select>
+      <div class="scrubber">
+        <input id="timeline" type="range" min="0" value="0" aria-label="Simulation time">
+        <div id="ticks" role="group" aria-label="Timeline markers"></div>
+      </div>
+      <output id="clock" for="timeline"></output>
     </div>
-    <p id="error" role="alert" hidden></p>
-    <p class="hint">Drag to orbit · Scroll to zoom · Right-drag to pan</p>
-  </section>
+    <div class="event-bar" aria-label="Replay events">
+      <h2>Jump to event</h2><div id="events"></div>
+      <button id="clear-ghost" type="button" hidden>Clear ghost</button>
+    </div>
+  </div>
   <aside aria-label="Episode details and legend">
     <section>
-      <h2>Result</h2>
+      <h2>Recorded result</h2>
       <dl>
         <div><dt>Outcome</dt><dd id="outcome"></dd></div>
         <div><dt>End reason</dt><dd id="reason"></dd></div>
         <div><dt>Duration</dt><dd id="duration"></dd></div>
       </dl>
+      <p id="legacy-note" class="note" hidden>Recorded under the earlier horizontal tag rule. The spheres show 3D contact.</p>
     </section>
     <section class="block">
       <h2>Flight paths</h2>
@@ -292,25 +434,26 @@ THE SOFTWARE. -->
       <ul class="legend">
         <li><span class="swatch"></span>Quad truth</li>
         <li><span class="swatch estimate"></span>Quad estimate</li>
-        <li><span class="swatch marker"></span>Marker reach radius</li>
-        <li><span class="swatch box"></span>Quad box</li>
-        <li><span class="swatch tag"></span>Tag cylinder</li>
+        <li><span class="swatch marker"></span>Marker reach cylinder</li>
+        <li><span class="swatch box"></span>Quad Goal footprint</li>
+        <li id="collision-legend"><span class="swatch sphere"></span>Collision spheres</li>
+        <li><span class="swatch ghost"></span>Event ghosts</li>
       </ul>
+      <p class="note">Reach uses horizontal distance at any height.</p>
     </section>
-    <section class="block">
+    <section class="block live">
       <h2>At playhead</h2>
       <dl>
         <div><dt>Airspeed</dt><dd id="speed"></dd></div>
-        <div><dt>Fixed-wing altitude</dt><dd id="altitude"></dd></div>
+        <div><dt title="3D centre separation minus the sum of both radii">3D sphere gap</dt><dd id="gap"></dd></div>
+        <div><dt>Marker distance (XY)</dt><dd id="reach-distance"></dd></div>
+        <div><dt>Fixed-wing above terrain</dt><dd id="wing-agl"></dd></div>
+        <div><dt>Quad above terrain</dt><dd id="quad-agl"></dd></div>
+        <div><dt>Quad above room floor</dt><dd id="quad-floor"></dd></div>
+        <div><dt>Quad estimate error (3D)</dt><dd id="estimate-error"></dd></div>
       </dl>
     </section>
   </aside>
-</div>
-<div class="transport">
-  <button id="play" type="button">Play</button>
-  <select id="rate" aria-label="Playback speed"><option value="1">1×</option><option value="4">4×</option></select>
-  <input id="timeline" type="range" min="0" value="0" aria-label="Simulation time">
-  <output id="clock" for="timeline"></output>
 </div>
 <footer id="credit"></footer>
 </main>
@@ -336,6 +479,9 @@ APP = r"""
   const timeline = byId("timeline");
   const play = byId("play");
   const rate = byId("rate");
+  const topToggle = byId("top");
+  const clearGhost = byId("clear-ghost");
+  const craftKeys = ["wing", "quad"];
   const v3 = (p) => new Vector3(p[0], p[1], p[2]);
   const title = (name) => ({
     crash_fw: "Fixed-wing crash", crash_quad: "Quad crash", crash_both: "Both crashed",
@@ -366,24 +512,59 @@ APP = r"""
   const orbit = new Orbit(camera, renderer.domElement);
   orbit.enableDamping = true;
   orbit.maxPolarAngle = Math.PI / 2;
-  let episode, group, wing, quad, estimate, tag, flightBox, mapBox, speeds, tagBase;
+  const topCamera = new OrthographicCamera();
+  topCamera.up.copy(camera.up);
+  const topOrbit = new Orbit(topCamera, renderer.domElement);
+  topOrbit.enabled = false;
+  topOrbit.enableRotate = false;
+  topOrbit.enableDamping = true;
+  topOrbit.minPolarAngle = topOrbit.maxPolarAngle = 0;
+  topOrbit.mouseButtons.LEFT = MOUSE.PAN;
+  topOrbit.touches.ONE = TOUCH.PAN;
+  let episode, terrain, group, wing, quad, estimate, collisions, ghosts, drops, flightBox, mapBox, speeds;
+  let topDown = false, topSpan, framedBox, eventButtons;
   let time = 0;
   let playing = false;
   let previous = null;
 
   function frame(box) {
+    framedBox = box;
     const focus = box.getCenter(new Vector3());
-    const sphere = box.getBoundingSphere(new Sphere());
-    const vertical = camera.fov * Math.PI / 360;
-    const horizontal = Math.atan(Math.tan(vertical) * camera.aspect);
-    const distance = sphere.radius / Math.sin(Math.min(vertical, horizontal));
-    camera.near = episode.reach / 20;
-    camera.far = Math.max(distance * 4, mapBox.getSize(new Vector3()).length() * 4);
-    camera.updateProjectionMatrix();
-    orbit.minDistance = camera.near * 2;
-    orbit.target.copy(focus);
-    camera.position.copy(new Vector3(1, -1.35, 1.05).normalize().multiplyScalar(distance).add(focus));
-    orbit.update();
+    const far = mapBox.getSize(new Vector3()).length() * 4;
+    const near = Math.min(...Object.values(episode.radii)) / 10; // Camera clipping, from the smallest sphere.
+    const radius = box.getBoundingSphere(new Sphere()).radius;
+    if (topDown) {
+      const size = box.getSize(new Vector3());
+      topSpan = size;
+      topCamera.near = near;
+      topCamera.far = Math.max(far, 4 * radius);
+      topCamera.zoom = 1;
+      topOrbit.target.copy(focus);
+      topCamera.position.set(focus.x, focus.y - near, focus.z + radius * 2);
+      sizeTopCamera();
+      topOrbit.update();
+    } else {
+      const vertical = camera.fov * Math.PI / 360;
+      const horizontal = Math.atan(Math.tan(vertical) * camera.aspect);
+      const distance = radius / Math.sin(Math.min(vertical, horizontal));
+      camera.near = near;
+      camera.far = Math.max(distance * 4, far);
+      camera.updateProjectionMatrix();
+      orbit.minDistance = near * 2;
+      orbit.target.copy(focus);
+      camera.position.copy(new Vector3(1, -1.35, 1.05).normalize().multiplyScalar(distance).add(focus));
+      orbit.update();
+    }
+  }
+
+  function sizeTopCamera() {
+    if (!topSpan) return;
+    const halfHeight = Math.max(topSpan.x / camera.aspect, topSpan.y) * 0.55; // Framing margin.
+    topCamera.left = -halfHeight * camera.aspect;
+    topCamera.right = -topCamera.left;
+    topCamera.bottom = -halfHeight;
+    topCamera.top = halfHeight;
+    topCamera.updateProjectionMatrix();
   }
 
   function buildGround(terrain) {
@@ -430,48 +611,74 @@ APP = r"""
     return new Box3(new Vector3(axis[0], axis[0], lo), new Vector3(axis[n - 1], axis[n - 1], hi));
   }
 
-  function groundRing(radius, color, opacity) {
-    const geometry = new EllipseCurve(0, 0, radius, radius).getPoints(64);
-    return new LineLoop(new BufferGeometry().setFromPoints(geometry),
-      new LineBasicMaterial({color, opacity, transparent: true, depthTest: false}));
+  function groundHeight(x, y, rendered = false) {
+    if (!terrain) return 0;
+    const {axis, height} = terrain;
+    const n = axis.length;
+    if (Math.min(x, y) < axis[0] || Math.max(x, y) > axis[n - 1]) return null;
+    function locate(value) {
+      let low = 0, high = n - 1;
+      while (high - low > 1) {
+        const mid = (low + high) >>> 1;
+        if (axis[mid] <= value) low = mid;
+        else high = mid;
+      }
+      return [low, (value - axis[low]) / (axis[high] - axis[low])];
+    }
+    const [i, u] = locate(x), [j, v] = locate(y);
+    const sw = height[j * n + i], se = height[j * n + i + 1];
+    const nw = height[(j + 1) * n + i], ne = height[(j + 1) * n + i + 1];
+    // The sim uses bilinear heights. Shadows land on the displayed triangles.
+    const value = rendered
+      ? (u + v <= 1 ? sw + u * (se - sw) + v * (nw - sw) : ne + (1 - u) * (nw - ne) + (1 - v) * (se - ne))
+      : MathUtils.lerp(MathUtils.lerp(sw, se, u), MathUtils.lerp(nw, ne, u), v);
+    return value / 100;
+  }
+
+  function ring(radius, color, opacity, dashed = false) {
+    const points = new EllipseCurve(0, 0, radius, radius).getPoints(64);
+    const style = {color, opacity, transparent: true, depthWrite: false};
+    const material = dashed
+      ? new LineDashedMaterial({...style, dashSize: radius / 5, gapSize: radius / 7})
+      : new LineBasicMaterial(style);
+    const line = new Line(new BufferGeometry().setFromPoints(points), material);
+    if (dashed) line.computeLineDistances();
+    return line;
   }
 
   function volume() {
     const half = episode.half_width;
-    const [low, high] = episode.band;
-    const box = new BoxGeometry(2 * half, 2 * half, high - low);
-    const edges = new LineSegments(new EdgesGeometry(box),
-      new LineBasicMaterial({color: 0xa2c6c2, transparent: true, opacity: 0.7}));
-    box.dispose();
-    edges.position.z = (low + high) / 2;
-    group.add(edges);
+    const corners = [[-half, -half, 0], [half, -half, 0], [half, half, 0], [-half, half, 0]];
+    const footprint = new LineLoop(new BufferGeometry().setFromPoints(corners.map(v3)),
+      new LineBasicMaterial({color: 0xa2c6c2, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false}));
+    group.add(footprint);
 
-    const marker = new Group();
-    marker.position.copy(v3(episode.marker));
-    const reach = groundRing(episode.reach, data.colors.marker, 1);
-    reach.renderOrder = 3;
+    const color = data.colors.marker;
     const pin = new Mesh(new OctahedronGeometry(episode.reach / 3),
-      new MeshBasicMaterial({color: data.colors.marker, depthTest: false}));
+      new MeshBasicMaterial({color, depthTest: false, depthWrite: false}));
     pin.renderOrder = 3;
-    marker.add(pin, reach);
-    group.add(marker);
+    pin.position.copy(v3(episode.marker));
+    group.add(pin);
 
-    // The rule is horizontal-only. Draw the vertical footprint across the visible altitude span.
-    tagBase = Math.min(flightBox.min.z, episode.marker[2]);
-    const tagTop = flightBox.max.z + episode.reach;
-    tag = new Group();
-    const height = tagTop - tagBase;
-    const wall = new CylinderGeometry(episode.tag, episode.tag, height, 48, 1, true);
+    // Horizontal reach applies at any altitude. Clip the drawing to the flight view.
+    const column = new Group();
+    const [x, y] = episode.marker;
+    const base = Math.min(episode.marker[2], groundHeight(x, y) ?? episode.marker[2]);
+    const height = flightBox.max.z + episode.reach - base;
+    const wall = new CylinderGeometry(episode.reach, episode.reach, height, 64, 1, true);
     wall.rotateX(Math.PI / 2);
     wall.translate(0, 0, height / 2);
-    tag.add(new Mesh(wall, new MeshBasicMaterial({
-      color: data.colors.quad, opacity: 0.12, transparent: true, depthWrite: false, side: DoubleSide,
+    column.add(new Mesh(wall, new MeshBasicMaterial({
+      color, opacity: 0.12, transparent: true, depthWrite: false, side: DoubleSide,
     })));
-    const lower = groundRing(episode.tag, data.colors.quad, 0.6);
-    const upper = groundRing(episode.tag, data.colors.quad, 0.45);
+    const lower = ring(episode.reach, color, 1);
+    lower.position.z = episode.marker[2] - base;
+    lower.material.depthTest = false;
+    const upper = ring(episode.reach, color, 0.7, true);
     upper.position.z = height;
-    tag.add(lower, upper);
-    group.add(tag);
+    column.position.set(x, y, base);
+    column.add(lower, upper);
+    group.add(column);
   }
 
   function trackLine(rows, kind) {
@@ -503,7 +710,8 @@ APP = r"""
   }
 
   function aircraft() {
-    const perimeter = data.wingShape.map(([x, y]) => new Vector2(x * episode.reach, y * episode.reach));
+    const r = episode.radii.wing / Math.max(...data.wingShape.map(([, y]) => Math.abs(y)));
+    const perimeter = data.wingShape.map(([x, y]) => new Vector2(x * r, y * r));
     const shape = new Shape(perimeter);
     shape.closePath();
     const symbol = new Group();
@@ -511,10 +719,122 @@ APP = r"""
     const border = new LineLoop(new BufferGeometry().setFromPoints(perimeter), new LineBasicMaterial({color: 0x463936}));
     symbol.add(border);
     const tail = new BufferGeometry();
-    const r = episode.reach;
     tail.setAttribute("position", new Float32BufferAttribute([-1.18*r, 0, 0, -0.6*r, 0, 0, -1.08*r, 0, -0.45*r], 3));
     symbol.add(new Mesh(tail, new MeshBasicMaterial({color: 0xffe1a1, side: DoubleSide})));
     return symbol;
+  }
+
+  function collisionSphere(key, ghost = false) {
+    const radius = episode.radii[key];
+    const color = ghost ? "#d9e1e5" : data.colors[key];
+    const sphere = new Group();
+    const shell = new Mesh(new SphereGeometry(radius, 32, 16),
+      new MeshBasicMaterial({color, transparent: true, opacity: ghost ? 0.04 : 0.13, depthWrite: false}));
+    sphere.add(shell);
+    for (let axis = 0; axis < 3; axis++) {
+      const outline = ring(radius, color, ghost ? 0.65 : 0.9, ghost);
+      if (axis === 1) outline.rotation.x = Math.PI / 2;
+      if (axis === 2) outline.rotation.y = Math.PI / 2;
+      outline.renderOrder = ghost ? 5 : 4;
+      sphere.add(outline);
+    }
+    sphere.visible = false;
+    group.add(sphere);
+    return sphere;
+  }
+
+  function groundDrop(key) {
+    const color = data.colors[key];
+    const radius = episode.radii[key];
+    const shadow = new Group();
+    shadow.add(new Mesh(new CircleGeometry(radius, 24),
+      new MeshBasicMaterial({color: 0x080f12, opacity: 0.55, transparent: true, depthWrite: false, depthTest: false})));
+    const edge = ring(radius, color, 0.58);
+    edge.material.depthTest = false;
+    shadow.add(edge);
+    const line = new Line(new BufferGeometry().setAttribute("position", new Float32BufferAttribute(new Float32Array(6), 3)),
+      new LineBasicMaterial({color, opacity: 0.55, transparent: true, depthWrite: false}));
+    line.frustumCulled = false;
+    group.add(shadow, line);
+    return {shadow, line};
+  }
+
+  function updateDrop(key, pos) {
+    const {shadow, line} = drops[key];
+    const ground = pos ? groundHeight(pos.x, pos.y, true) : null;
+    shadow.visible = line.visible = ground !== null;
+    if (ground === null) return null;
+    shadow.position.set(pos.x, pos.y, ground);
+    const vertices = line.geometry.getAttribute("position");
+    vertices.setXYZ(0, pos.x, pos.y, ground);
+    vertices.setXYZ(1, pos.x, pos.y, pos.z);
+    vertices.needsUpdate = true;
+    return pos.z - groundHeight(pos.x, pos.y);
+  }
+
+  function eventLabel(event) {
+    return ({
+      closest: "Closest approach", reach: "Reach", hit: "Hit", inferred: "Interpolated contact",
+      crash: "Crash", legacy: "Legacy tag",
+    })[event.kind];
+  }
+
+  function buildEvents() {
+    const list = byId("events"), ticks = byId("ticks");
+    list.replaceChildren();
+    ticks.replaceChildren();
+    eventButtons = episode.events.map((event) => {
+      const label = eventLabel(event);
+      const t = `${event.t.toFixed(3)} s`;
+      const detail = event.kind === "closest" ? ["Interpolated truth tracks"] : event.reasons.map(title);
+      const hint = [label, t, ...detail].join(" · ");
+      const jump = document.createElement("button"), tick = document.createElement("button");
+      for (const button of [jump, tick]) {
+        button.type = "button";
+        button.dataset.kind = event.kind;
+        button.title = hint;
+        button.setAttribute("aria-pressed", "false");
+        button.addEventListener("click", () => jumpTo(event));
+      }
+      jump.className = "event jump";
+      jump.textContent = `${label} ${t}`;
+      tick.className = "event tick";
+      tick.tabIndex = -1;
+      tick.setAttribute("aria-label", hint);
+      tick.style.left = `${episode.t_end ? 100 * event.t / episode.t_end : 0}%`;
+      list.append(jump);
+      ticks.append(tick);
+      return {event, jump, tick};
+    });
+    if (!episode.events.length) list.textContent = "No replay events";
+    showGhost(null);
+  }
+
+  function showGhost(event) {
+    const bounds = new Box3();
+    const sample = event ? bracket(event.t) : null;
+    for (const key of craftKeys) {
+      const ghost = ghosts[key];
+      const pose = sample ? sampleTrack(key, sample) : null;
+      ghost.visible = pose !== null;
+      if (pose) {
+        ghost.position.copy(pose.pos);
+        const margin = new Vector3().setScalar(episode.radii[key] + episode.reach);
+        bounds.expandByPoint(pose.pos.clone().sub(margin)).expandByPoint(pose.pos.clone().add(margin));
+      }
+    }
+    for (const item of eventButtons) {
+      for (const button of [item.jump, item.tick]) button.setAttribute("aria-pressed", String(item.event === event));
+    }
+    clearGhost.hidden = !event;
+    return bounds;
+  }
+
+  function jumpTo(event) {
+    setPlaying(false);
+    seek(event.t);
+    const bounds = showGhost(event);
+    if (!bounds.isEmpty()) frame(bounds);
   }
 
   function select(index) {
@@ -526,20 +846,28 @@ APP = r"""
       });
     }
     episode = data.episodes[index];
-    const terrain = data.terrains[episode.terrain_key];
+    terrain = data.terrains[episode.terrain_key];
     byId("location").textContent = `${terrainName(episode.terrain)} · ENU metres`;
     byId("credit").textContent = terrain?.credit ?? "";
-    byId("outcome").textContent = title(episode.outcome);
+    byId("outcome").textContent = episode.legacy_tag && episode.outcome === "tagged" ? "Legacy tag" : title(episode.outcome);
     byId("reason").textContent = title(episode.reason);
+    byId("legacy-note").hidden = !episode.legacy_tag;
+    byId("collision-legend").title = `Fixed-wing radius ${episode.radii.wing.toFixed(3)} m · Quad radius ${episode.radii.quad.toFixed(3)} m`;
     byId("duration").textContent = `${episode.t_end.toFixed(2)} s`;
     timeline.max = episode.t_end;
     timeline.step = episode.step;
 
     trackSpeeds();
     const half = episode.half_width;
-    flightBox = new Box3(new Vector3(-half, -half, episode.marker[2]), new Vector3(half, half, episode.band[1]));
-    for (const track of Object.values(episode.tracks)) {
-      for (const p of track) if (p) flightBox.expandByPoint(v3(p));
+    flightBox = new Box3(new Vector3(-half, -half, 0), new Vector3(half, half, 0));
+    for (const [key, track] of Object.entries(episode.tracks)) {
+      const radius = new Vector3().setScalar(episode.radii[key] ?? 0);
+      for (const p of track) {
+        if (!p) continue;
+        flightBox.expandByPoint(v3(p).sub(radius)).expandByPoint(v3(p).add(radius));
+        const ground = groundHeight(p[0], p[1]);
+        if (ground !== null) flightBox.min.z = Math.min(flightBox.min.z, ground);
+      }
     }
     flightBox.expandByPoint(v3(episode.marker));
     group = new Group();
@@ -548,10 +876,14 @@ APP = r"""
     volume();
     for (const [kind, samples] of Object.entries(episode.tracks)) trackLine(samples, kind);
     wing = aircraft();
-    quad = new Mesh(new OctahedronGeometry(episode.reach / 2), new MeshBasicMaterial({color: data.colors.quad}));
-    estimate = new Mesh(new OctahedronGeometry(episode.reach / 3),
+    quad = new Mesh(new OctahedronGeometry(episode.radii.quad / 3), new MeshBasicMaterial({color: data.colors.quad}));
+    estimate = new Mesh(new OctahedronGeometry(episode.radii.quad / 3),
       new MeshBasicMaterial({color: data.colors.estimate, wireframe: true}));
     group.add(wing, quad, estimate);
+    collisions = Object.fromEntries(craftKeys.map((key) => [key, collisionSphere(key)]));
+    ghosts = Object.fromEntries(craftKeys.map((key) => [key, collisionSphere(key, true)]));
+    drops = Object.fromEntries(craftKeys.map((key) => [key, groundDrop(key)]));
+    buildEvents();
     frame(flightBox);
     setPlaying(false);
     seek(0);
@@ -569,43 +901,66 @@ APP = r"""
     byId("speed-high").textContent = Number.isFinite(max) ? `${max.toFixed(1)} m/s` : "—";
   }
 
-  function sample(rows, i, j, mix, body) {
+  function bracket(target) {
+    const times = episode.times;
+    let i = 0, j = times.length;
+    while (j - i > 1) {
+      const mid = Math.floor((i + j) / 2);
+      if (times[mid] <= target) i = mid;
+      else j = mid;
+    }
+    if (j === times.length || target <= times[i]) return {i, j: i, mix: 0};
+    return {i, j, mix: (target - times[i]) / (times[j] - times[i])};
+  }
+
+  function sampleTrack(key, {i, j, mix}) {
+    const rows = episode.tracks[key];
     const a = rows[i], b = rows[j];
-    const current = mix === 1 ? b : a;
-    body.visible = current !== null;
-    if (!current) return null;
-    body.position.copy(v3(current));
-    if (a && b) body.position.lerpVectors(v3(a), v3(b), mix);
-    return [a ?? b, b ?? a];
+    if (!a || !b) return null;
+    return {a, b, mix, pos: v3(a).lerp(v3(b), mix)};
+  }
+
+  function place(object, pos) {
+    object.visible = pos != null;
+    if (pos) object.position.copy(pos);
+  }
+
+  function readout(id, value, unit = "m", digits = 2) {
+    byId(id).textContent = value == null ? "—" : `${value.toFixed(digits)} ${unit}`;
   }
 
   function seek(target) {
     time = Math.min(episode.t_end, Math.max(0, target));
     timeline.value = time;
-    timeline.setAttribute("aria-valuetext", `${time.toFixed(2)} seconds`);
-    byId("clock").textContent = `${time.toFixed(2)} / ${episode.t_end.toFixed(2)} s`;
-    const times = episode.times;
-    let i = 0, j = times.length - 1;
-    while (j - i > 1) {
-      const mid = Math.floor((i + j) / 2);
-      if (times[mid] <= time) i = mid;
-      else j = mid;
-    }
-    const mix = i === j ? 0 : MathUtils.clamp((time - times[i]) / (times[j] - times[i]), 0, 1);
-    const state = sample(episode.tracks.wing, i, j, mix, wing);
-    if (state && state.every((p) => p[3] !== null)) {
+    timeline.setAttribute("aria-valuetext", `${time.toFixed(3)} seconds`);
+    byId("clock").textContent = `${time.toFixed(3)} / ${episode.t_end.toFixed(2)} s`;
+    const sample = bracket(time);
+    const fw = sampleTrack("wing", sample), q = sampleTrack("quad", sample), est = sampleTrack("estimate", sample);
+    const speed = fw?.a[4] != null && fw.b[4] != null ? MathUtils.lerp(fw.a[4], fw.b[4], fw.mix) : null;
+    place(wing, fw?.a[3] && fw.b[3] ? fw.pos : null);
+    if (wing.visible) {
       const orientation = ([w, x, y, z]) => new Quaternion(x, y, z, w).normalize();
-      wing.quaternion.copy(orientation(state[0][3])).slerp(orientation(state[1][3]), mix);
-    } else {
-      wing.visible = false;
+      wing.quaternion.copy(orientation(fw.a[3])).slerp(orientation(fw.b[3]), fw.mix);
     }
-    const speed = state && state.every((p) => p[4] !== null) ? MathUtils.lerp(state[0][4], state[1][4], mix) : null;
-    byId("speed").textContent = speed === null ? "—" : `${speed.toFixed(1)} m/s`;
-    byId("altitude").textContent = state ? `${wing.position.z.toFixed(1)} m` : "—";
-    sample(episode.tracks.quad, i, j, mix, quad);
-    sample(episode.tracks.estimate, i, j, mix, estimate);
-    tag.visible = quad.visible;
-    tag.position.set(quad.position.x, quad.position.y, tagBase);
+    place(quad, q?.pos);
+    place(estimate, est?.pos);
+    const gap = fw && q ? fw.pos.distanceTo(q.pos) - (episode.radii.wing + episode.radii.quad) : null;
+    const touching = gap !== null && gap <= 0;
+    const positions = {wing: fw?.pos, quad: q?.pos};
+    for (const key of craftKeys) {
+      const sphere = collisions[key];
+      place(sphere, positions[key]);
+      for (const part of sphere.children) part.material.color.set(touching ? data.colors.hit : data.colors[key]);
+      sphere.children[0].material.opacity = touching ? 0.4 : 0.13;
+      readout(`${key}-agl`, updateDrop(key, positions[key]), "m", 1);
+    }
+    readout("speed", speed, "m/s", 1);
+    readout("gap", gap);
+    byId("gap").classList.toggle("contact", touching);
+    if (touching) byId("gap").append(" · contact");
+    readout("reach-distance", fw ? Math.hypot(fw.pos.x - episode.marker[0], fw.pos.y - episode.marker[1]) : null);
+    readout("quad-floor", q?.pos.z, "m", 1); // Plan-sim §8.1 room floor is z = 0.
+    readout("estimate-error", q && est ? q.pos.distanceTo(est.pos) : null);
   }
 
   function setPlaying(value) {
@@ -618,6 +973,20 @@ APP = r"""
   picker.addEventListener("change", () => select(Number(picker.value)));
   byId("frame").addEventListener("click", () => frame(flightBox));
   byId("map").addEventListener("click", () => frame(mapBox));
+  topToggle.addEventListener("click", () => {
+    topDown = !topDown;
+    orbit.enabled = !topDown;
+    topOrbit.enabled = topDown;
+    topToggle.setAttribute("aria-pressed", String(topDown));
+    byId("camera-hint").textContent = topDown
+      ? "North up · Drag to pan · Scroll to zoom"
+      : "Drag to orbit · Scroll to zoom · Right-drag to pan";
+    frame(framedBox);
+  });
+  clearGhost.addEventListener("click", () => {
+    eventButtons.find(({jump}) => jump.getAttribute("aria-pressed") === "true")?.jump.focus();
+    showGhost(null);
+  });
   timeline.addEventListener("input", () => { setPlaying(false); seek(Number(timeline.value)); });
   play.addEventListener("click", () => {
     if (playing) return setPlaying(false);
@@ -636,6 +1005,7 @@ APP = r"""
     renderer.setSize(width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    sizeTopCamera();
   }
   resize();
   select(0);
@@ -646,15 +1016,15 @@ APP = r"""
       previous = now;
       if (time >= episode.t_end) setPlaying(false);
     }
-    orbit.update();
-    renderer.render(scene, camera);
+    (topDown ? topOrbit : orbit).update();
+    renderer.render(scene, topDown ? topCamera : camera);
   });
 """
 
 
 def sample_at(times, rows, t):
     i = max(0, bisect_right(times, t) - 1)
-    j = min(i + 1, len(times) - 1)
+    j = i if t <= times[i] else min(i + 1, len(times) - 1)
     mix = (t - times[i]) / (times[j] - times[i]) if i != j else 0
     return rows[i], rows[j], mix
 
@@ -698,13 +1068,15 @@ def render_video(output, episode, terrain):
     angles = np.linspace(0, math.tau, 65)
     circle = np.stack((np.cos(angles), np.sin(angles)))
     marker = np.asarray(episode["marker"])
-    ax.plot(*(marker[:2, None] + episode["reach"] * circle), zs=marker[2], color=COLORS["marker"], zorder=8)
+    reach_height = bounds[2][1] + episode["reach"]
+    reach_outline = marker[:2, None] + episode["reach"] * circle
+    ax.plot(*reach_outline, zs=marker[2], color=COLORS["marker"], zorder=8)
+    ax.plot(*reach_outline, zs=reach_height, color=COLORS["marker"], alpha=0.65, zorder=3)
+    for east, north in reach_outline[:, :-1:16].T:
+        ax.plot([east] * 2, [north] * 2, [marker[2], reach_height], color=COLORS["marker"], alpha=0.45, zorder=3)
     ax.scatter(*marker, color=COLORS["marker"], s=14, zorder=8)
     square = np.asarray([[-half, -half], [half, -half], [half, half], [-half, half], [-half, -half]])
-    for height in episode["band"]:
-        ax.plot(*square.T, zs=height, color="#a2c6c2", linewidth=0.8, alpha=0.7, zorder=2)
-    for corner in square[:-1]:
-        ax.plot([corner[0]] * 2, [corner[1]] * 2, episode["band"], color="#a2c6c2", linewidth=0.8, zorder=2)
+    ax.plot(*square.T, zs=0, color="#a2c6c2", linewidth=0.8, alpha=0.7, zorder=2)
 
     tracks = episode["tracks"]
     wing_segments, airspeeds = [], []
@@ -727,19 +1099,24 @@ def render_video(output, episode, terrain):
         ax.plot(*np.asarray(positions).T, style, color=COLORS[key], linewidth=1.5, zorder=4)
         (dots[key],) = ax.plot([], [], [], marker="o", markersize=4, color=COLORS[key], zorder=9)
 
-    tag_levels = [min(0, bounds[2][0]), bounds[2][1] + episode["reach"]]
-    rings = [ax.plot([], [], [], color=COLORS["quad"], alpha=0.75, linewidth=0.9, zorder=4)[0] for _ in tag_levels]
-    risers = [ax.plot([], [], [], color=COLORS["quad"], alpha=0.4, linewidth=0.8, zorder=4)[0] for _ in range(4)]
+    sphere_rings = {
+        key: [ax.plot([], [], [], color=COLORS[key], alpha=0.85, linewidth=1, zorder=11)[0] for _ in range(3)]
+        for key in episode["radii"]
+    }
+    unit_rings = [np.insert(circle, axis, 0, axis=0) for axis in range(3)]
     craft = Poly3DCollection([], facecolor="#ffe1a1", edgecolor="#54483b", linewidth=0.5, zorder=10)
     ax.add_collection3d(craft)
-    vertices = np.asarray(WING_SHAPE) * episode["reach"]
-    ax.set(xlim=(-extent, extent), ylim=(-extent, extent), zlim=(min(ground.min(), tag_levels[0]), tag_levels[1]))
+    vertices = np.asarray(WING_SHAPE) * (episode["radii"]["wing"] / max(abs(y) for _, y, _ in WING_SHAPE))
+    ax.set(xlim=(-extent, extent), ylim=(-extent, extent), zlim=(min(ground.min(), bounds[2][0]), reach_height))
     ax.set_box_aspect((2 * extent, 2 * extent, np.ptp(ax.get_zlim())))
 
     label = episode["terrain"].replace("_", " ").title() + "  /  " + episode["label"]
     fig.text(0.045, 0.94, "AIRLEAGUE   /   FLIGHT REPLAY", color="#ffe07a", fontfamily="monospace", fontsize=11)
     fig.text(0.045, 0.87, label, color="#edf3ef", fontsize=20, weight="bold")
-    result = f"{episode['outcome'].replace('_', ' ').title()}  ·  {episode['t_end']:.2f} s"
+    outcome = episode["outcome"].replace("_", " ").title()
+    if episode["legacy_tag"] and episode["outcome"] == "tagged":
+        outcome = "Legacy tag"
+    result = f"{outcome}  ·  {episode['t_end']:.2f} s"
     fig.text(0.955, 0.94, result, ha="right", color="#ffe07a", fontfamily="monospace", fontsize=11)
     clock = fig.text(0.955, 0.865, "", ha="right", color="#edf3ef", fontfamily="monospace", fontsize=15)
     fig.text(0.045, 0.077, "Fixed-wing airspeed", color=SPEED_HIGH, fontsize=10)
@@ -750,19 +1127,20 @@ def render_video(output, episode, terrain):
         fig.text(0.045, 0.035, terrain["credit"], color="#a1b0ac", fontsize=6)
 
     def draw(t):
+        poses = {}
         for kind, rows in tracks.items():
             a, b, mix = sample_at(episode["times"], rows, t)
-            present = a is not None
+            present = a is not None and b is not None
             if present:
                 position = np.asarray(a[:3])
-                if b is not None:
-                    position = position + mix * (np.asarray(b[:3]) - position)
+                position = position + mix * (np.asarray(b[:3]) - position)
+                poses[kind] = position
             if kind == "wing":
                 craft.set_visible(present and a[3] is not None)
                 if not craft.get_visible():
                     continue
                 quat = np.asarray(a[3])
-                if b is not None and b[3] is not None:
+                if b[3] is not None:
                     other = np.asarray(b[3])
                     quat = (1 - mix) * quat + mix * (other if quat @ other >= 0 else -other)
                 quat /= np.linalg.norm(quat)
@@ -773,15 +1151,16 @@ def render_video(output, episode, terrain):
                 dots[kind].set_visible(present)
                 if present:
                     dots[kind].set_data_3d(*position[:, None])
-                if kind == "quad":
-                    for line in rings + risers:
-                        line.set_visible(present)
-                    if present:
-                        footprint = position[:2, None] + episode["tag"] * circle
-                        for ring, height in zip(rings, tag_levels, strict=True):
-                            ring.set_data_3d(*footprint, np.full_like(angles, height))
-                        for line, corner in zip(risers, footprint[:, :-1:16].T, strict=True):
-                            line.set_data_3d([corner[0]] * 2, [corner[1]] * 2, tag_levels)
+        touching = (
+            "wing" in poses and "quad" in poses
+            and np.linalg.norm(poses["wing"] - poses["quad"]) <= sum(episode["radii"].values())
+        )
+        for key, rings in sphere_rings.items():
+            for line, unit in zip(rings, unit_rings, strict=True):
+                line.set_visible(key in poses)
+                if key in poses:
+                    line.set_data_3d(*(poses[key][:, None] + episode["radii"][key] * unit))
+                    line.set_color(COLORS["hit"] if touching else COLORS[key])
         clock.set_text(f"{t:05.2f} s")
 
     # Video presentation rate. Reserve headroom below the requested 10 MB cap.
