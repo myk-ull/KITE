@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Fly basic",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/examples/fly_basic.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "Fly policy stub",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/examples/fly_policy_stub.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ]
+}
