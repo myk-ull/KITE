@@ -250,3 +250,23 @@ def test_policy_finished_hook_lands(tmp_path):
     fin = [e for e in res.events if e["reason"] == "policy finished"]
     assert len(fin) == 1 and fin[0]["drone"] == 0 and fin[0]["t"] - r.t_takeoff[0] < 1.5 + 0.5 + 1.2
     assert res.ok and res.final_phase == ["landed", "landed"]
+
+
+def test_land_cutoff_lands_to_height_then_cuts_motors(tmp_path):
+    """--land-cutoff: HL land to the cutoff height, then send_stop (motors off); the drone drops the rest and ends
+    landed, the flight is ok, and the cutoff is logged. Out-of-range cutoffs are refused before any flight."""
+    w = SimWorld(1, seed=6)
+    r, res = run(tmp_path, w, targets=preset("hover", 0.8, 1), flight_time_s=3.0, land_duration=2.0,
+                 land_cutoff=0.08)
+    assert res.ok, res.events
+    cuts = [e for e in res.events if e["action"] == "land_cutoff"]
+    assert len(cuts) == 1 and "0.08 m" in cuts[0]["reason"]
+    assert r.land_h[0] == pytest.approx(0.08) and w.links[0].sent["stop"] >= 1
+    tr = w.truth()
+    assert not tr["motors_on"][0] and tr["pos_takeoff"][0, 2] < 0.03
+    _, meta = load_flight(res.dir)
+    assert meta["land_cutoff"] == pytest.approx(0.08)
+    for bad in (0.5, 0.0):
+        with pytest.raises(ValueError, match="land_cutoff"):
+            FlightRunner(w.links, PositionExpert(1), preset("hover", 0.8, 1), clock=w.clock,
+                         takeoff_xy=w.takeoff_xy(), out_dir=tmp_path, land_cutoff=bad)

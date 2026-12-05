@@ -60,11 +60,19 @@ def build_parser():
     ap.add_argument("--n", type=int, default=2, help="number of sim drones (--sim)")
     ap.add_argument("--policy", default="expert", help="'expert' or a path to an MLP .npz")
     ap.add_argument("--targets", default="hover", help=f"preset {tg.PRESETS} or a JSON file")
-    ap.add_argument("--height", type=float, default=0.5, help="hover height of the presets [m]")
+    ap.add_argument("--height", type=float, default=1.0, help="hover height of the presets [m] (default 1.0: above the Flow deck's blind zone)")
     ap.add_argument("--takeoff", choices=("hl", "policy"), default="hl",
                     help="hl: firmware takeoff then handover (default); policy: the policy takes off from the floor")
-    ap.add_argument("--takeoff-height", type=float, default=0.4)
-    ap.add_argument("--takeoff-duration", type=float, default=2.0)
+    # fast takeoff / landing by default (2026-12-05 real flights): the Flow deck cannot see drift low over a
+    # plain or patterned floor, so spend as little time as possible below ~0.6 m
+    ap.add_argument("--takeoff-height", type=float, default=0.9)
+    ap.add_argument("--takeoff-duration", type=float, default=1.8)
+    ap.add_argument("--land-duration", type=float, default=2.5,
+                    help="HL landing duration [s] (default 2.5; 0 = height / 0.25 m/s, clamped to 2-8 s); "
+                         "shorter = less time low over a floor the Flow deck cannot track")
+    ap.add_argument("--land-cutoff", type=float, default=0.08,
+                    help="HL-land to this height [m] (0.03-0.15), then motors off: skips the ground-effect "
+                         "slide in the last few cm (default 0.08; 0 = land all the way to the floor)")
     ap.add_argument("--flight-time", type=float, default=12.0, help="policy phase duration [s]")
     ap.add_argument("--rate", type=float, default=100.0, help="control rate [Hz]; must equal the policy's cmd_hz")
     ap.add_argument("--allow-metadata-mismatch", action="store_true",
@@ -147,7 +155,7 @@ def main(argv=None):
         name = a.name or ("dryrun" if a.dry_run else f"{'sim_' if a.sim else ''}{Path(a.policy).stem}_{a.targets}")
         kill = (KillSwitch() if (a.dry_run or a.no_keyboard or (a.sim and a.fast)) else KeyboardKillSwitch())
         kw = dict(rate_hz=a.rate, room=room, takeoff_xy=takeoff_xy, clock=clock, name=name, out_dir=a.out,
-                  takeoff=a.takeoff, takeoff_height=a.takeoff_height, takeoff_duration=a.takeoff_duration,
+                  takeoff=a.takeoff, takeoff_height=a.takeoff_height, takeoff_duration=a.takeoff_duration, land_duration=a.land_duration or None, land_cutoff=a.land_cutoff or None,
                   flight_time_s=a.flight_time, fallback=None if a.fallback == "none" else "expert",
                   kill_switch=kill, verbose=not a.quiet, allow_metadata_mismatch=a.allow_metadata_mismatch,
                   metadata={"argv": list(sys.argv if argv is None else argv), "dry_run": a.dry_run})

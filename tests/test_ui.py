@@ -241,7 +241,10 @@ class Poller:
 
 def _serve(argv, tmp_path_factory):
     out = tmp_path_factory.mktemp("ui_flights")
-    mc = build([*argv, "--quiet", "--out", str(out), "--takeoff-duration", "1.5"],
+    # pinned to the pre-2026-12-05 flight profile these tests were written for (the CLI now defaults to a fast
+    # takeoff to 0.9 m, a 2.5 s landing and an 8 cm motor cutoff)
+    mc = build([*argv, "--quiet", "--out", str(out), "--takeoff-duration", "1.5", "--takeoff-height", "0.4",
+                "--land-duration", "0", "--land-cutoff", "0"],
                sim_world_kwargs={"estimator_settle_s": 0.1})
     assert not isinstance(mc, int)
     mc.predictor.predict(None, [0, 0, 0.4], seconds=0.3)          # worker up + warm
