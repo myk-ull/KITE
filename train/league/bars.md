@@ -1,5 +1,8 @@
 # Gates for the league
 
+**G1 is report-only (user decision S22, 2026-12-05):** train on the current start geometry; the quad stays the
+slight underdog (teacher vs teacher 30–34% quad hits, 49–60% fixed-wing reaches). The text below is the original gate.
+
 G1 follows plan-tasks §6. Both teachers must win 30–70% of all episodes on
 each map under the chosen start distribution. A win means the simulator's
 declared winner. Timeouts and crashes without a declared winner remain in

@@ -182,9 +182,11 @@ def validate_geometry(path, config):
     active = json.loads(config.read_text())["start"]
     for name in MAPS:
         candidates = [row for row in rows if row["map"] == name and row["start"] == active]
-        if not candidates or not all(0.30 <= lo <= hi <= 0.70
-                                     for lo, hi in candidates[-1]["win_ci95"].values()):
-            raise ValueError(f"G1 report does not confirm both teachers are within 30–70% on {name}")
+        # G1 is report-only (user decision S22, 2026-12-05: train on the current starts, the quad stays the
+        # slight underdog). The report must exist for the active start on each map; its rates are logged.
+        if not candidates:
+            raise ValueError(f"G1 report has no row for the active start on {name}")
+        print(f"G1 {name}: win rates {candidates[-1]['win_rates']} (report-only, S22)", flush=True)
 
 
 def main():
