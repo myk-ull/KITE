@@ -20,10 +20,13 @@ block is useful on its own. P2 repeats P1 at the second height. P3 needs a small
   .venv/bin/python ui/server.py --uris radio://0/80/2M/E7E7E7E701 --room XMIN XMAX YMIN YMAX H --margin 0.5 --takeoff-xy 0 0 --policy models/track/student.npz --log-flow --name mlp2_A_h0.5
   ```
   `--log-flow` is required: it adds `motion.squal/shutter/deltaX/deltaY` and `range.zrange` to every `flight.npz`.
-- **Fence safety while the scale error is unfixed.** The fence acts on the drone's *estimate*. If block A shows the
-  drone travels k times what it measures (k ≈ 2.2 yesterday), the true excursion is k × the commanded one. Until k is
-  within ±10 % of 1, pass `--room` as the real room divided by k (each number), so the true path stays inside the
-  real room.
+- **Fence safety while the scale error is unfixed.** The fence acts on the drone's *estimate*. Yesterday's three
+  forward flights landed 1.24×, 1.57× (both at 1.1 m) and 2.25× (at 0.5 m) as far as the estimate said (landing
+  spot ÷ final estimate, `flights/20261204-2234…2252`), so call the scale **k** and expect it to depend on height.
+  The true excursion is k × the commanded one. Until block A shows k within ±10 % of 1, keep `--room` = the real
+  room and raise `--margin` so the fence, scaled by k, stays 0.3 m off the real walls:
+  margin ≥ W/2 − (W/2 − 0.3)/k (W = room width). Example, 3 m room: k = 1.6 → margin 0.75; k = 2.2 → margin 0.95.
+  The UI then refuses targets outside the smaller box (fence − 0.3 m), so shrink the sizes below to fit.
 - Full pack per block; write the pack id on the sheet.
 
 ## 1. What to fly
@@ -35,7 +38,7 @@ end point, land. Keep each policy phase ≤ ~60 s (estimate drift grows with tim
 | Block | Pri | Flight (one takeoff → land) | UI actions | Repeats |
 |---|---|---|---|---|
 | **A scale** (E0) | P1 | point holds at h | Go (0.5, 0, h) hold 6 s → Go (0, 0, h) hold 6 s → Go (0, 0.5, h) hold 6 s → Go (0, 0, h) hold 4 s → land | 2 at 0.5 m, 2 at 0.9 m |
-| **B steps** | P1 | x, y and z steps | Go (0.4, 0, h) hold 4 → Go (−0.4, 0, h) hold 4 → Go (0, 0.4, h) hold 4 → Go (0, −0.4, h) hold 4 → Go (0, 0, h) → Go (0, 0, h+0.4) hold 4 → Go (0, 0, h) hold 4 | 3 |
+| **B steps** | P1 | x, y and z steps | Go (0.4, 0, h) hold 4 → Go (−0.4, 0, h) hold 4 → Go (0, 0.4, h) hold 4 → Go (0, −0.4, h) hold 4 → Go (0, 0, h) → Go (0, 0, h+0.3) hold 4 → Go (0, 0, h) hold 4 | 3 |
 | **C1 ramps x** | P1 | line along x through (0, 0, h), size 0.8 | line speed 0.2 ×1 → hold 4 → line 0.35 ×2 → hold 4 → line 0.5 ×2 → hold 4 | 3 |
 | **C2 ramps y** | P1 | same along y | as C1 with axis y | 2 |
 | **C3 ramps z** | P1 | line along z, centre (0, 0, 0.65), size 0.5 (0.4–0.9 m) | line 0.15 ×1 → hold 4 → line 0.3 ×2 → hold 4 | 2 |
@@ -47,9 +50,9 @@ end point, land. Keep each policy phase ≤ ~60 s (estimate drift grows with tim
 | **F game Goals** | P3 | 10 Hz Goal files from the game sim | needs R1 | 2 per file |
 
 Line = there-and-back along the axis with a cosine speed profile (peak = the speed), so it covers accelerating,
-cruising and turning round. Room check for sizes (commanded size × k must fit the real room minus the fence): at k = 1
-everything above fits a 3 × 3 m flying space; at k = 2.2 a 0.8 m line is 1.8 m true, so shrink sizes by 1/k if the
-room is smaller than that.
+cruising and turning round. Room check: with yesterday's settings (`--room -1.5 1.5 -1.5 1.5 2.0 --margin 0.5`)
+the UI's target box is ±0.7 m and z ≤ 1.2 m; at k = 1 every row fits it (the widest, the figure-8, spans ±0.6 m). With
+a larger margin (above) the box shrinks: scale the sizes down to fit and write the sizes flown on the sheet.
 
 **If block A shows k ≠ 1:** keep flying B–E anyway, with sizes divided by k. Logs with the scale error are valid
 model data (the QuadModel carries k as a parameter). After any E0 fix (floor texture, lighting, deck setting), give
