@@ -338,7 +338,7 @@ class GameEnv:
             state.outcome_est = torch.where(
                 active & (state.outcome_est == msg.ONGOING), result.outcome_est, state.outcome_est
             )
-            self.monitors.step(fw, active, result.truth_sep)
+            self.monitors.step(fw, active, result.truth_sep_3d)  # contact is judged in 3D (S20)
             if self.log is not None:
                 self.log.record_events(self, active, result.events)
                 if cfg.logging.hz == cfg.clock.hz:

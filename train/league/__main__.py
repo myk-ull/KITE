@@ -185,7 +185,7 @@ def league(args, cfg, resources, brains, started, offset):
         wall = perf_counter()
         fade = max(0.0, 1.0 - (wall - launch) / args.seconds)
         stats = [
-            update_side(side_batches, optimizer, cfg.steps, fade, fade * cfg.delta_penalty, fade * cfg.phase_a_kl)
+            update_side(side_batches, optimizer, cfg.steps, fade, fade * cfg.delta_penalty, cfg.phase_a_kl)
             for side_batches, optimizer in zip(batches, optimizers, strict=True)
         ]
         for result in stats:

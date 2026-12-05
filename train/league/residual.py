@@ -78,10 +78,13 @@ class PilotMix:
             return control
         model = self.groups[0][0]
         features = model.features(slots, state, goal, control)
-        delta = torch.zeros_like(control)
+        # Each frozen residual applies its own authority (snapshots can sit at different widen stages).
+        correction = torch.zeros_like(control)
         for residual, lanes in self.groups:
-            delta.index_copy_(0, lanes, residual.net(features.index_select(0, lanes)))
-        return model.apply_delta(slots, control, delta)
+            delta = residual.net(features.index_select(0, lanes)).clamp(-1, 1)
+            correction.index_copy_(0, lanes, residual.authority(slots).index_select(0, lanes) * delta)
+        command = model.base._limit_command(slots.deck, control + correction)
+        return torch.where(correction.ne(0).any(-1, keepdim=True), command, control)
 
     def drain(self):
         features, delta, log_prob, live, kl = (

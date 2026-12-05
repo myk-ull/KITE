@@ -57,10 +57,16 @@ class LeagueBatch:
                 pilot_inputs, delta, pilot_log_prob, reference_kl, magnitude = self.pilot.drain()
                 features.append(pilot_inputs)
                 residuals.append(delta)
-                reward = reward - delta_scale * magnitude - ref_scale * reference_kl
+                # Per-episode budget like the other reward extras (sim/rewards.py): one brain step is
+                # ticks_per_step / timeout_tick of an episode.
+                fraction = env.cfg.clock.ticks_per_step / env.timeout_tick
+                reward = reward - fraction * (delta_scale * magnitude + ref_scale * reference_kl)
                 log_prob = log_prob + pilot_log_prob
             metrics[:, 0] += done
-            metrics[:, 1] += done & (info["winner"] == (msg.QUAD if rival == 1 else msg.FIXEDWING))
+            # A learner loss: the rival wins, or the learner crashes / fouls (S20: crashes stay own-side losses).
+            own_crash = (msg.CRASH_FW, msg.CRASH_BOTH) if self.side == 0 else (msg.CRASH_QUAD, msg.CRASH_BOTH)
+            crashed = (info["outcome"] == own_crash[0]) | (info["outcome"] == own_crash[1])
+            metrics[:, 1] += done & ((info["winner"] == (msg.QUAD if rival == 1 else msg.FIXEDWING)) | crashed)
             tokens.append(compact(own_tokens))
             actions.append(action)
             log_probs.append(log_prob)
