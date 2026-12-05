@@ -64,6 +64,7 @@ pull_training() {
 }
 
 sync_evals() {
+    [[ "${AIRLEAGUE_NO_AETHER:-0}" == "1" ]] && return 0
     local evaluation="$aether_root/runs/league/"
     if [[ -s "$out/training_designs.json" ]]; then
         rsync -a --delay-updates \
@@ -100,11 +101,14 @@ import sys
 from train.league.__main__ import validate_geometry
 validate_geometry(Path(sys.argv[2]), Path(sys.argv[1]))
 ' "$config" "$g1"
+no_aether=${AIRLEAGUE_NO_AETHER:-0}  # 1: train and sync to the Mac only (aether login down)
+if [[ "$no_aether" != "1" ]]; then
 ssh -o BatchMode=yes aether "mkdir -p '$aether_root/runs/league' && test ! -e '$aether_root/runs/league/training_done.json'"
 # Ship every runtime package the run imports (the safety layer lives in fixedwing/ and contracts/).
 rsync -aR --exclude '__pycache__' --exclude 'sim/replays' --exclude 'fixedwing/bank' \
     train policy sim fixedwing contracts quadcopter \
     external/cfsim/ui/static/vendor/three-0.170.0 "aether:$aether_root/"
+fi
 
 if [[ -n "${AIRLEAGUE_SESSION:-}" ]]; then
     # Reuse a live session (capacity is scarce); it is still released at the end.
