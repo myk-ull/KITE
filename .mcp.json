@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "antioch-research": {
+      "command": "uv",
+      "args": [
+        "run",
+        "antioch-research-mcp"
+      ]
+    },
+    "antioch-jupyter": {
+      "command": "uv",
+      "args": [
+        "run",
+        "antioch-jupyter-mcp"
+      ]
+    }
+  }
+}

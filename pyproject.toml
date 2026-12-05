@@ -3,7 +3,12 @@ name = "airleague"
 version = "0.1.0"
 description = "Co-designed fixed-wing airframes and policies via self-play, flown on real drones"
 requires-python = ">=3.12,<3.13"
-dependencies = ["numpy", "torch", "scipy"]
+dependencies = [
+    "numpy",
+    "torch",
+    "scipy",
+    "antioch-sim>=0.6.21",
+]
 
 [project.optional-dependencies]
 aero = ["aerosandbox==4.2.10", "neuralfoil==0.3.3", "matplotlib", "pillow"]
@@ -25,3 +30,8 @@ testpaths = ["contracts", "aerodeck", "fixedwing", "quadcopter", "sim", "policy"
 
 [tool.ruff]
 line-length = 120
+
+[[tool.uv.index]]
+name = "antioch"
+url = "https://packages.antioch.com/simple/"
+

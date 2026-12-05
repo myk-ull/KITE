@@ -37,7 +37,11 @@ Hackathon build, Sat 5 Dec 2026. These are the user's standing calls; they overr
 ## Hosts
 - `ssh aether`: RTX 3090, venv `~/aerodeck-venv`, aerodeck data in `~/cfsim-aerodeck/data`. The Mac→aether uplink is
   slow (~0.5 MB/s): rsync code only, never upload checkpoints (aether already has them).
-- Antioch: run our own scripts with `uv run antioch service exec -- python -m ...`; no Isaac Sim.
+- Antioch: the CLI is `antioch-sim` (in pyproject; never `antioch-py`). On a fresh clone run once
+  `uvx --from antioch-sim antioch setup` (browser sign-in, stores uv's token for Antioch's package index; without it
+  `uv sync` can stop at 401). Workflows are not enabled for our org, so GPU work uses a session project:
+  `uv run antioch init` → `uv run antioch session new` (paid GPU until released) → `uv run antioch service exec --
+  python -m ...`; release the session when done. No Isaac Sim.
 
 ## Where things are
 Plan and decisions: `docs/plan-tasks.md`. Specs: `docs/plan-sim.md` (simulator), `docs/plan-aerodeck.md`

@@ -1,0 +1,115 @@
+{
+  "skills": {
+    "agentic-simulation": {
+      "files": {
+        "SKILL.md": "49788564bd22bab5afab30bae105af80e2f2e276aa3d304ad6e97fe3bce7d713",
+        "references/jupyter.md": "bb961308ecb31d26ae3bf8e179c508ec62746b0aab8f4057d83d0babb95058da",
+        "references/viewport.md": "2cc945409e9a0001a9bdab139fb404b4347253f8544054beeb82316336584cda"
+      },
+      "package": "antioch-sim",
+      "version": "0.6.21"
+    },
+    "antioch-platform": {
+      "files": {
+        "SKILL.md": "689e93739daf5d33f2a0678b290e97bd3b4dd6937e9db5b7197f2398ebb59ff5",
+        "references/assets.md": "b7107a850f22029d4b74703ea031ed810ae24b5c42e43106cfc32b0d009699dd",
+        "references/auth.md": "270ccd852ab65d7649b7414b09cf6bd65944ce15496b79deb70fabd1022831b2",
+        "references/environment.md": "8f8f05d481a385fe0515fc1b2289dbad14f37285aa99cc6c8c06e2dfe12d3157",
+        "references/manifest.md": "4b84d1f219cf2bf95986ab8bb787d8377dbed293fe853cb1329b7b784cf73091",
+        "references/python-client.md": "a82f63653be76d3cdcea34caeaf37e619a5e99a287951721c6292a3918a6b83a",
+        "references/ros2.md": "89edcb2281157a4be4eda53bfab2dbb1bf91a7a97345d241a9be1f75db812a99",
+        "references/scenarios.md": "4f795a38ac28577341213d1ccfd1a8623463fba786335bf6e47c1924a9ce7831",
+        "references/sessions.md": "ae1d148f175b338b2d3dfed710807bb57cbd61dc22a3be82b2e98ca036da8db9",
+        "references/simulation-code.md": "d35cde72ca4ba24fef17e083eda31f70afe1b7d43fc06b35de3ed063146786ff",
+        "references/suites.md": "924a356581a469e5cd85673c919728854883ea9b879e7e7d6c5ed11c6518c2ec",
+        "references/troubleshooting.md": "6a6d616f83831c22c53ed2d8d22792e9ad0221f7ba6a5a11e87dde2405bf16a3"
+      },
+      "package": "antioch-sim",
+      "version": "0.6.21"
+    },
+    "antioch-research": {
+      "files": {
+        "SKILL.md": "c073da41a1916fcfee31970f1f3519df514172bdcdff405dc99cb0bad4441422"
+      },
+      "package": "antioch-sim",
+      "version": "0.6.21"
+    },
+    "antioch-workflows": {
+      "files": {
+        "SKILL.md": "eff5edfef146ae66449fec532a825b37658bc922f0e30cca1a293da8cc27eece",
+        "references/data.md": "36841006e1637473992a357304fa89378ba3a39417a6fd45a31aa8031c2dd28a",
+        "references/images.md": "2f01aecdacbba0fe19ed5848ab5bb5e87b351b6a2b2fa9a96ca754aef3959300",
+        "references/running.md": "138fec8e5c5bf25ac168e820610d2c34963b2c512d4843c2d736b9d96d484944",
+        "references/services.md": "b8647ac084db7a72dcf0ac947663fa8001b071ac518bbbe80d2eea0cd08de4ec",
+        "references/sessions.md": "d7d249b44d7d81594d2a70f87fbda0407ee624fdbbf0a94d69ae8f65aa74a448",
+        "references/simulation.md": "db1b3f7e89fae7dd1aa783b511a6034ed3cefa1c9f2af3ca70a38fb58505465c",
+        "references/tasks.md": "d8d26047daed8eb773fe7af8420b919ad13eeada63eae49f3e89b632b4c376ce"
+      },
+      "package": "antioch-sim",
+      "version": "0.6.21"
+    },
+    "isaac-lab-3": {
+      "files": {
+        "SKILL.md": "9b20ee713d7a145aa4aca68628f87d71e6a208c5d940a0839511607476d4254e",
+        "references/env-authoring.md": "ad10ccb90a2277ca20a08c428bdc79762d5f340be4466127eaab37503e7b8537"
+      },
+      "package": "antioch-sim",
+      "version": "0.6.21"
+    },
+    "isaac-sim-6": {
+      "files": {
+        "SKILL.md": "86b6a6d629c2fce30a06916a560de8f3b3fccf10909e7aca7cdaa72a28fe2060",
+        "references/data-collection-sim.md": "46c831595d64eef6ce50738b985f234b3fe89adc13832ff0d6bf8ca165fc773f",
+        "references/isaac-camera.md": "a644f8bb9ad864959d27e8135af6f85eae428feffecff4ef92bbc0a7b291df7b",
+        "references/isaac-sim-rendering.md": "d8c5f1ea93f7cba528915f3ad18ba4cbc90b1425c8a98fd1d87d5103e2d34bb1",
+        "references/isaac-sim-robot-navigation.md": "607a6ce500cdaf326b93c5dfd5dd85932ef431dd695d5c5d7748a6ed7e2f4f63",
+        "references/isaac-sim-sensor.md": "e193e83ec0bd490531e3c3100822bb7a67cbdcda8e4328aa550fdec7770ee586",
+        "references/isaac-sim-troubleshooting.md": "6290339010338313eb000b5c28d101c75bdf10e792111e69e98f1abacb86e8a0",
+        "references/isaac-sim-validator-references-quality-criteria.md": "97c6ddd69f2c6e1a023e9061dd92ffa149b047024e891804f38fb81b56081062",
+        "references/isaac-sim-validator.md": "bcbba3028278cb9e5b209bb8dcb544c94ee4ce618f231e9bf695c495f045a6b0",
+        "references/manipulation-ik.md": "553019921c4c64fc786cd87e7f76a5a029c910c6996ea27c2a4a2a830af6beb2",
+        "references/mobility-gen.md": "9ede3c2f049ae4971d70850f809d68f8a1051336add7c7af4eea36c98068d01d",
+        "references/motion-generation-references-control-loop.md": "1181e8a886dc54c53573d29ba3dcc049da62a1ffd02a12e35516f9e5ba8bfcdc",
+        "references/motion-generation-references-cumotion.md": "282df89c3c1550a1539046ed7c91b7f502bfd654787c5ad0f3f8396326ff63f0",
+        "references/motion-generation-references-frames-and-grasping.md": "86586ceb13f6c0e20e8d18ea935bf557eae1ff62b9a9e13cbff88823e0ecca2b",
+        "references/motion-generation-references-workflow.md": "0474a3498cdbaf4775e04238acdb12f9c6cb1fca3f4b3e9eb83b29b242f08c1d",
+        "references/motion-generation-references-world-binding.md": "9346d84a40221617d375abd70caaeb5dd9dc8af5993234c52bca71d57f94c1b8",
+        "references/motion-generation.md": "bc1020538bff1ec0d8ecbe93c5d48a01ecda901827b05a4119c7aeec41fce31b",
+        "references/navigation-primitives.md": "2283ad74e78200662c6bc30e806d759804b5ad557b734e7c283c53c6f0df7295",
+        "references/occupancy-map.md": "4ca68c4e3f3bb8f108871784213412b3c21fec369810132989b83e67dd22a95f",
+        "references/physics-simulation-examples.md": "da67f3811190408fc5e0a179d77c01c76c3168a2c680a269107f90da98fa85ce",
+        "references/physics-simulation.md": "3cb883517ee085daf0d3ac990ebc0c5c0fdf3176416564ec949c9db5e9166ba3",
+        "references/spatial-reasoning-advanced.md": "5668798e6b98ac3d1042498a5154459aeaf70ded859daa3709fe8d0558fb87a5",
+        "references/spatial-reasoning.md": "66d6ab4afe9d73452355769056cb4cd060ce5023bee22f61ad7716d05476f8ee",
+        "references/urdf-mjcf-to-usd-conversion.md": "a512eb23fd465fa13f7e13a981a9a08d7ff9ca380352e8bf662bdf2b99072d27",
+        "references/usd-articulation.md": "e3e16d93fe5687be21af35dc8a4a0b827681ed5bfacb21d633f4df374bb5ea42",
+        "references/usd-composition-architecture.md": "8a8cfdfd5dec6b20770cb32c4d2ad77cd03e05b027744c20fb19ab8e8e11fb36",
+        "references/usd-pipeline.md": "c8c5d81723bb9b8afdf8d3a3e0e6fd34be8419b34d01895b5ad5099c14331fc5"
+      },
+      "package": "antioch-sim",
+      "version": "0.6.21"
+    },
+    "ros2": {
+      "files": {
+        "SKILL.md": "0965db9fc9aff1453a6110f89431c3c0be7f21b314213ed707d56bd79e277bd9",
+        "references/isaac-ros2-bridge.md": "3dc1577d744de81769d2ef4d1cc50aae96cf2c8f410a1353981b6e522265f684",
+        "references/moveit2-ros2-control.md": "fe5b48ebd83680ba206efd399a1a868803a76208ac7cc0acd7332a2de840bb89",
+        "references/nav2.md": "6835932f0a87deef1d77a6d9d192b52c4faff7e3f490135b550eec01d5637a27",
+        "references/nodes-and-qos.md": "27521eb1733edf48f32db9b948cb4be923107183be79e8f971dfc2240ef51c09",
+        "references/tf2-and-time.md": "d3a13c5963e12c4c43ebce6d86c7ccf08a8f4db5efae9a0cbcd5598ea423367a"
+      },
+      "package": "antioch-sim",
+      "version": "0.6.21"
+    },
+    "scenario-design": {
+      "files": {
+        "SKILL.md": "01d45872f063410c863220b76e08e7ef0b4454b60ed3366e28d63c150e6721b5",
+        "references/recording.md": "5147c80bb78ccc0a57b8138395632f6a1c61beddfa875372c9523f6654eca1e5",
+        "references/telemetry.md": "dfe6a8ed6138c5d496fea31750f082ab50d771e2e14a9b306469d429918a4c9a"
+      },
+      "package": "antioch-sim",
+      "version": "0.6.21"
+    }
+  },
+  "version": 1
+}
