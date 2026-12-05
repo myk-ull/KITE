@@ -179,6 +179,43 @@
     @media print {
       .slide.appendix-divider { display: grid !important; }
     }
+
+    #fig-airframe-comparison .fig {
+      grid-template-rows: minmax(0, 1fr) auto auto auto;
+      gap: .45cqw;
+    }
+    #fig-airframe-comparison .airframe-stage {
+      position: relative;
+      isolation: isolate;
+      background: #f1f1ef;
+    }
+    #fig-airframe-comparison .airframe-stage img {
+      position: absolute;
+      inset: 0;
+      visibility: hidden;
+    }
+    #fig-airframe-comparison .airframe-stage .is-previous,
+    #fig-airframe-comparison .airframe-stage .is-current { visibility: visible; }
+    #fig-airframe-comparison .airframe-stage .is-current { z-index: 1; }
+    #fig-airframe-comparison .airframe-label {
+      color: #333;
+      font: 500 1.55cqw/1.25 var(--deck-font);
+      text-align: center;
+    }
+    #fig-airframe-comparison .airframe-progress {
+      display: flex;
+      justify-content: center;
+      gap: .48cqw;
+      margin: .2cqw 0 .85cqw;
+    }
+    #fig-airframe-comparison .airframe-progress span {
+      width: .42cqw;
+      height: .42cqw;
+      border-radius: 50%;
+      background: #b8bbbc;
+    }
+    #fig-airframe-comparison .airframe-progress .is-current { background: #315f87; }
+    #fig-airframe-comparison .fig-sub { font-size: 1.72cqw; }
   </style>
   <link rel="stylesheet" href="anim/slides.css">
 </head>
@@ -382,26 +419,12 @@
     <section class="slide" id="fig-airframe-comparison" aria-labelledby="fig-airframe-comparison-t">
       <h2 class="fig-title" id="fig-airframe-comparison-t">The airframe evolves</h2>
       <figure class="fig">
-        <svg class="motion-figure airframe-fade" viewBox="260 120 680 620" role="img"
-             aria-label="Starting and evolved wings alternate at the same camera angle and scale.">
-          <defs>
-            <clipPath id="airframe-crop"><rect x="260" y="140" width="680" height="536"/></clipPath>
-          </defs>
-          <g class="airframe-start">
-            <image x="0" y="0" width="1920" height="1080" clip-path="url(#airframe-crop)"
-                   href="../docs/pitch/figures/simple/airframe_before_after.png?v=1723"/>
-            <text class="airframe-label" x="600" y="726">Start</text>
-          </g>
-          <g class="airframe-evolved">
-            <g clip-path="url(#airframe-crop)">
-              <image x="-960" y="0" width="1920" height="1080"
-                     href="../docs/pitch/figures/simple/airframe_before_after.png?v=1723"/>
-            </g>
-            <text class="airframe-label" x="600" y="726">Evolved</text>
-          </g>
-        </svg>
-        <img class="airframe-reduced" src="../docs/pitch/figures/simple/airframe_before_after.png?v=1723" alt="The starting and evolved wings shown side by side at the same angle and scale.">
-        <figcaption class="fig-sub">New designs beat the starting ones; today shape differences are near noise — the envelope matters more.</figcaption>
+        <div class="airframe-stage">
+          <img class="is-current" src="anim/airframes/tandem-wide.png" alt="Tandem airframe at a shared camera angle and scale">
+        </div>
+        <div class="airframe-label">Tandem · explored</div>
+        <div class="airframe-progress" aria-hidden="true"></div>
+        <figcaption class="fig-sub">The search flies many shapes; the best tailless design wins — today the differences are near noise.</figcaption>
       </figure>
     </section>
     <section class="slide" id="sim-to-real" aria-labelledby="title-sim-to-real">
@@ -620,6 +643,71 @@
   </nav>
   <script src="anim/data.js"></script>
   <script src="anim/slides.js"></script>
+  <script src="anim/airframes/sequence.js"></script>
+  <script>
+    (() => {
+      if (typeof pitchAirframeSequence === 'undefined') return;
+
+      const slide = document.querySelector('#fig-airframe-comparison');
+      const stage = slide.querySelector('.airframe-stage');
+      const label = slide.querySelector('.airframe-label');
+      const progress = slide.querySelector('.airframe-progress');
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      const frames = pitchAirframeSequence.map(({ file, label }, index) => {
+        const image = index === 0 ? stage.firstElementChild : new Image();
+        image.alt = label;
+        if (index !== 0) {
+          image.src = 'anim/airframes/' + file;
+          stage.append(image);
+        }
+        return { image, label, dot: progress.appendChild(document.createElement('span')) };
+      });
+
+      let current = 0;
+      let previous;
+      let fade;
+      let timer;
+      function showFrame(index, animated = false) {
+        fade?.cancel();
+        previous?.classList.remove('is-previous');
+        const outgoing = frames[current];
+        outgoing.image.classList.remove('is-current');
+        outgoing.dot.classList.remove('is-current');
+        const incoming = frames[index];
+        if (animated) {
+          previous = outgoing.image;
+          previous.classList.add('is-previous');
+          fade = incoming.image.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: 450,
+            easing: 'ease-in-out',
+          });
+        }
+        incoming.image.classList.add('is-current');
+        incoming.dot.classList.add('is-current');
+        label.textContent = incoming.label;
+        current = index;
+      }
+
+      function restart() {
+        clearInterval(timer);
+        timer = undefined;
+        if (slide.hidden) return;
+        showFrame(reducedMotion.matches ? frames.length - 1 : 0);
+        if (!reducedMotion.matches) {
+          timer = setInterval(() => showFrame((current + 1) % frames.length, true), 1200);
+        }
+      }
+
+      document.addEventListener('slideshown', event => {
+        if (event.target === slide && timer === undefined) restart();
+        if (event.target !== slide) {
+          clearInterval(timer);
+          timer = undefined;
+        }
+      });
+      reducedMotion.addEventListener('change', restart);
+    })();
+  </script>
   <script>
     const slides = Array.from(document.querySelectorAll('.slide'));
     const controls = document.querySelector('nav');
