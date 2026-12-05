@@ -50,6 +50,24 @@ from PIL import Image, ImageTk
 
 from tello_lib import DRONE_HOST, TelloFlyer, WifiError, current_ssid, join_tello, rejoin_known, tello_networks
 
+# macOS: the Wi-Fi helpers above are Windows-only (netsh / wlanapi). On a Mac, join TELLO-xxxx from the Wi-Fi menu;
+# the window then shows it when this Mac has a 192.168.10.x address, and Connect only opens the drone.
+MAC = sys.platform != "win32"
+MAC_TELLO = "TELLO (joined in the Wi-Fi menu)"
+
+
+def _mac_on_tello() -> bool:
+    import subprocess
+
+    for iface in ("en0", "en1"):
+        try:
+            out = subprocess.run(["ipconfig", "getifaddr", iface], capture_output=True, text=True, timeout=2).stdout
+        except Exception:
+            continue
+        if out.strip().startswith("192.168.10."):
+            return True
+    return False
+
 BG = "#121418"
 PANEL = "#1c2128"
 TEXT = "#f2f4f8"
@@ -317,8 +335,14 @@ class FlyWindow:
             names: list[str] = []
             ssid = None
             try:
-                names = tello_networks()
-                ssid = current_ssid()
+                if MAC:
+                    on = _mac_on_tello()
+                    names, ssid = ([MAC_TELLO], MAC_TELLO) if on else ([], None)
+                    if not on:
+                        error = "Join TELLO-xxxx in the Mac's Wi-Fi menu. It appears here when joined."
+                else:
+                    names = tello_networks()
+                    ssid = current_ssid()
             except WifiError as ex:
                 error = str(ex)
             except Exception as ex:
@@ -391,6 +415,15 @@ class FlyWindow:
         if snap.flying:
             self.flyer.report("Land before changing Tello Wi-Fi.")
             return
+        if MAC:
+            if not _mac_on_tello():
+                raise WifiError("Join TELLO-xxxx in the Mac's Wi-Fi menu first.")
+            if snap.connected:
+                self.flyer.report("Already connected.")
+                return
+            self.flyer.report("Connecting to the drone.")
+            self.flyer.connect(DRONE_HOST)
+            return
         if current_ssid() == ssid and snap.connected:
             self.flyer.report(f"Already connected to {ssid}.")
             return
@@ -448,6 +481,8 @@ class FlyWindow:
 
     def _remember_home_wifi(self) -> None:
         """Keep the internet network we leave, so Disconnect can come back to it."""
+        if MAC:
+            return
         ssid = current_ssid()
         if ssid and not ssid.lower().startswith("tello"):
             self._home_ssid = ssid
@@ -641,6 +676,8 @@ class FlyWindow:
 
 
 def _key_held(keysym: str) -> bool:
+    if MAC:                                   # no GetAsyncKeyState: Tk's own press / release events are used
+        return False
     vk = _HELD_KEYS.get(keysym.lower() if len(keysym) == 1 else keysym)
     if vk is None:
         return False

@@ -64,7 +64,16 @@ The close passes and longer turns passed the current file checks and failed that
 
 ### C1. State stream
 
-Not flown yet.
+Run 2026-12-05 on the Mac (log `logs/20261205-1641_C1`, Tello on the ground, 60 s). The Tello answered `sdk?` with
+`unknown command`, so it is a standard Tello on SDK 1.3 (not an EDU). Battery 81 %.
+
+- 494 packets in 60 s, 8.47 packets each second. Gap between packets: median 0.102 s, 95th percentile 0.238 s,
+  99th percentile 0.334 s, largest 0.528 s.
+- Fields: pitch, roll, yaw, vgx, vgy, vgz, templ, temph, tof, h, bat, baro, time, agx, agy, agz.
+- Example: `{'pitch': 0, 'roll': 0, 'yaw': 0, 'vgx': 0, 'vgy': 0, 'vgz': 0, 'templ': 78, 'temph': 81, 'tof': 10,
+  'h': 0, 'bat': 81, 'baro': -1.6, 'time': 0, 'agx': 1.0, 'agy': 1.0, 'agz': -999.0}`
+- `stale_link_s` = 1.0 s: about twice the largest gap seen (0.528 s), so a normal gap never lands the Tello, and a
+  stopped stream lands it within 1 s. Revisit if gaps in flight are longer than on the ground.
 
 ```powershell
 python checks/c1_state.py --fly
