@@ -171,6 +171,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("game", help=f"game folder name under {GAMES.relative_to(REPO)}, or a path")
     ap.add_argument("--sim", action="store_true", help="simulate both drones")
+    ap.add_argument("--only", choices=("tello", "cf"), default=None,
+                    help="fly ONE drone on its own (full path, nothing to keep apart from)")
     ap.add_argument("--sim-tello", action="store_true", help="simulate only the Tello")
     ap.add_argument("--sim-cf", action="store_true", help="simulate only the Crazyflie")
     ap.add_argument("--uri", default="radio://0/50/2M/E7E7E7E701", help="Crazyflie radio URI")
@@ -201,37 +203,50 @@ def main(argv=None):
           f"{'SIM' if sim_c else a.uri}\n"
           "  Room frame: origin at the floor centre, both drones facing +x.\n"
           "  Keys: space / e / Esc = EMERGENCY both, l / q = land both.")
-    t_stop, rep = plan_stop(gdir, a.min_sep, a.slack_s)
-    print(f"  No-contact plan (min {a.min_sep:.2f} m, timing slack +-{a.slack_s:.2f} s): marks {rep['marks_m']:.2f} m apart, "
+    _g, tt, tp, ct, cp = _paths(gdir)
+    if a.only:                                            # one drone: the whole path, no other drone to avoid
+        t_stop = None
+        T_end = float(tt[-1] if a.only == "tello" else ct[-1])
+    else:
+        t_stop, rep = plan_stop(gdir, a.min_sep, a.slack_s)
+    if not a.only:
+      print(f"  No-contact plan (min {a.min_sep:.2f} m, timing slack +-{a.slack_s:.2f} s): marks {rep['marks_m']:.2f} m apart, "
           f"path starts {rep['start_m']:.2f} m, closest planned {rep['closest_planned_m']:.2f} m"
           + (f", first within {a.min_sep:.2f} m at {rep['first_close_s']:.2f} s" if rep["first_close_s"] is not None else ""))
-    if rep["marks_m"] < a.min_sep or rep["start_m"] < a.min_sep or t_stop is None or t_stop < a.slack_s:
+    if not a.only and (rep["marks_m"] < a.min_sep or rep["start_m"] < a.min_sep or t_stop is None or t_stop < a.slack_s):
         print(f"REFUSED: the drones would be closer than {a.min_sep:.2f} m at takeoff or within the first "
               f"{a.slack_s:.2f} s of the path. Use another game, or lower --min-sep if you are sure.")
         return 2
-    _g, tt, tp, ct, cp = _paths(gdir)                     # both cut paths inside the room fence and under max-z
+    cut = t_stop if t_stop is not None else 1e9           # both (cut) paths inside the room fence and under max-z
     x0, x1, y0, y1, _h = a.room
     m = a.margin
-    for nm, P in (("Tello", tp[tt <= t_stop + 1e-9]), ("Crazyflie", cp[ct <= t_stop + 1e-9])):
+    for nm, P in (("Tello", tp[tt <= cut + 1e-9]), ("Crazyflie", cp[ct <= cut + 1e-9])):
+        if a.only and nm.lower()[:2] != a.only[:2]:
+            continue
         lo, hi = P.min(0), P.max(0)
         print(f"  {nm:9} flies x {lo[0]:+.2f}..{hi[0]:+.2f}  y {lo[1]:+.2f}..{hi[1]:+.2f}  z {lo[2]:.2f}..{hi[2]:.2f} m")
         if lo[0] < x0 + m or hi[0] > x1 - m or lo[1] < y0 + m or hi[1] > y1 - m or hi[2] > a.max_z:
             print(f"REFUSED: the {nm} path leaves the fence (room {a.room}, margin {m}) or climbs above {a.max_z} m.")
             return 2
-    print(f"  Both paths stop at {t_stop:.2f} s of {rep['game_s']:.2f} s ({rep['sep_at_stop_m']:.2f} m apart, "
+    if a.only:
+        print(f"  ONLY the {'Tello' if a.only == 'tello' else 'Crazyflie'} flies: the whole {T_end:.2f} s path, then lands.")
+    else:
+      print(f"  Both paths stop at {t_stop:.2f} s of {rep['game_s']:.2f} s ({rep['sep_at_stop_m']:.2f} m apart, "
           f"{rep['hsep_at_stop_m']:.2f} m horizontally) and both land there.")
     if not a.yes:
-        if input("Both drones on their marks, room clear? Enter = take off both, anything else = quit: ").strip():
+        if input(("Drone on its mark" if a.only else "Both drones on their marks") +
+                 ", room clear? Enter = take off, anything else = quit: ").strip():
             return 1
 
     cf_cmd = [str(cfsim / ".venv" / "bin" / "python"), "-m", "deploy.sync_fly", "--game", str(gdir),
-              "--room", *map(str, a.room), "--margin", str(a.margin), "--stop-at", f"{t_stop:.3f}",
-              "--end-hold-s", "0"] + (["--sim"] if sim_c else ["--uris", a.uri, "--log-flow"])
-    t_cmd = [sys.executable, str(HERE / "tello_side.py"), "--game", str(gdir), "--method", a.method,
-             "--stop-at", f"{t_stop:.3f}"] + \
+              "--room", *map(str, a.room), "--margin", str(a.margin), "--end-hold-s", "0"] + \
+             (["--stop-at", f"{t_stop:.3f}"] if t_stop is not None else []) + (["--sim"] if sim_c else ["--uris", a.uri, "--log-flow"])
+    t_cmd = [sys.executable, str(HERE / "tello_side.py"), "--game", str(gdir), "--method", a.method] + \
+            (["--stop-at", f"{t_stop:.3f}"] if t_stop is not None else []) + \
             (["--sim"] if sim_t else []) + (["--ssid", a.ssid] if a.ssid else [])
-    sides = [Side("TELLO", t_cmd, REPO), Side("CF", cf_cmd, cfsim)]
-    tello, cf = sides
+    tello = Side("TELLO", t_cmd, REPO) if a.only in (None, "tello") else None
+    cf = Side("CF", cf_cmd, cfsim) if a.only in (None, "cf") else None
+    sides = [s for s in (tello, cf) if s is not None]
 
     def both(msg):
         for s in sides:
@@ -263,7 +278,7 @@ def main(argv=None):
                 both("LAND")
                 out("one side stopped early: landing the other")
             now = time.monotonic()
-            if stopped is None and all(s.pos is not None and now - s.pos_t < 0.5 for s in sides):
+            if stopped is None and len(sides) == 2 and all(s.pos is not None and now - s.pos_t < 0.5 for s in sides):
                 d = sum((p - q) ** 2 for p, q in zip(tello.pos, cf.pos)) ** 0.5
                 closest = d if closest is None else min(closest, d)
                 if d < a.guard_sep:
@@ -294,7 +309,7 @@ def main(argv=None):
     print("\n".join(f"{s.name}: {'OK' if s.ok else 'NOT OK'}" for s in sides))
     if closest is not None:
         print(f"Closest reported distance in flight: {closest:.2f} m (planned minimum {a.min_sep:.2f} m)")
-    if cf.result and tello.result:                         # two-drone replay for cfsim's viz/replay.html
+    if tello and cf and cf.result and tello.result:                         # two-drone replay for cfsim's viz/replay.html
         cf_dir = Path(cf.result) if Path(cf.result).is_absolute() else cfsim / cf.result
         r = subprocess.run([str(cfsim / ".venv" / "bin" / "python"), "-m", "viz.stage_replay", "--cf", str(cf_dir),
                             "--tello", tello.result + ".stage.json"], cwd=cfsim, capture_output=True, text=True)
