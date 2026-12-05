@@ -1,0 +1,198 @@
+{
+ "seeds": [
+  910001,
+  910002,
+  910003,
+  910004
+ ],
+ "n": 1024,
+ "new_envelope": {
+  "max_speed": 1.0,
+  "v_range": [
+   0.1,
+   1.0
+  ],
+  "track_z_range": [
+   0.3,
+   3.5
+  ],
+  "z_range": [
+   0.3,
+   3.5
+  ],
+  "a_lat": [
+   0.5,
+   2.5
+  ],
+  "a_long": [
+   0.3,
+   2.5
+  ],
+  "room": {
+   "height": 5.0
+  }
+ },
+ "new": {
+  "teacher": {
+   "err_est_cm": 4.901282827201886,
+   "err_true_cm": 15.202156165707297,
+   "crash_pct": 0.390625,
+   "per_type_err_est_cm": {
+    "line": 5.382245463910714,
+    "circle8": 6.4764428919687465,
+    "wander": 4.068346269723571,
+    "replay": 3.680449716153887,
+    "jump": 21.411635468975167
+   },
+   "per_type_crash_pct": {
+    "line": 0.0,
+    "circle8": 0.24390243902439024,
+    "wander": 0.0,
+    "replay": 0.12195121951219512,
+    "jump": 1.5931372549019607
+   }
+  },
+  "mlp2.5": {
+   "err_est_cm": 4.900817063870324,
+   "err_true_cm": 15.202143174215808,
+   "crash_pct": 0.390625,
+   "per_type_err_est_cm": {
+    "line": 5.384072131181156,
+    "circle8": 6.478862357029361,
+    "wander": 4.0650652678050525,
+    "replay": 3.6776256936316787,
+    "jump": 21.409869299574037
+   },
+   "per_type_crash_pct": {
+    "line": 0.0,
+    "circle8": 0.24390243902439024,
+    "wander": 0.0,
+    "replay": 0.12195121951219512,
+    "jump": 1.5931372549019607
+   }
+  },
+  "mlp2": {
+   "err_est_cm": 5.714191084474501,
+   "err_true_cm": 15.651902331503017,
+   "crash_pct": 0.390625,
+   "per_type_err_est_cm": {
+    "line": 6.007701653885071,
+    "circle8": 8.340889870756024,
+    "wander": 4.384751217222343,
+    "replay": 4.127893669397354,
+    "jump": 21.435841771094957
+   },
+   "per_type_crash_pct": {
+    "line": 0.0,
+    "circle8": 0.24390243902439024,
+    "wander": 0.0,
+    "replay": 0.12195121951219512,
+    "jump": 1.5931372549019607
+   }
+  }
+ },
+ "old": {
+  "teacher": {
+   "err_est_cm": 3.225458700817273,
+   "err_true_cm": 13.329681018408163,
+   "crash_pct": 0.0244140625,
+   "per_type_err_est_cm": {
+    "line": 3.6119053270791195,
+    "circle8": 3.489218983537891,
+    "wander": 2.884718644419978,
+    "replay": 2.9163135071134714,
+    "jump": 19.794570507759524
+   },
+   "per_type_crash_pct": {
+    "line": 0.0,
+    "circle8": 0.12195121951219512,
+    "wander": 0.0,
+    "replay": 0.0,
+    "jump": 0.0
+   }
+  },
+  "mlp2.5": {
+   "err_est_cm": 3.2239403019406025,
+   "err_true_cm": 13.329183657044819,
+   "crash_pct": 0.0244140625,
+   "per_type_err_est_cm": {
+    "line": 3.610611825909156,
+    "circle8": 3.487417861060624,
+    "wander": 2.883138096730581,
+    "replay": 2.9149147381585383,
+    "jump": 19.789821225155343
+   },
+   "per_type_crash_pct": {
+    "line": 0.0,
+    "circle8": 0.12195121951219512,
+    "wander": 0.0,
+    "replay": 0.0,
+    "jump": 0.0
+   }
+  },
+  "mlp2": {
+   "err_est_cm": 3.222714034624462,
+   "err_true_cm": 13.329220811934867,
+   "crash_pct": 0.0244140625,
+   "per_type_err_est_cm": {
+    "line": 3.6086893097982085,
+    "circle8": 3.4853667857491444,
+    "wander": 2.882022220698227,
+    "replay": 2.915098130485349,
+    "jump": 19.794979584073065
+   },
+   "per_type_crash_pct": {
+    "line": 0.0,
+    "circle8": 0.12195121951219512,
+    "wander": 0.0,
+    "replay": 0.0,
+    "jump": 0.0
+   }
+  }
+ },
+ "still": {
+  "still_2m": {
+   "teacher": {
+    "success": 0.2583384615384615,
+    "diag_success_on_estimate": 0.9849846153846153
+   },
+   "mlp1": {
+    "success": 0.25895384615384615,
+    "diag_success_on_estimate": 0.9852307692307692
+   },
+   "mlp2": {
+    "success": 0.25895384615384615,
+    "diag_success_on_estimate": 0.9852307692307692
+   },
+   "mlp2.5": {
+    "success": 0.25883076923076925,
+    "diag_success_on_estimate": 0.9853538461538461
+   }
+  },
+  "still_3.5m": {
+   "teacher": {
+    "success": 0.1968,
+    "diag_success_on_estimate": 0.881476923076923
+   },
+   "mlp1": {
+    "success": 0.19606153846153845,
+    "diag_success_on_estimate": 0.8793846153846154
+   },
+   "mlp2": {
+    "success": 0.19643076923076924,
+    "diag_success_on_estimate": 0.8796307692307692
+   },
+   "mlp2.5": {
+    "success": 0.19716923076923076,
+    "diag_success_on_estimate": 0.8818461538461538
+   }
+  }
+ },
+ "criteria": {
+  "T1 teacher <= 10 cm (new)": true,
+  "T2 MLP 2.5 <= 10 cm and <= 1.2 x teacher (new)": true,
+  "T3 MLP 2.5 crashes <= teacher + 1 pp (new)": true,
+  "old test: MLP 2.5 <= 1.05 x MLP #2": true,
+  "T4 still (2 m): MLP 2.5 within 5 pp of MLP #2": true
+ }
+}

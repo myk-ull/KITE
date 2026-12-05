@@ -34,10 +34,13 @@ from runtime.mlp import MLPPolicy, file_sha256  # noqa: E402
 MLP1 = "models/fly/student.npz"
 SPLITS = {"train": ((5000, 5001), 1024), "val": ((5500,), 512), "test": ((950001,), 1024)}
 DATA_DIR = "models/track/data"
+# recorded flights' target heights and room (MLP #2: the defaults; MLP 2.5: z up to 3.4 m in a 5 m room, set by
+# train.track_train --z-max / --room-height before the bank is built)
+BANK_KW = {"z_range": (0.4, 1.9)}
 
 
 def record(n: int, seed: int, policy_path: str = MLP1) -> dict:
-    task = FlyToTask(n, seed=seed, air_frac=1.0, margin=0.8, z_range=(0.4, 1.9), auto_reset=False)
+    task = FlyToTask(n, seed=seed, air_frac=1.0, margin=0.8, auto_reset=False, **BANK_KW)
     pol = MLPPolicy.load(policy_path, n)
     log, tgt = task.reset()
     pol.reset()
@@ -77,7 +80,9 @@ def build(split: str, out: str | None = None, policy_path: str = MLP1) -> str:
             "policy_sha256": file_sha256(policy_path), "dropped_crashed": sum(p["n_dropped"] for p in parts),
             "peak_speed": {"median": float(np.median(peak)), "p95": float(np.percentile(peak, 95)),
                            "max": float(peak.max())}, "time_s": time.time() - t0,
-            "frame": "pos: room x, y + takeoff-frame z; vel: room frame; 100 Hz, 1201 samples"}
+            "frame": "pos: room x, y + takeoff-frame z; vel: room frame; 100 Hz, 1201 samples",
+            **({"bank_kw": {k: (list(v) if isinstance(v, tuple) else v) for k, v in BANK_KW.items()}}
+               if BANK_KW != {"z_range": (0.4, 1.9)} else {})}
     os.makedirs(os.path.dirname(out), exist_ok=True)
     np.savez(out, pos=pos, vel=vel, peak=peak, meta=np.array(json.dumps(meta)))
     print(f"{out}: {pos.shape[0]} replays, peak speed median {meta['peak_speed']['median']:.2f} "

@@ -56,6 +56,8 @@ FIRMWARE_GAINS = dict(
     d_filter=True, d_cutoff=20.0,                                # PID_{POS,VEL}_{XY,Z}_FILT_ENABLE / _CUTOFF
     yaw_kp=3.0, yawrate_max=90.0, yaw_target=0.0,               # laptop yaw hold (not firmware)
     takeoff_z=None,                                              # laptop takeoff guard [m] (None = off), see act()
+    ff_after_clamp=False,    # TrackingExpert only: clamp the PID part to the limit above, THEN add the marker velocity
+    ff_vel_max=2.0,          # ... and clamp the sum to ff_vel_max * vel_max_overhead (MLP 2.5: markers up to 1 m/s)
 )
 
 # Expert defaults = firmware values + three documented changes (plan-mlp.md "Findings - impl-pipeline", expert gate).
@@ -286,7 +288,11 @@ class TrackingExpert(PositionExpert):
         des = np.column_stack([tx * c + ty * s, -tx * s + ty * c, tz])
         ff = np.column_stack([tvx * c + tvy * s, -tvx * s + tvy * c, tvz])     # body-yaw x/y, world z
         out_pos = self.pid_pos.update(des, pos_b, np.zeros(3))                 # unclamped PID output ...
-        out_pos = np.clip(out_pos + ff, -self.lim_pos, self.lim_pos)           # ... + feed-forward, then the clamp
+        if g.get("ff_after_clamp"):   # MLP 2.5: the correction keeps its full range on top of a fast marker
+            lim2 = g["ff_vel_max"] * g["vel_max_overhead"]
+            out_pos = np.clip(np.clip(out_pos, -self.lim_pos, self.lim_pos) + ff, -lim2, lim2)
+        else:
+            out_pos = np.clip(out_pos + ff, -self.lim_pos, self.lim_pos)       # ... + feed-forward, then the clamp
         out_vel = self.pid_vel.update(out_pos, vel_b, self.lim_vel)
         self.vel_sp = out_pos
         att_pitch = np.clip(-out_vel[:, 0], -g["rp_limit"], g["rp_limit"])

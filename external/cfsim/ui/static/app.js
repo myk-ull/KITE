@@ -8,7 +8,7 @@
 // Moving marker (plan-track.md D5): three modes. "Point & Go" = as before. "Drag live" = while the marker is being
 // dragged (gizmo or x/y/z inputs) the page POSTs /api/stream {drone, xyz} at 20 Hz and {end: true} on release; the
 // SERVER caps the marker at 0.5 m/s, clamps it into the allowed volume and holds it if the stream stops. "Preset path"
-// = line / circle / figure-8 around the marker: Preview (POST /api/predict {drone, path}), Go path (POST /api/path),
+// = line / circle / figure-8 / slanted figure-8 around the marker: Preview (POST /api/predict {drone, path}), Go path (POST /api/path),
 // Stop path (POST /api/hold). E-STOP / keyboard rules are unchanged (index.html).
 
 const $ = id => document.getElementById(id);
@@ -414,10 +414,11 @@ function shapePoints(i) {
     p0[k] -= a; p1[k] += a; return [p0, p1];
   }
   const N = f.kind === "circle" ? 96 : 160, pts = [];
+  const slant = f.kind === "figure8_slant" ? ((cfg && cfg.path_slant) ?? 0.5) : 0;   // height = slant * x
   for (let j = 0; j <= N; j++) {
     const th = 2 * Math.PI * j / N;
     pts.push(f.kind === "circle" ? [c[0] + a * Math.cos(th), c[1] + a * Math.sin(th), c[2]]
-      : [c[0] + a * Math.sin(th), c[1] + 0.5 * a * Math.sin(2 * th), c[2]]);
+      : [c[0] + a * Math.sin(th), c[1] + 0.5 * a * Math.sin(2 * th), c[2] + slant * a * Math.sin(th)]);
   }
   return pts;
 }
@@ -425,7 +426,7 @@ function shapePoints(i) {
 /** Duration of the path body (server: the same formula, path_len_k; plus a >= 2 s lead-in from the marker). */
 function pathSeconds(f) {
   if (!(f.size > 0 && f.speed > 0 && f.repeats >= 1)) return null;
-  const k = (cfg && cfg.path_len_k && cfg.path_len_k[f.kind]) ?? (f.kind === "figure8" ? 3.0486 : Math.PI);
+  const k = (cfg && cfg.path_len_k && cfg.path_len_k[f.kind]) ?? ({ figure8: 3.0486, figure8_slant: 3.2346 }[f.kind] ?? Math.PI);
   return f.repeats * k * f.size / f.speed + (f.kind === "line" ? 0 : 1.0);    // + the speed ramps (circle / 8)
 }
 
@@ -490,7 +491,9 @@ function updatePathInfo() {
   const f = readPathForm();
   $("pAxisWrap").hidden = f.kind !== "line";
   const T = pathSeconds(f);
+  const rise = ((cfg && cfg.path_slant) ?? 0.5) * f.size / 2;
   const shape = f.kind === "circle" ? `circle Ø ${fmt(f.size)} m` : f.kind === "figure8" ? `figure-8 ${fmt(f.size)} × ${fmt(f.size / 2)} m`
+    : f.kind === "figure8_slant" ? `slanted figure-8 ${fmt(f.size)} × ${fmt(f.size / 2)} m, one loop ${fmt(rise)} m above the marker, the other ${fmt(rise)} m below`
     : `line ${fmt(f.size)} m along ${f.axis} (there and back)`;
   const k = cfg && cfg.path_accel_k ? cfg.path_accel_k[f.kind] : null;
   const acc = k != null && f.size > 0 && f.speed > 0 ? k * f.speed * f.speed / f.size : null;

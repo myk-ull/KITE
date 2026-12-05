@@ -53,7 +53,7 @@ from deploy.safety import KeyboardKillSwitch, KillSwitch, RoomConfig, SafetyConf
 
 from .live import (FLIGHT_WARN_S, MAX_PATH_S, MAX_STEP, MAX_TARGET_ACCEL, MAX_TARGET_SPEED, MIN_SEPARATION,
                    MOVING_SEP_MARGIN, PATH_ACCEL_K, PATH_AXES, PATH_DT, PATH_KINDS, PATH_LEAD_IN_S, PATH_LEN_K,
-                   PATH_LIMITS, PATH_SEPARATION, STREAM_SILENCE_S, STREAM_TAU, TARGET_MARGIN, Z_RANGE, LivePolicy,
+                   PATH_LIMITS, PATH_SEPARATION, PATH_SLANT, STREAM_SILENCE_S, STREAM_TAU, TARGET_MARGIN, Z_RANGE, LivePolicy,
                    LiveTarget, PredictorProcess, brake_traj, build_path, check_moving_separation, check_path,
                    check_separation, check_target, load_policy, path_params_problems, policy_info, target_box)
 
@@ -200,7 +200,7 @@ class MissionControl:
         self.argv = list(argv or [])
         self.predictor = predictor or PredictorProcess(policy_spec, rate_hz, runner_kw.get("expect_firmware") or
                                                        _policy_fw(policy), runner_kw["takeoff_height"],
-                                                       max(self.n, 2))
+                                                       max(self.n, 2), env_kwargs={"room": dict(SIM_ROOM)})
         self._lock = threading.Lock()
         self._flying = False
         self._flights = 0
@@ -226,6 +226,8 @@ class MissionControl:
         self._ticker = None
         self.pinfo = policy_info(policy)                 # task / obs_version / velocity_aware / max_target_speed
         self.max_target_speed = float(self.pinfo["max_target_speed"])
+        self.z_range = tuple(self.pinfo["z_range"])          # trained target heights (MLP #2 0.3-2.0, MLP 2.5 0.3-3.5)
+        self.max_target_accel = float(self.pinfo["max_target_accel"])
         # n = 2 (audit mm2): moving modes only with a policy that sees the marker velocity (MLP #2 / expert-track);
         # MLP #1 / expert lag a moving marker by 15-55 cm, which eats the separation margin. n = 1: allowed (compare)
         self.moving_block = (None if self.n < 2 or self.pinfo["velocity_aware"] else
@@ -483,14 +485,14 @@ class MissionControl:
     # ---------------------------------------------------------------------------------------- API
     def config(self) -> dict:
         r = self.room
-        tlo, thi = target_box(self.fence_lo, self.fence_hi, TARGET_MARGIN, Z_RANGE)
+        tlo, thi = target_box(self.fence_lo, self.fence_hi, TARGET_MARGIN, self.z_range)
         return {"mode": self.mode, "n": self.n, "policy": self.policy_spec, "rate_hz": self.rate_hz,
                 "room": {"x": list(map(float, r.x)), "y": list(map(float, r.y)), "height": float(r.height)},
                 "margin": float(r.margin_xy), "takeoff_xy_room": self.takeoff_xy.tolist(),
                 "fence_lo": np.round(self.fence_lo, 4).tolist(), "fence_hi": np.round(self.fence_hi, 4).tolist(),
                 "target_lo": np.round(tlo, 4).tolist(), "target_hi": np.round(thi, 4).tolist(),
                 "target_margin": TARGET_MARGIN, "min_separation": MIN_SEPARATION, "path_separation": PATH_SEPARATION,
-                "z_range": list(Z_RANGE), "max_step": MAX_STEP, "takeoff_height": self.runner_kw["takeoff_height"],
+                "z_range": list(self.z_range), "max_step": MAX_STEP, "takeoff_height": self.runner_kw["takeoff_height"],
                 "hover_height": self.hover_height, "max_flight_s": self.max_flight_s,
                 "heartbeat_s": self.heartbeat_s, "names": [L.name for L in self.links],
                 "terminal_kill": self.terminal_kill,
@@ -498,10 +500,11 @@ class MissionControl:
                 "policy_task": self.pinfo["task"], "policy_obs_version": self.pinfo["obs_version"],
                 "policy_velocity_aware": self.pinfo["velocity_aware"], "max_target_speed": self.max_target_speed,
                 "stream_tau_s": STREAM_TAU, "stream_silence_s": STREAM_SILENCE_S, "stream_hz": 20,
-                "path_kinds": list(PATH_KINDS), "path_axes": list(PATH_AXES), "path_lead_in_s": PATH_LEAD_IN_S,
-                "path_limits": {k: list(v) for k, v in PATH_LIMITS.items()}, "max_path_s": MAX_PATH_S,
+                "path_kinds": list(PATH_KINDS), "path_slant": PATH_SLANT, "path_axes": list(PATH_AXES), "path_lead_in_s": PATH_LEAD_IN_S,
+                "path_limits": {k: ([v[0], min(v[1], self.max_target_speed)] if k == "speed" else list(v))
+                                for k, v in PATH_LIMITS.items()}, "max_path_s": MAX_PATH_S,
                 "max_target_speed_source": self.pinfo["max_target_speed_source"],
-                "max_target_accel": MAX_TARGET_ACCEL, "path_accel_k": dict(PATH_ACCEL_K),
+                "max_target_accel": self.max_target_accel, "path_accel_k": dict(PATH_ACCEL_K),
                 "path_len_k": dict(PATH_LEN_K), "moving_separation_margin": MOVING_SEP_MARGIN,
                 "moving_modes_blocked": self.moving_block, "flight_warn_s": FLIGHT_WARN_S,
                 "arrive_tol_m": ARRIVE_TOL_M, "arrive_hold_s": ARRIVE_HOLD_S, "arrive_timeout_s": ARRIVE_TIMEOUT_S}
@@ -766,7 +769,7 @@ class MissionControl:
             prev = None if s is None else s.log[0:3]
             if prev is None:
                 raise ApiError(400, [f"drone {i}: no telemetry"])
-            problems = check_target(p, i, self.fence_lo, self.fence_hi, prev) + self._separation(i, p)
+            problems = check_target(p, i, self.fence_lo, self.fence_hi, prev, z_range=self.z_range) + self._separation(i, p)
             if not problems:
                 self._target.set(i, p)
                 self._end_track(i, "interrupted by Go")
@@ -804,18 +807,18 @@ class MissionControl:
         p = _xyz(xyz)
         self._moving_ok()
         self._steer(i, client, take_control, who, "drag-live points are accepted")
-        tlo, thi = target_box(self.fence_lo, self.fence_hi, TARGET_MARGIN, Z_RANGE)
+        tlo, thi = target_box(self.fence_lo, self.fence_hi, TARGET_MARGIN, self.z_range)
         g = np.minimum(np.maximum(p, tlo[i]), thi[i])
         clamped = bool(np.any(np.abs(g - p) > 1e-9))
         held = None
         with self._target_lock:
             tgt = self._target
-            plan = tgt.plan_stream(i, g, end=end, max_speed=self.max_target_speed)
+            plan = tgt.plan_stream(i, g, end=end, max_speed=self.max_target_speed, max_accel=self.max_target_accel)
             mo = plan["motion"]
             sep = self._separation(i, g, motion=mo.remaining(plan["t"]))
             if sep:
                 if tgt.motion(i).mode == "stream":                # an ongoing drag: the marker brakes to a stop
-                    held = tgt.hold(i, "stream")
+                    held = tgt.hold(i, "stream", max_accel=self.max_target_accel)
             else:
                 first = tgt.motion(i).mode != "stream" or self._stream_n[i] == 0
                 tgt.commit(i, mo, [plan["t"], int(i), g.tolist(), "stream_end" if end else "stream"]
@@ -843,13 +846,13 @@ class MissionControl:
         (<= MAX_TARGET_ACCEL), the lead-in and the path follow; every point is checked (check_path). Call it WITHOUT
         the target lock. Returns (path, problems)."""
         pre = path_params_problems(spec["kind"], spec["size"], spec["speed"], spec["repeats"], spec["axis"],
-                                   max_speed=self.max_target_speed)
+                                   max_speed=self.max_target_speed, max_accel=self.max_target_accel)
         if pre:
             raise ApiError(400, pre)
         start = np.asarray(start, float).reshape(3)
         brake = None
         if start_vel is not None and float(np.linalg.norm(start_vel)) > 1e-9:
-            brake = brake_traj(start, start_vel)
+            brake = brake_traj(start, start_vel, self.max_target_accel)
             start = brake[0][-1]
         try:
             path = build_path(spec["kind"], spec["center"], spec["size"], spec["speed"], spec["repeats"], spec["axis"],
@@ -864,8 +867,8 @@ class MissionControl:
             path["lead_in_s"] += nb * path["dt"]
             path["duration_s"] = float((len(path["P"]) - 1) * path["dt"])
             path["start"] = Pb[0].tolist()
-        tlo, thi = target_box(self.fence_lo, self.fence_hi, TARGET_MARGIN, Z_RANGE)
-        return path, check_path(path, i, tlo, thi, self.max_target_speed)
+        tlo, thi = target_box(self.fence_lo, self.fence_hi, TARGET_MARGIN, self.z_range)
+        return path, check_path(path, i, tlo, thi, self.max_target_speed, max_accel=self.max_target_accel)
 
     def _path_separation(self, i, path, est_room=None, tg_room=None, paths_room=None):
         if self.n < 2:
@@ -915,7 +918,7 @@ class MissionControl:
         i = self._drone(i)
         self._steer(i, client, take_control, who, "hold is accepted")
         with self._target_lock:
-            p = self._target.hold(i)
+            p = self._target.hold(i, max_accel=self.max_target_accel)
         self._end_track(i, "stopped (Stop path)")
         self._stream_n[i] = 0
         self._ui_event(i, "hold", f"marker stopped at {np.round(p, 3).tolist()}{who}")
@@ -942,7 +945,7 @@ class MissionControl:
         est_room, tg_room = self._room_state()
         if lg is not None:                                       # path starts where the prediction starts
             est_room[i] = ref + np.r_[self.takeoff_xy[i], 0.0]
-        problems = check_target(p, i, self.fence_lo, self.fence_hi, ref) + self._separation(i, p, est_room, tg_room)
+        problems = check_target(p, i, self.fence_lo, self.fence_hi, ref, z_range=self.z_range) + self._separation(i, p, est_room, tg_room)
         if not _num(seconds):
             raise ApiError(400, [f"seconds must be a finite number (got {seconds!r})"])
         seconds = float(np.clip(float(seconds), 0.5, 15.0))
@@ -1092,12 +1095,19 @@ class MissionControl:
                         "" if worst[i, 0] <= CAL_MAX_XY_M else
                         "the reset did not bring the estimate back to the mark: Calibrate again; if it repeats, "
                         "power-cycle the drone")
-                add(i, "steady", worst[i, 1] <= CAL_MAX_CREEP_M, f"{worst[i, 1] * 100:.1f} cm",
-                    "" if worst[i, 1] <= CAL_MAX_CREEP_M else
-                    f"estimate crept > {CAL_MAX_CREEP_M * 100:.0f} cm in {CAL_STILL_S} s while still: Flow sensor "
-                    "misreading (keep it still; power-cycle; textured floor; clean lens)")
-                add(i, "still", worst[i, 2] <= CAL_MAX_SPEED, f"{worst[i, 2]:.3f} m/s",
-                    "" if worst[i, 2] <= CAL_MAX_SPEED else "estimate says it moves while it stands still")
+                if self.mode == "sim":
+                    # cfsim's Flow-deck error model (velocity noise + slow bias, tuned to in-flight drift) keeps running
+                    # on the floor, so a parked sim drone reads 0.04-0.1 m/s and creeps whatever the room: report it,
+                    # never block on it (the real drone's check is unchanged)
+                    add(i, "steady", True, f"sim: {worst[i, 1] * 100:.1f} cm", "", "warn")
+                    add(i, "still", True, f"sim: {worst[i, 2]:.3f} m/s", "", "warn")
+                else:
+                    add(i, "steady", worst[i, 1] <= CAL_MAX_CREEP_M, f"{worst[i, 1] * 100:.1f} cm",
+                        "" if worst[i, 1] <= CAL_MAX_CREEP_M else
+                        f"estimate crept > {CAL_MAX_CREEP_M * 100:.0f} cm in {CAL_STILL_S} s while still: Flow "
+                        "sensor misreading (keep it still; power-cycle; textured floor; clean lens)")
+                    add(i, "still", worst[i, 2] <= CAL_MAX_SPEED, f"{worst[i, 2]:.3f} m/s",
+                        "" if worst[i, 2] <= CAL_MAX_SPEED else "estimate says it moves while it stands still")
                 add(i, "level", worst[i, 3] <= CAL_MAX_TILT_DEG, f"{worst[i, 3]:.1f} deg",
                     "" if worst[i, 3] <= CAL_MAX_TILT_DEG else "put it on a flat floor")
             cfg = drone_config([getattr(L, "uri", "") for L in self.links])
@@ -1150,7 +1160,7 @@ class MissionControl:
             self._ui_event(i, "mission", f"land once within {ARRIVE_TOL_M} m of the marker for {ARRIVE_HOLD_S} s")
             return {**r, "took_off": False}
         hover = np.array([0.0, 0.0, float(self.runner_kw["takeoff_height"])])
-        problems = check_target(p, i, self.fence_lo, self.fence_hi, hover) + self._separation(i, p)
+        problems = check_target(p, i, self.fence_lo, self.fence_hi, hover, z_range=self.z_range) + self._separation(i, p)
         if problems:
             self._ui_event(i, "target rejected", "; ".join(problems) + who)
             raise ApiError(400, problems)
@@ -1194,7 +1204,7 @@ class MissionControl:
                 s = self._sample(i)
                 prev = None if s is None else s.log[0:3]
                 problems = (["no telemetry"] if prev is None else
-                            check_target(m["p"], i, self.fence_lo, self.fence_hi, prev) + self._separation(i, m["p"]))
+                            check_target(m["p"], i, self.fence_lo, self.fence_hi, prev, z_range=self.z_range) + self._separation(i, m["p"]))
                 if not problems:
                     self._target.set(i, m["p"])
             if problems:
@@ -1422,6 +1432,11 @@ def _xyz(xyz):
 
 
 # ------------------------------------------------------------------------------------------------ build (= deploy.fly)
+# The simulated room (sim mode's SimWorld and the Preview predictor): 5 m tall, so MLP 2.5's targets (<= 3.5 m) have
+# headroom; the fence (--room) still limits where the marker may go. cfsim's own default room is 6 x 6 x 3 m.
+SIM_ROOM = {"size_x": 6.0, "size_y": 6.0, "height": 5.0}
+
+
 def build(argv=None, *, sim_world_kwargs=None, heartbeat_s=HEARTBEAT_S):
     """Parse ``argv`` and build a MissionControl exactly like deploy.fly.main builds its runner (same flags, same
     refusals, same order). Returns the MissionControl, or an int exit code (2 = refused); raises SystemExit for the
@@ -1447,6 +1462,9 @@ def build(argv=None, *, sim_world_kwargs=None, heartbeat_s=HEARTBEAT_S):
             if a.sim:
                 from deploy.sim_link import SimWorld
                 swk = dict(sim_world_kwargs or {})
+                ek = dict(swk.get("env_kwargs") or {})
+                ek.setdefault("room", dict(SIM_ROOM))          # 5 m tall sim room (walls 6 x 6 m, cfsim default)
+                swk["env_kwargs"] = ek
 
                 def sim_factory():
                     return SimWorld(n_drones=n, seed=a.seed, pacing="realtime", cmd_hz=int(round(a.rate)), **swk)

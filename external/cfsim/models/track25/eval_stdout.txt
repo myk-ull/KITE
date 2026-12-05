@@ -1,0 +1,19 @@
+[new] teacher  tracking 4.90 cm (true 15.2), crash 0.391 %, per type line 5.4, circle8 6.5, wander 4.1, replay 3.7, jump 21.4
+[new] mlp2.5   tracking 4.90 cm (true 15.2), crash 0.391 %, per type line 5.4, circle8 6.5, wander 4.1, replay 3.7, jump 21.4
+[new] mlp2     tracking 5.71 cm (true 15.7), crash 0.391 %, per type line 6.0, circle8 8.3, wander 4.4, replay 4.1, jump 21.4
+[old] teacher  tracking 3.23 cm (true 13.3), crash 0.024 %, per type line 3.6, circle8 3.5, wander 2.9, replay 2.9, jump 19.8
+[old] mlp2.5   tracking 3.22 cm (true 13.3), crash 0.024 %, per type line 3.6, circle8 3.5, wander 2.9, replay 2.9, jump 19.8
+[old] mlp2     tracking 3.22 cm (true 13.3), crash 0.024 %, per type line 3.6, circle8 3.5, wander 2.9, replay 2.9, jump 19.8
+[still_2m] teacher  reached-and-held on estimate 98.50 %, true 25.83 %, crash nan %
+[still_2m] mlp1     reached-and-held on estimate 98.52 %, true 25.90 %, crash nan %
+[still_2m] mlp2     reached-and-held on estimate 98.52 %, true 25.90 %, crash nan %
+[still_2m] mlp2.5   reached-and-held on estimate 98.54 %, true 25.88 %, crash nan %
+[still_3.5m] teacher  reached-and-held on estimate 88.15 %, true 19.68 %, crash nan %
+[still_3.5m] mlp1     reached-and-held on estimate 87.94 %, true 19.61 %, crash nan %
+[still_3.5m] mlp2     reached-and-held on estimate 87.96 %, true 19.64 %, crash nan %
+[still_3.5m] mlp2.5   reached-and-held on estimate 88.18 %, true 19.72 %, crash nan %
+PASS T1 teacher <= 10 cm (new)
+PASS T2 MLP 2.5 <= 10 cm and <= 1.2 x teacher (new)
+PASS T3 MLP 2.5 crashes <= teacher + 1 pp (new)
+PASS old test: MLP 2.5 <= 1.05 x MLP #2
+PASS T4 still (2 m): MLP 2.5 within 5 pp of MLP #2

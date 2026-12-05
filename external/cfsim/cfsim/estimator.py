@@ -19,6 +19,8 @@ ground-truth attitude like the gpd+pycffirmware reference.
   30 s hover drift unchanged; train/flow_drift.py prints the budget.)
   z        : ToF at 40 Hz, sigma(d) = 0.0025 (1 + exp(2.921 (d - 2.5))) * est_tof_scale (>= 3 mm),
              first-order smoothing tau 20 ms at 100 Hz; v_z = v_true,z + OU noise (est_vz_sigma)
+             above TOF_MAX = 4 m (Flow deck v2 VL53L1x range) there is no ToF: z is dead-reckoned (z += v_z dt, so it
+             drifts) and the x/y flow velocity is scaled by est z / true h (flow ~ v / h, converted with the estimate)
   rpy      = rpy_true + bias + OU noise (est_att_sigma, est_att_tau); yaw = psi - psi0 + psi_err
 """
 from __future__ import annotations
@@ -114,6 +116,12 @@ def est_update(s, p, R, i, dt_e, do_tof):
     vy = s[st.VEL + 1] * sc
     vex = c * vx + sn * vy + s[st.VN + 0] + hm * s[st.VB + 0]
     vey = -sn * vx + c * vy + s[st.VN + 1] + hm * s[st.VB + 1]
+    if h >= TOF_MAX:
+        # no ToF: the Kalman filter turns the measured flow (an angular rate, ~ v / h) into a velocity with its own
+        # (dead-reckoned) height, so the x/y velocity is scaled by est_h / h (1 while the ToF works)
+        hs = max(s[st.EST_POS + 2], 0.1) / h
+        vex *= hs
+        vey *= hs
     s[st.EST_VEL + 0] = vex
     s[st.EST_VEL + 1] = vey
     s[st.EST_VEL + 2] = s[st.VEL + 2] + s[st.VN + 2]
@@ -126,8 +134,13 @@ def est_update(s, p, R, i, dt_e, do_tof):
         if sigma < 0.003:
             sigma = 0.003
         s[st.Z_TOF] = d + sigma * normal(R, i)
-    az = 1.0 - math.exp(-dt_e / TOF_TAU)
-    s[st.EST_POS + 2] += az * (s[st.Z_TOF] - s[st.EST_POS + 2])
+    if h < TOF_MAX:
+        az = 1.0 - math.exp(-dt_e / TOF_TAU)
+        s[st.EST_POS + 2] += az * (s[st.Z_TOF] - s[st.EST_POS + 2])
+    else:
+        # out of ToF range (zranger2.c drops the reading): the height is dead-reckoned from the vertical velocity
+        # estimate (accelerometer) and drifts, instead of holding the last reading
+        s[st.EST_POS + 2] += s[st.EST_VEL + 2] * dt_e
     # attitude (OU noise + bias)
     ta = p[P_EST_ATT_TAU]
     aa = math.exp(-dt_e / ta)
