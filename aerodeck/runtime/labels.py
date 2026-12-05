@@ -13,6 +13,61 @@ LONGITUDINAL = (0, 2, 4, 7)  # u, w, q, theta
 LATERAL = (1, 3, 5, 6)       # v, p, r, phi
 
 
+def density_values(densities):
+    """Normalize a finite sequence of positive air densities in kg/m³."""
+    values = tuple(float(value) for value in densities)
+    if not values or any(not math.isfinite(value) or value <= 0 for value in values):
+        raise ValueError("densities must be a nonempty sequence of finite positive values")
+    return tuple(sorted(set(values)))
+
+
+def density_margin(densities, passed):
+    """Bounds of the widest uninterrupted run of passing samples, or NaNs."""
+    dtype = torch.float32 if passed.device.type == "mps" else torch.float64
+    points = torch.as_tensor(densities, dtype=dtype, device=passed.device)
+    # Each passing point belongs to the run starting after the last failure.
+    after = torch.arange(1, len(points) + 1, device=points.device)
+    run_start = torch.where(passed, 0, after).cummax(-1).values.clamp_max(len(points) - 1)
+    low = points[run_start]
+    width = torch.where(passed, points - low, -torch.inf)
+    end = width.argmax(-1, keepdim=True)
+    bounds = torch.cat((low.gather(-1, end), points[end]), -1)
+    return torch.where(passed.any(-1, keepdim=True), bounds, torch.nan)
+
+
+def label_densities(build_at_density, densities, *, rho=None):
+    """Profile the same aero tables with density-specific trim and propulsion.
+
+    The returned Deck uses rho for flight (the lowest sample by default).
+    Each entry in labels['by_density'] has shape (designs, densities).
+    """
+    densities = density_values(densities)
+    site = densities[0] if rho is None else float(rho)
+    if site not in densities:
+        raise ValueError("rho must be one of the densities when both are supplied")
+
+    profiles = []
+    for density in densities:
+        deck = build_at_density(density)
+        labels = deck.labels
+        profile = {key: labels[key] for key in ("tier1", "tier1_evaluated")}
+        for key in ("lqr_ok", "step_test_ok"):
+            if key in labels:
+                profile[key] = labels[key].all(-1)
+        profile.update(valid=deck.valid, battery_fits=deck.validity["battery_fits"],
+                       balance_ok=deck.balance_ok, max_abs_eigenvalue=deck.eigenvalues.abs().amax(-1).amax(-1))
+        profiles.append(profile)
+        if density == site:
+            reference = deck
+
+    by_density = {key: torch.stack([profile[key] for profile in profiles], -1) for key in profiles[0]}
+    passed, evaluated = by_density["tier1"], by_density["tier1_evaluated"]
+    reference.labels.update(densities=densities, by_density=by_density, tier1=passed.all(-1),
+                            tier1_evaluated=(((~passed) & evaluated).any(-1) | evaluated.all(-1)),
+                            density_margin=density_margin(densities, passed))
+    return reference
+
+
 def _linear_algebra(tensor, function):
     # MPS currently lacks the general non-symmetric eigensolver. Aerodynamics,
     # trim and integration still run on-device.

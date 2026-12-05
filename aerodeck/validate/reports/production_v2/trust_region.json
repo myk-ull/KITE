@@ -474,10 +474,8 @@
   },
   "allowed_layouts": [
     "conventional",
-    "twin-fin",
     "tandem",
-    "v-tail",
-    "canard",
+    "twin-fin",
     "tailless"
   ],
   "authority_floors": {

@@ -138,6 +138,8 @@ class TrustRegion:
         return bounds[:, 0], bounds[:, 1], layouts, floors
 
     def _design_flags(self, raw):
+        # Production RL allow-list: sea-level truth Tier 1 among surrogate passes
+        # was 0/50 for canard and 4/50 for V-tail (fixedwing/bank/truth_check.md).
         lo, hi, layouts, _ = self._thresholds(raw.device, raw.dtype)
         categories = raw[:, DISCRETE_FIELDS]
         return {

@@ -10,7 +10,7 @@ from aerodeck.surrogate import load_ensemble
 from .control import deck_lqr
 from .deck import Deck, RHO0
 from .envelope import envelope, neutral_points
-from .labels import linear_labels
+from .labels import label_densities, linear_labels
 from .sim import step_test
 from .trim import linearize, trim
 from .trust import TrustRegion, checkpoint_digest, sample_trusted
@@ -131,16 +131,16 @@ class DeckBuilder:
 
     @torch.no_grad()
     def build(self, raw, with_controller=False, *, with_step_test=False, trim_speeds=None,
-              derive_quantities=True, table_std=False, rho=None):
-        """Build at a site density in kg/m³, defaulting to standard sea level."""
+              derive_quantities=True, table_std=False, rho=None, densities=None):
+        """Build at a site density and optionally label across density samples."""
         raw = self._raw_batch(raw)
         aero = self._predict(raw, table_std=table_std)
         return self._assemble(raw, aero, trim_speeds, rho, with_controller, with_step_test,
-                              derive_quantities, "surrogate-" + self.version)
+                              derive_quantities, "surrogate-" + self.version, densities=densities)
 
     @torch.no_grad()
     def build_from_tables(self, raw, aero, with_controller=False, *, with_step_test=False,
-                          trim_speeds=None, derive_quantities=True, rho=None):
+                          trim_speeds=None, derive_quantities=True, rho=None, densities=None):
         """Build an identical runtime deck from truth arrays or external A.4 tables."""
         raw = self._raw_batch(raw)
         aero = {key: torch.as_tensor(aero[key], device=self.device,
@@ -149,9 +149,16 @@ class DeckBuilder:
         if aero["static"].ndim == len(schema.STATIC_SHAPE):
             aero = {key: value.unsqueeze(0) for key, value in aero.items()}
         return self._assemble(raw, aero, trim_speeds, rho, with_controller, with_step_test,
-                              derive_quantities, "generator-" + schema.GENERATOR_VERSION)
+                              derive_quantities, "generator-" + schema.GENERATOR_VERSION, densities=densities)
 
-    def _assemble(self, raw, aero, speeds, rho, controller, step, derived, source):
+    def _assemble(self, raw, aero, speeds, rho, controller, step, derived, source, *, densities=None):
+        if densities is not None:
+            if not derived:
+                raise ValueError("density labels require derive_quantities=True")
+            return label_densities(
+                lambda density: self._assemble(raw, aero, speeds, density, controller, step, derived, source),
+                densities, rho=rho,
+            )
         from aerodeck.analytic import alpha_dot, catalogue
         from aerodeck.grammar.design import FIELD_INDEX, control_max_deg
 

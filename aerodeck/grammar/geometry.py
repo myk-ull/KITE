@@ -4,8 +4,8 @@ import numpy as np
 
 from aerodeck.schema import CHANNELS
 
-from .airfoils import fitted_foil, make_foil, thickness_profile
-from .design import FIELD_INDEX, FOIL_SLICES, N_RAW, channel_mask
+from .airfoils import _THICKNESS_BASIS, FOIL_X, fitted_foil, make_foil, thickness_profile
+from .design import FIELD_INDEX, FOIL_SLICES, FOIL_WEIGHTS, N_RAW, channel_mask
 
 # Project choice, fixed moderate fin taper to keep the vertical grammar compact.
 FIN_TAPER = .65
@@ -14,6 +14,10 @@ FIN_TAPER = .65
 FUS_SHAPE = ((0, 0), (.25, .66), (.6, .92), (1, 1))
 CHANNEL_PARENT = ("main", "main", "second", "second", "fin", "main")
 ANTISYMMETRIC = (False, True, False, True, False, False)
+# Use the existing airfoil validity stations and include both chord endpoints.
+_OUTLINE_X = np.r_[0., FOIL_X, 1.]
+_OUTLINE_BASIS = np.pad(_THICKNESS_BASIS, ((0, 0), (1, 1)))
+_LE_CAMBER = _OUTLINE_X * (1 - _OUTLINE_X) ** (FOIL_WEIGHTS + 0.5)
 
 
 def mean_chord(root, taper):
@@ -156,13 +160,40 @@ def build_airplane(raw_row, deflections=None, *, deflections_deg=None):
                         s_ref=area, b_ref=span, c_ref=chord)
 
 
+def _secondary_enclosed(row, d, second):
+    if second is None:
+        return False
+    root, tip, cr, ct, incidence, _ = second
+    radial_tip = np.hypot(tip[1], tip[2])
+    if radial_tip >= d["fus_diameter"] / 2:
+        return False
+
+    # Kulfan section ordinates and the AeroSandbox WingXSec frame. The
+    # secondary has no twist or foil variation along its span.
+    weights = row[FOIL_SLICES["second"]]
+    z = weights[:-2].reshape(2, FOIL_WEIGHTS) @ _OUTLINE_BASIS
+    z += weights[-2] * _LE_CAMBER
+    z += np.array([[-0.5], [0.5]]) * weights[-1] * _OUTLINE_X
+    sin_i, cos_i = np.sin(np.deg2rad(incidence)), np.cos(np.deg2rad(incidence))
+    normal = np.array([0., -tip[2], tip[1]]) / radial_tip
+    chord_x = cos_i * _OUTLINE_X + sin_i * z
+    chord_normal = -sin_i * _OUTLINE_X + cos_i * z
+    outline = chord_x[..., None] * [1., 0., 0.] + chord_normal[..., None] * normal
+    x, y, z = np.concatenate((root + cr * outline, tip + ct * outline)).T
+    stations, radii = np.array(fuselage_profile(d["fus_length"], d["fus_diameter"],
+                                              d["fus_nose_fineness"], d["fus_tail_fineness"])).T
+    # FUS_SHAPE gives a concave radius profile. The resulting body is convex,
+    # so the sampled root and tip outlines also cover the interpolated panels.
+    return bool(np.all(np.hypot(y, z) < np.interp(x, stations, radii, left=0., right=0.)))
+
+
 def _lifting_overlap(row, main, second):
     if second is None:
         return False
-    # On each side, section positions and chords vary linearly in y. Clip the
-    # common span interval by each of the inequalities for section overlap.
-    # The thickness envelope uses maximum section thickness (conservative
-    # in the chordwise direction) and the displacement from incidence/twist.
+    # On each side, the nominal trapezoid section positions and chords vary
+    # linearly in y. Reject any shared planform area, including where dihedral
+    # separates the two surfaces. For edge contact, retain the physical
+    # intersection check using the thickness and incidence/twist envelope.
     slopes = []
     bounds = []
     for planform, root_foil, tip_foil in (
@@ -181,6 +212,7 @@ def _lifting_overlap(row, main, second):
         bounds.append(b)
         slopes.append((end - b) / (yt - yr))
     lo, hi = 0., min(main[1][1], second[1][1])
+    shared_area = True
     for a, b in ((0, 1), (2, 3)):
         for i, j in ((0, 1), (1, 0)):
             intercept = bounds[j][b] - bounds[i][a]
@@ -191,6 +223,12 @@ def _lifting_overlap(row, main, second):
                 hi = min(hi, -intercept / slope)
             elif intercept < 0:
                 return False
+            elif a == 0 and intercept == 0:
+                shared_area = False
+        if lo > hi:
+            return False
+        if a == 0 and lo < hi and shared_area:
+            return True
     return lo <= hi
 
 
@@ -271,6 +309,8 @@ def _reason(row, d):
             root_x = lifting[0][0]
             if root_x >= d["fus_length"] or root_x + lifting[2] <= 0:
                 return "lifting_surface_detached"
+    if _secondary_enclosed(row, d, second):
+        return "secondary_enclosed_by_fuselage"
     if _lifting_overlap(row, main, second):
         return "lifting_surfaces_intersect"
     for fin in _fin_surfaces(d, main):
