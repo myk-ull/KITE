@@ -18,13 +18,13 @@ uv run --no-sync python -m train.pilot --device cuda --seconds 1500 --out runs/p
 uv run --no-sync python -m train.pilot.dashboard runs/pilot/local --publish
 ```
 
-The trainer writes `run.json`, `metrics.jsonl`, `evals.jsonl`, `stages.json`, `dashboard.html`, `pilot_phaseA.html`, and the selected checkpoint and paired reports under `best/`. The launcher collects the run from Antioch. The publisher refreshes the two HTML files in `sim/replays/`. Each page works offline.
+The trainer writes `run.json`, `metrics.jsonl`, `evals.jsonl`, `stages.json`, `stage-evaluations.md`, `dashboard.html`, `pilot_phaseA.html`, and the selected checkpoint and paired reports under `best/`. The launcher collects these files from Antioch, refreshes the two HTML files in `sim/replays/`, and copies the selected checkpoint and reports to `runs/pilot/best/`. Each page works offline.
 
 ## Fixed evaluation panel
 
 Each density uses its own truth-confirmed bank and reserves up to four confirmed designs per layout. A held-out design hash is excluded from training at both densities. The seeded panel flies level, waypoint, climb, descend, moving-straight, turn, figure-eight and marker courses on both maps. All flights are unopposed.
 
-Cross-track measures three-dimensional distance to the start-to-target segment, straight reference line, circle or figure-eight path. A point capture keeps the simulator's horizontal 7.5 m criterion. Rates by physical reason can overlap when events occur on the same tick. Saturation counts live physics ticks at any surface or throttle limit. Replay presents the same first panel seed and design for both pilots, with one paired flight for each map and course.
+Cross-track measures three-dimensional distance to the start-to-target segment, straight reference line, circle or figure-eight path. Point capture in the Phase A panel uses the original horizontal 7.5 m criterion. Rates by physical reason can overlap when events occur on the same tick. Saturation counts live physics ticks at any surface or throttle limit. Replay presents the same first panel seed and design for both pilots, with one paired flight for each map and course. If the gate retains LQR, the trainer also saves the best rejected trajectories by panel score for replay.
 
 Each pilot evaluation reuses the stored deterministic LQR baseline. Authority starts at 5% and can advance to 20%, 50% and 100% of each deck channel's travel. A candidate needs equal or fewer physical terminations and equal or more point captures on each map. It also needs a mean of the map-by-scenario p95 cross-track distances at or below the LQR score. The best checkpoint minimizes that score. Equal scores keep the earlier checkpoint. A stage without a qualifying candidate keeps the prior accepted authority. LQR is the initial fallback.
 

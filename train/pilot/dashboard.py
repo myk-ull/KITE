@@ -3,10 +3,11 @@
 import argparse
 import json
 from pathlib import Path
-from shutil import copyfile
+from shutil import copyfile, copytree
 
 ASSETS = Path(__file__).parent
 SIM_REPLAYS = ASSETS.parents[1] / "sim" / "replays"
+BEST_PILOT = ASSETS.parents[1] / "runs" / "pilot" / "best"
 
 
 def read_jsonl(path):
@@ -80,9 +81,13 @@ def build(run, publish=None):
         "selection": selection,
         "stages": stages,
     })
-    replay = render("replay.html", run / "pilot_phaseA.html", {
+    replay_data = {
         "maps": json.loads((best / "replays.json").read_text()), "selection": selection,
-    })
+    }
+    rejected = run / "candidate-replay.json"
+    if selection["authority"] == 0 and rejected.is_file():
+        replay_data = json.loads(rejected.read_text())
+    replay = render("replay.html", run / "pilot_phaseA.html", replay_data)
     if stages:
         (run / "stage-evaluations.md").write_text(stage_report(evals, stages))
     if publish is not None:
@@ -97,6 +102,8 @@ def main():
     parser.add_argument("--publish", action="store_true", help=f"refresh {SIM_REPLAYS}")
     args = parser.parse_args()
     build(args.run, SIM_REPLAYS if args.publish else None)
+    if args.publish and (args.run / "best").resolve() != BEST_PILOT.resolve():
+        copytree(args.run / "best", BEST_PILOT, dirs_exist_ok=True)
 
 
 if __name__ == "__main__":

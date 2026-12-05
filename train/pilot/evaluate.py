@@ -239,7 +239,7 @@ def main():
     parser.add_argument("--designs-per-layout", type=int, default=DESIGNS_PER_LAYOUT)
     parser.add_argument("--seed", type=int, action="append")
     parser.add_argument("--bank", type=Path)
-    parser.add_argument("--lap-s", type=float, default=DEFAULT_LAP_S)
+    parser.add_argument("--lap-s", type=float)
     parser.add_argument("--threads", type=int, default=2, help="same CPU settings as sim.bench")
     parser.add_argument("--no-cuda-graph", action="store_true")
     args = parser.parse_args()
@@ -254,8 +254,10 @@ def main():
     else:
         index = {pool.hashes[row]: row for row in pool.bank.tolist()}
         rows = [index[design] for design in hashes]
-    seeds = args.seed or snapshot.get("phase_config", {}).get("eval_seeds", EVAL_SEEDS)
-    panel = Panel(args.terrain, pool, rows, args.device, args.lap_s, seeds,
+    phase = snapshot.get("phase_config", {})
+    seeds = args.seed or phase.get("eval_seeds", EVAL_SEEDS)
+    lap_s = args.lap_s if args.lap_s is not None else phase.get("lap_s", DEFAULT_LAP_S)
+    panel = Panel(args.terrain, pool, rows, args.device, lap_s, seeds,
                   cuda_graph=args.device == "cuda" and not args.no_cuda_graph)
     baseline, _ = panel.run(panel.base)
     current, _ = panel.run(load_pilot(args.checkpoint, panel.env.cfg, args.device))

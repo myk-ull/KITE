@@ -116,7 +116,7 @@ const evalMetrics = [
 const trainMetrics = [
   ['Policy loss', row => row.optimizer.policy_loss],
   ['Normalized value loss', row => row.optimizer.value_loss],
-  ['Approximate KL', row => row.optimizer.approx_kl],
+  ['Approximate KL (log scale)', row => row.optimizer.approx_kl, true],
   ['Entropy (nats per transition)', row => row.optimizer.entropy],
   ['Gradient norm', row => row.optimizer.grad_norm],
   ['Brain transitions / s', row => row.transitions_per_s],
@@ -125,7 +125,7 @@ const trainMetrics = [
 ];
 const evalCharts = evalMetrics.map(([label]) => chart('flight-charts', label));
 const trainCharts = trainMetrics.map(([label]) => chart('train-charts', label));
-function plot(canvas, points, baseline, guide, hoverLabel = '') {
+function plot(canvas, points, baseline, guide, hoverLabel = '', logScale = false) {
   const ratio = window.devicePixelRatio || 1;
   const width = canvas.clientWidth, height = canvas.clientHeight;
   canvas.width = Math.round(width * ratio);
@@ -133,9 +133,11 @@ function plot(canvas, points, baseline, guide, hoverLabel = '') {
   const ctx = canvas.getContext('2d');
   ctx.scale(ratio,ratio);
   ctx.font = '10px ui-monospace,monospace';
-  const finite = points.filter(([,v]) => Number.isFinite(v));
-  const values = [...finite.map(([,v]) => v), ...guide];
-  if (Number.isFinite(baseline)) values.push(baseline);
+  const transform = value => logScale ? Math.log10(value) : value;
+  const valid = value => Number.isFinite(value) && Number.isFinite(transform(value));
+  const finite = points.filter(([,v]) => valid(v));
+  const values = [...finite.map(([,v]) => transform(v)), ...guide.map(transform)];
+  if (valid(baseline)) values.push(transform(baseline));
   if (!values.length) {
     ctx.fillStyle = '#4b5e61';
     ctx.fillText('No samples',12,25);
@@ -146,23 +148,25 @@ function plot(canvas, points, baseline, guide, hoverLabel = '') {
   const x0 = 54, x1 = width - 11, y0 = 10, y1 = height - 20;
   const maxUpdate = Math.max(1, ...points.map(([u]) => u));
   const x = u => x0 + (x1 - x0) * u / maxUpdate;
-  const y = v => y1 - (y1-y0) * (v-low+padding)/(high-low+2*padding);
+  const scale = v => y1 - (y1-y0) * (v-low+padding)/(high-low+2*padding);
+  const y = v => scale(transform(v));
   function line(a,b,c,d,color,dash=[]) {
     ctx.strokeStyle=color;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();
   }
   for (const value of [...new Set([low,(low+high)/2,high])]) {
-    line(x0,y(value),x1,y(value),'#e3e1d8');
+    line(x0,scale(value),x1,scale(value),'#e3e1d8');
     ctx.fillStyle='#4b5e61';
-    ctx.fillText(Number(value.toPrecision(3)).toString(),1,y(value)+3,50);
+    const label = logScale ? 10 ** value : value;
+    ctx.fillText(Number(label.toPrecision(3)).toString(),1,scale(value)+3,50);
   }
   ctx.fillText('0',x0,y1+15);
   ctx.textAlign='right';ctx.fillText(maxUpdate,x1,y1+15);ctx.textAlign='left';
   for (const value of guide) line(x0,y(value),x1,y(value),'#688180',[2,3]);
-  if (Number.isFinite(baseline)) line(x0,y(baseline),x1,y(baseline),lqrColor,[5,3]);
+  if (valid(baseline)) line(x0,y(baseline),x1,y(baseline),lqrColor,[5,3]);
   ctx.lineWidth=1.6;ctx.setLineDash([]);ctx.strokeStyle=pilotColor;ctx.beginPath();
   let connected=false;
   for (const [u,v] of points) {
-    if (!Number.isFinite(v)) {connected=false;continue;}
+    if (!valid(v)) {connected=false;continue;}
     if (connected) ctx.lineTo(x(u),y(v)); else ctx.moveTo(x(u),y(v));
     connected=true;
   }
@@ -190,9 +194,9 @@ function draw() {
   for (const [i,[,access]] of evalMetrics.entries()) {
     plot(evalCharts[i], evaluations.map(value => [value.update,access(metrics(value,map,kind))]), access(reference), []);
   }
-  for (const [i,[label,access]] of trainMetrics.entries()) {
+  for (const [i,[label,access,logScale]] of trainMetrics.entries()) {
     plot(trainCharts[i],data.metrics.map(value => [value.update,access(value)]),null,
-         label === 'Approximate KL' ? [0.01,0.02] : [],label);
+         logScale ? [0.01,0.02] : [],label,logScale);
   }
   const paired = (a,b,access,format) => `${format(access(a))} → ${format(access(b))}`;
   const rows = (kind === 'combined' ? ['combined',...scenarioNames] : [kind]).map(name => {

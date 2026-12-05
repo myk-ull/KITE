@@ -45,7 +45,8 @@ const get = id => document.getElementById(id);
 const selection = data.selection;
 const css = getComputedStyle(document.documentElement);
 const colors = ['--lqr','--pilot'].map(key => css.getPropertyValue(key));
-get('checkpoint').textContent = `Selected update ${selection.update} · ${(selection.authority*100).toFixed(0)}% residual authority`;
+const status = selection.eligible === false ? 'Rejected candidate' : 'Selected checkpoint';
+get('checkpoint').textContent = `${status} · update ${selection.update} · ${(selection.authority*100).toFixed(0)}% residual authority`;
 function setOptions(id,keys) {
   get(id).replaceChildren(...keys.map(key=>new Option(key.replaceAll('_',' '),key)));
 }

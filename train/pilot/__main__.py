@@ -40,9 +40,8 @@ class PhaseAConfig:
     lap_s: float = DEFAULT_LAP_S
     eval_seeds: tuple[int, ...] = EVAL_SEEDS
     eval_designs_per_layout: int = DESIGNS_PER_LAYOUT
-    # Round 1 saw KL around 0.0024 at 3e-4. The local quadratic KL
-    # approximation puts the first estimate near 7.5e-4.
-    learning_rate: float = 7.5e-4
+    # Round 2 Antioch settled near this learning rate in the requested KL band.
+    learning_rate: float = 2e-4
     # OPEN: no source. Maximum per-update learning-rate multiplier in either direction.
     lr_change: float = 1.25
     # OPEN: no source. Inherited residual exploration from Round 1.
@@ -173,6 +172,9 @@ def train(args):
 
     best_path = args.out / "best" / "pilot.pt"
 
+    def paired_traces(traces):
+        return {name: {"lqr": baseline_trace[name], "pilot": traces[name]} for name in panels}
+
     def save_best(results, traces, update, value):
         checkpoint(best_path, policy, ppo, phase, update, bank_info, args)
         for terrain, panel in panels.items():
@@ -180,14 +182,12 @@ def train(args):
                        panel.report(baseline[terrain], results[terrain], best_path))
         write_json(best_path.parent / "selection.json", {"update": update, "score": value,
                    "authority": pilot.cfg.authority_fraction, "lqr_score": baseline_score, "selection": SELECTION})
-        write_json(best_path.parent / "replays.json", {
-            name: {"lqr": baseline_trace[name], "pilot": traces[name]} for name in panels
-        })
+        write_json(best_path.parent / "replays.json", paired_traces(traces))
 
     best_score = baseline_score
+    rejected_replay_score = math.inf
     save_best(baseline, baseline_trace, 0, best_score)
     update = 0
-    stage_deadline = 0.0
     last_eval_span = sum(row["flight_wall_s"] for row in baseline.values())
     stage_rows = []
     effective_path = best_path
@@ -234,10 +234,11 @@ def train(args):
                 adjust_lr(ppo.optimizer, opt["approx_kl"], phase.lr_change)
                 update += 1
                 transition_count = rollout.reward.numel()
+                update_span = perf_counter() - batch_started
                 row = {
                     "update": update, "elapsed_s": perf_counter() - started, "authority": fraction,
                     "brain_transitions": update * transition_count,
-                    "transitions_per_s": transition_count / (perf_counter() - batch_started),
+                    "transitions_per_s": transition_count / update_span,
                     "learning_rate": lr, "delta_penalty_scale": delta_scale, "optimizer": opt,
                     "maps": {terrain: map_stats(stats[:, i * phase.lanes_per_map:(i + 1) * phase.lanes_per_map])
                              for i, terrain in enumerate(envs)},
@@ -246,7 +247,9 @@ def train(args):
                 print(json.dumps(row), flush=True)
                 del rollout, stats
                 position = progress()
-                reserve = last_eval_span if args.seconds is not None else 0
+                # Reserve an evaluation before launching another update that
+                # would leave too little time to measure its checkpoint.
+                reserve = last_eval_span + update_span if args.seconds is not None else 0
                 stage_due = position + reserve >= stage_deadline
                 budget_due = position + reserve >= budget
                 periodic = update % phase.eval_every == 0
@@ -269,9 +272,18 @@ def train(args):
                     if value < best_score:
                         best_score = value
                         save_best(current, traces, update, value)
+                if not accepted and value is not None and value < rejected_replay_score and best_score == baseline_score:
+                    rejected_replay_score = value
+                    write_json(args.out / "candidate-replay.json", {
+                        "maps": paired_traces(traces),
+                        "selection": {"update": update, "authority": fraction, "eligible": False},
+                    })
                 render_dashboard(args.out)
                 if budget_due or progress() >= budget:
                     break
+                # A periodic evaluation can use the last evaluation-sized
+                # window of the stage. Its result already measures the gate.
+                stage_due = stage_due or (args.seconds is not None and progress() + last_eval_span >= stage_deadline)
                 if math.isfinite(candidate_score) and (stage_due or extended):
                     break
                 if stage_due:

@@ -66,7 +66,10 @@ remote tar xzf "$source_archive" -C "$remote_root"
 training_status=0
 remote python -u -m train.pilot --device cuda --seconds "${AIRLEAGUE_PILOT_SECONDS:-1500}" \
     --out "$remote_out/final" 2>&1 | tee "$out/final.log" || training_status=$?
-remote tar czf "$output_archive" -C "$remote_out" final
+remote tar czf "$output_archive" -C "$remote_out/final" .
 copy_from "$output_archive" "$out/final.tar.gz"
 tar xzf "$out/final.tar.gz" -C "$out"
+if (( training_status == 0 )); then
+    uv run --no-sync python -m train.pilot.dashboard "$out" --publish
+fi
 exit "$training_status"

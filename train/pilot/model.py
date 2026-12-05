@@ -47,7 +47,7 @@ class PilotPolicy(nn.Module):
 
     @torch.no_grad()
     def widen(self, fraction):
-        """Measure offsets in the new units while preserving physical commands."""
+        """Re-express the learned offsets and exploration in the wider travel units."""
         pilot = self.pilot
         old = pilot.cfg.authority_fraction
         if old:
