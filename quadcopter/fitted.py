@@ -32,6 +32,8 @@ class FittedQuad:
     accounts for the landed ToF datum in its absolute-height features.
     """
 
+    telemetry_source = "fitted"
+
     def __init__(
         self,
         config: QuadConfig,
@@ -69,7 +71,7 @@ class FittedQuad:
             with Path(getattr(config, part)).open("rb") as handle:
                 self.file_hashes[part] = file_digest(handle, "sha256").hexdigest()
         hashes = "/".join(f"{name}={digest}" for name, digest in self.file_hashes.items())
-        self.version = f"fitted-1.0/{hashes}/entry={config.estimate_entry}"
+        self.version = f"fitted-1.0+telemetry/{hashes}/entry={config.estimate_entry}"
         identity = sha256(f"{self.version}/randomize_plant={self._randomize_plant}/voltage={perfect_voltage}".encode())
         if explicit_plant:
             # Validation can bind explicit per-episode physical rows to the checkpoint.
@@ -82,13 +84,16 @@ class FittedQuad:
         for name, value in sorted(self._estimate_overrides.items()):
             identity.update(f"{name}={value.detach().cpu().tolist()}".encode())
         self.hash = identity.hexdigest()
-        self.out = self._output()
+        log = self.estimate.log
+        self._tick_sample_age = log.new_full((n,), self.estimate.telemetry_delay_s)
+        self.out = self._output(log, self.policy.last_action.clone(), log.new_zeros((n,)))
 
-    def _output(self):
+    def _output(self, telemetry, last_action, sample_age):
         state = self.plant.state
         log = self.estimate.log
         return QuadOut(
-            state.pos, state.vel, log[:, :3] + self.estimate.takeoff_pos, log[:, 3:6], state.status, state.rpy
+            state.pos, state.vel, log[:, :3] + self.estimate.takeoff_pos, log[:, 3:6], state.status, state.rpy,
+            telemetry=telemetry, last_action=last_action, sample_age=sample_age, telemetry_source=self.telemetry_source,
         )
 
     @torch.no_grad()
@@ -109,7 +114,12 @@ class FittedQuad:
         # Respect firmware 2026.08 thrust packing and decode when seeding the held command.
         hover = torch.cat((torch.zeros_like(state.rpy), hover_thrust_u16(self.plant.params)[:, None]), dim=1)
         self.policy.warm_hover(mask, log, decode_rpyt(hover)[:, 3], height_offset=self._height_offset)
-        self.out = self._output()
+        rows = mask[:, None]
+        self.out = self._output(
+            torch.where(rows, log, self.out.telemetry),
+            torch.where(rows, self.policy.last_action, self.out.last_action),
+            torch.where(mask, 0.0, self.out.sample_age),
+        )
         return self.out
 
     def _step_plant(self, action, active):
@@ -143,8 +153,15 @@ class FittedQuad:
         if active is not None:
             active = torch.as_tensor(active, dtype=torch.bool, device=self.device).reshape(self.n)
             running = running & active
-        action = self.policy.act(self.estimate.log, local_target, active=running, height_offset=self._height_offset)
+        log = self.estimate.log
+        action = self.policy.act(log, local_target, active=running, height_offset=self._height_offset)
         state = self._step_plant(action, active)
         self.estimate.step(state, action[:, 3], active=running)
-        self.out = self._output()
+        # The runner pairs the input log and raw policy action before commander packing.
+        rows = running[:, None]
+        self.out = self._output(
+            torch.where(rows, log, self.out.telemetry),
+            torch.where(rows, action, self.out.last_action),
+            torch.where(running, self._tick_sample_age, self.out.sample_age),
+        )
         return self.out

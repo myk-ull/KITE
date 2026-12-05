@@ -116,6 +116,11 @@ class EstimateModel:
         self._noise = _TickRandom(n, self.device, 12)  # Velocity 3, bias 2, ToF 1, attitude 3, gyro 3.
         self._cache_coefficients()
 
+    @property
+    def telemetry_delay_s(self) -> float:
+        """Age added by the one-tick buffer, which perfect mode bypasses."""
+        return DT if self.perfect_voltage is None else 0.0
+
     def _cache_coefficients(self) -> None:
         p = self.episode_params
         decay, gain = _ou_coefficients(p["est_vel_tau"])
