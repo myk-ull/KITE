@@ -1,0 +1,29 @@
+{
+  "origin_utm": [
+    251190.0,
+    6262680.0
+  ],
+  "origin_latlon": [
+    -33.74676894239175,
+    150.3140545995629
+  ],
+  "crs": "EPSG:32756",
+  "half_width_m": 6000.0,
+  "resolution_m": 30.0,
+  "footprint_half_width_m": 85.0,
+  "datum_m": 0.0,
+  "source": null,
+  "source_resolution_arcsec": null,
+  "vertical_crs": null,
+  "surface_model": "synthetic flat ground",
+  "footprint_relief_m": 0.0,
+  "relief_within_2km_m": 0.0,
+  "credit": null,
+  "name": "flat",
+  "cell_m": 30.0,
+  "grid_shape": [
+    401,
+    401
+  ],
+  "sha256": "5340736973d29d62d7a90a622fef9dc4d85c3d9813b21659d0f5f0bd1531a1b3"
+}

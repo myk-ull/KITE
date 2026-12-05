@@ -8,6 +8,7 @@ dependencies = ["numpy", "torch", "scipy"]
 [project.optional-dependencies]
 aero = ["aerosandbox==4.2.10", "neuralfoil==0.3.3", "matplotlib", "pillow"]
 data = ["pyarrow", "pandas"]
+terrain = ["rasterio", "pyproj"]
 crazyflie = ["cflib", "numba"]
 dev = ["pytest", "ruff"]
 

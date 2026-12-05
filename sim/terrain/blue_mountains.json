@@ -1,0 +1,29 @@
+{
+  "origin_utm": [
+    251190.0,
+    6262680.0
+  ],
+  "origin_latlon": [
+    -33.74676894239175,
+    150.3140545995629
+  ],
+  "crs": "EPSG:32756",
+  "half_width_m": 6000.0,
+  "resolution_m": 30.0,
+  "footprint_half_width_m": 85.0,
+  "datum_m": 471.3130798339844,
+  "source": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_S34_00_E150_00_DEM/Copernicus_DSM_COG_10_S34_00_E150_00_DEM.tif",
+  "source_resolution_arcsec": 1,
+  "vertical_crs": "EPSG:3855",
+  "surface_model": "DSM incl. vegetation",
+  "footprint_relief_m": 14.030049641927064,
+  "relief_within_2km_m": 753.2149658203125,
+  "credit": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+  "name": "blue_mountains",
+  "cell_m": 30.0,
+  "grid_shape": [
+    401,
+    401
+  ],
+  "sha256": "1dab69e640164bcd60af8879e7d23d24880bbc5aa78a027e360099c847c161f6"
+}
