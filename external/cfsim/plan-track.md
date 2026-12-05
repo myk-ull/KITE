@@ -402,3 +402,55 @@ Files: `deploy/runner.py`, `ui/live.py`, `ui/server.py`, `ui/static/{index.html,
      server's answer for those (the server is authoritative).
   2. A refused drag point is not re-sent until the marker moves (audit note, unchanged).
   3. Go still jumps the marker (fly-to task).
+
+## MLP 2.5 (2026-12-05): markers up to 1.0 m/s, heights up to 3.5 m
+**Ask (user):** retrain MLP #2 for a 1 m/s marker and 5 m altitude, keeping stationary and moving markers.
+**Height decided with the user: 3.5 m, not 5 m.** The Flow deck v2's VL53L1x height sensor reads to ~4 m, and the
+firmware's Kalman filter does not use the barometer (`KALMAN_USE_BARO_UPDATE` off). In the sim, a 4.5 m or 5 m target
+froze the height estimate at ~3.9 m, so the drone climbed into the ceiling.
+- **Sim fix (cfsim/estimator.py):** above TOF_MAX (4 m) there is no ToF update.
+  - The height is dead-reckoned from the vertical velocity estimate, so it drifts instead of holding the last reading.
+  - The x/y flow velocity is scaled by est h / true h.
+  - Below 4 m the code path is unchanged.
+- **Sim room 5 m tall:** sim-mode SimWorld, the Preview predictor (ui/server.py SIM_ROOM 6 x 6 x 5 m),
+  viz/sim_replay.py and MLP 2.5's training.
+- **MLP #2 unchanged.** The same seeds on the committed code (3 m room) and the new code (5 m room) give bit-identical
+  trajectories: TrackTask 256 drones x 12 s on all 5 path types, and the mission-control Preview of a figure-8 and of
+  a stationary marker. MLP #2's UI limits stay 0.5 m/s, 0.3-2.0 m, 1.5 m/s^2.
+- **Training:** `models/track25/run_train.sh` (2 min on the Mac).
+  - Command: `train.track_train --init mlp2 --max-speed 1.0 --z-max 3.5 --room-height 5.0 --a-lat-max 2.5 --a-long-max 2.5 --rounds 2`.
+  - Warm start = MLP #2's own weights and normalisation; teacher = the same TrackingExpert (unchanged gains).
+  - Marker speeds U(0.1, 1.0) m/s; turns <= 2.5 m/s^2 (the 20 deg tilt limit allows ~3.6).
+  - Jump targets and paths up to 3.5 m.
+  - The picked round = round 1.
+  - The teacher's optional `ff_after_clamp` (add the marker velocity after the 1.1 m/s clamp) made no measurable
+    difference (4.77 cm both), so it is off.
+- **Held-out test** (`train/track25_eval.py`, models/track25/eval/results.json, seeds 910001-910004 x 1024):
+
+| test | teacher | MLP 2.5 | MLP #2 |
+|---|---|---|---|
+| new: 1 m/s, <= 3.5 m: tracking error (estimate) | 4.90 cm | **4.90 cm** | 5.71 cm (circle/8: 8.3 vs 6.5) |
+| new: crashes | 0.39 % | 0.39 % | 0.39 % |
+| old MLP #2 test (0.5 m/s, <= 2 m) | 3.23 cm | **3.22 cm** | 3.22 cm |
+| still marker, 0.3-2.0 m (reached and held, estimate) | 98.50 % | **98.54 %** | 98.52 % (MLP #1 98.52 %) |
+| still marker, 0.3-3.5 m, 5 m room | 88.15 % | **88.18 %** | 87.96 % |
+
+  T1-T4 PASS (teacher <= 10 cm; MLP 2.5 <= 1.2 x teacher; crashes <= teacher + 1 pp; old test <= 1.05 x MLP #2;
+  stationary-marker test within 5 pp).
+- **Findings:**
+  - The crashes on the new test are all `crash_wall`, on the same episodes for every controller. They are stationary
+    jump targets (FlyToTask allows them 0.5 m from a wall) plus height-scaled flow drift: one drone at 2.7 m was 0.4 m
+    off its estimate. That is a sensor effect, not the policy. Mission control keeps markers 0.8 m from walls.
+  - Stationary holds drop from 98.5 % to 88 % with targets up to 3.5 m, because ToF noise grows above 2.5 m (sigma
+    ~5 cm at 3.5 m). This is equal for all controllers.
+  - MLP #2 with its 0.5 m/s input clamp lifted already tracks 1 m/s markers at 4.88 cm (warm-start round -1). The main
+    real gain of MLP 2.5 is a trained, metadata-declared envelope.
+- **Mission control:** limits now come from the policy file's metadata (ui/live.py policy_info):
+  - max_target_speed, capped at HARD_MAX_TARGET_SPEED 1.0;
+  - z_range, capped at HARD_Z_MAX 3.5;
+  - max_target_accel; policies without these keys keep MLP #2's values.
+  - MLP 2.5: `--policy models/track25/student.npz` -> 1.0 m/s, 0.3-3.5 m, 2.5 m/s^2.
+  - The fence top must be >= 3.8 m to use 3.5 m targets (target margin 0.3 m).
+  - A figure-8 at 1 m/s needs size >= 3.8 m (9.58 v^2 / 2.5); a circle needs >= 0.8 m.
+- **Not tested on the real drone.** Above ~2 m the real Flow deck's drift and the 1.71x over-read measured on this floor
+  (2026-12-05 video fit) both grow with height.

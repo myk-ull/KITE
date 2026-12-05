@@ -50,12 +50,15 @@ MOVING_SEP_MARGIN = 0.3       # n = 2: every separation check involving a MOVING
 FLIGHT_WARN_S = 60.0          # moving modes: the page warns after this long in the air (estimate drift grows)
 STREAM_TAU = 0.2              # drag live: the streamed marker closes the gap to the dragged point in ~0.2 s
 STREAM_SILENCE_S = 0.5        # drag live: no message for this long -> the marker brakes to a stop (<= 0.33 s)
-PATH_KINDS = ("line", "circle", "figure8")
+PATH_KINDS = ("line", "circle", "figure8", "figure8_slant")
+PATH_SLANT = 0.5              # figure8_slant: height = PATH_SLANT * x (27 deg; one loop high, one low; training lines <= 30 deg)
 PATH_AXES = ("x", "y", "z")
 PATH_LEAD_IN_S = 2.0          # minimum lead-in from the current marker point to the path start
 PATH_RAMP_S = 1.0             # circle / figure-8: speed ramps up / down over this long (no velocity steps)
 PATH_DT = 0.01                # path sample period [s] (the 100 Hz control rate)
-PATH_LIMITS = {"size": (0.1, 4.0), "speed": (0.05, MAX_TARGET_SPEED), "repeats": (1, 20)}
+HARD_MAX_TARGET_SPEED = 1.0   # m/s: no policy's metadata can raise the marker speed above this (MLP 2.5's maximum)
+HARD_Z_MAX = 3.5              # m: no policy's metadata can raise target heights above this (Flow deck v2 ToF ~4 m)
+PATH_LIMITS = {"size": (0.1, 4.0), "speed": (0.05, HARD_MAX_TARGET_SPEED), "repeats": (1, 20)}
 MAX_PATH_S = 150.0            # whole path incl. lead-in (a flight's policy phase is --max-flight, 180 s)
 _ZERO3 = np.zeros(3)
 _ZERO3.setflags(write=False)
@@ -485,29 +488,31 @@ def _lap(kind, size, n=4000):
         Q = np.column_stack([a * np.cos(th), a * np.sin(th), np.zeros_like(th)])
     elif kind == "figure8":                               # lemniscate of Gerono: width = size, height = size / 2
         Q = np.column_stack([a * np.sin(th), 0.5 * a * np.sin(2 * th), np.zeros_like(th)])
+    elif kind == "figure8_slant":                         # the same, tilted about y: z = PATH_SLANT x (+-size/4)
+        Q = np.column_stack([a * np.sin(th), 0.5 * a * np.sin(2 * th), PATH_SLANT * a * np.sin(th)])
     else:
         raise ValueError(kind)
     s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]
     return Q, s
 
 
-def _fig8_constants(n=20000):
-    """Lemniscate of Gerono of width 1 m: (max curvature [1/m], lap length [m])."""
-    th = np.linspace(0.0, 2 * np.pi, n + 1)
-    a = 0.5
-    xd, yd = a * np.cos(th), a * np.cos(2 * th)
-    xdd, ydd = -a * np.sin(th), -2 * a * np.sin(2 * th)
-    kappa = np.abs(xd * ydd - yd * xdd) / np.maximum(xd ** 2 + yd ** 2, 1e-12) ** 1.5
-    return float(kappa.max()), float(_lap("figure8", 1.0)[1][-1])
+def _shape_constants(kind, n=20000):
+    """Closed shape of size 1 m: (max curvature [1/m], lap length [m]), numerically (3-D)."""
+    Q, sl = _lap(kind, 1.0, n)
+    d1 = np.gradient(Q, sl, axis=0)
+    d2 = np.gradient(d1, sl, axis=0)
+    kappa = np.linalg.norm(np.cross(d1, d2), axis=1) / np.maximum(np.linalg.norm(d1, axis=1), 1e-12) ** 3
+    return float(kappa[5:-5].max()), float(sl[-1])
 
 
-_K8, _L8 = _fig8_constants()
+_K8, _L8 = _shape_constants("figure8")
+_K8S, _L8S = _shape_constants("figure8_slant")
 # peak marker acceleration of a path at its full speed v = PATH_ACCEL_K[kind] * v^2 / size (line: the cosine profile's
 # turn-around v^2 / (size / 2); circle: v^2 / r; figure-8: v^2 * its maximum curvature); the 1 s speed ramps add less
 # (tangential <= 0.8 m/s^2 while the lateral part is at most a quarter of its peak).
-PATH_ACCEL_K = {"line": 2.0, "circle": 2.0, "figure8": _K8}
+PATH_ACCEL_K = {"line": 2.0, "circle": 2.0, "figure8": _K8, "figure8_slant": _K8S}
 # duration of the path body = repeats * PATH_LEN_K[kind] * size / speed (+ the ramp time, <= 1 s, circle / figure-8)
-PATH_LEN_K = {"line": math.pi, "circle": math.pi, "figure8": _L8}
+PATH_LEN_K = {"line": math.pi, "circle": math.pi, "figure8": _L8, "figure8_slant": _L8S}
 
 
 def path_params_problems(kind, size, speed, repeats, axis="x", max_speed=MAX_TARGET_SPEED,
@@ -544,7 +549,7 @@ def path_params_problems(kind, size, speed, repeats, axis="x", max_speed=MAX_TAR
             v_ok = math.floor(min(max_speed, math.sqrt(max_accel * size / k)) * 100) / 100
             s_ok = math.ceil(k * speed ** 2 / max_accel * 100) / 100
             what = {"line": "line's turns at its ends need", "circle": "circle needs", "figure8": "figure-8's tightest turns "
-                    "need"}[kind]
+                    "need", "figure8_slant": "slanted figure-8's tightest turns need"}[kind]
             out.append(f"too tight: the {what} {acc:.2f} m/s^2 of marker acceleration > {max_accel:g} m/s^2 "
                        f"(the trained envelope). At size {size:g} m use a speed <= {v_ok:.2f} m/s"
                        + (f", or at {speed:g} m/s a size >= {s_ok:.2f} m" if s_ok <= lim["size"][1] else ""))
@@ -561,7 +566,9 @@ def build_path(kind, center, size, speed, repeats=1, axis="x", start=None, lead_
               and turns at the ends with zero velocity, peak speed = ``speed``; one repeat = there and back;
       circle  horizontal, diameter ``size`` around ``center``, constant ``speed`` (raised-cosine ramps of ``ramp_s``
               at both ends), one repeat = one lap, starts at center + (size/2, 0, 0);
-      figure8 horizontal lemniscate, ``size`` wide and size/2 deep, constant ``speed`` with the same ramps.
+      figure8 horizontal lemniscate, ``size`` wide and size/2 deep, constant ``speed`` with the same ramps;
+      figure8_slant  the same figure-8 tilted along x: height = center z + PATH_SLANT x (one loop size/4 higher, the
+              other size/4 lower), constant 3-D ``speed``.
     ``start`` (the marker's current point; None = no lead-in): a smoothstep lead-in from there to the path start that
     takes max(lead_in_s, 1.5 distance / max_speed) seconds (zero velocity at both ends, peak <= max_speed).
     Returns {P (K,3), V (K,3) analytic-consistent velocities, dt, lead_in_s, duration_s, max_speed (of the samples),
@@ -769,15 +776,29 @@ def check_moving_separation(i, goal_room, est_room, targets_room, paths_room, ap
 
 
 def policy_info(policy) -> dict:
-    """{task, obs_version, max_target_speed, velocity_aware, problems} of a loaded policy (config / predictor), from
-    ``deploy.runner.policy_task_info`` (the same rules as MLPPolicy and the runner). max_target_speed = the UI's
-    marker speed cap: min(MAX_TARGET_SPEED, the policy's metadata value if it has one)."""
+    """{task, obs_version, max_target_speed, z_range, max_target_accel, velocity_aware, problems} of a loaded policy
+    (config / predictor), from ``deploy.runner.policy_task_info`` (the same rules as MLPPolicy and the runner).
+    The UI's limits come from the policy's metadata when it has them, else MLP #2's: max_target_speed =
+    min(HARD_MAX_TARGET_SPEED, metadata) (no metadata: MAX_TARGET_SPEED); z_range = metadata ``z_range`` with the top
+    at most HARD_Z_MAX (no metadata: Z_RANGE); max_target_accel = metadata ``max_target_accel`` (MLP 2.5: 2.5 m/s^2;
+    no metadata: MAX_TARGET_ACCEL)."""
     from deploy.runner import policy_task_info
     info = policy_task_info(policy)
     mts = info["max_target_speed"]
+    md = getattr(policy, "metadata", None) or {}
+    zr = md.get("z_range")
+    try:
+        zr = (float(zr[0]), min(float(zr[1]), HARD_Z_MAX)) if zr is not None else Z_RANGE
+        if not (0.0 < zr[0] < zr[1]):
+            zr = Z_RANGE
+    except (TypeError, ValueError, IndexError):
+        zr = Z_RANGE
+    acc = md.get("max_target_accel")
+    acc = float(acc) if isinstance(acc, (int, float)) and 0.0 < float(acc) <= 3.0 else MAX_TARGET_ACCEL
     return {"task": info["task"], "obs_version": info["obs_version"],
-            "max_target_speed": float(min(MAX_TARGET_SPEED, mts)) if mts is not None else MAX_TARGET_SPEED,
+            "max_target_speed": float(min(HARD_MAX_TARGET_SPEED, mts)) if mts is not None else MAX_TARGET_SPEED,
             "max_target_speed_source": "policy metadata" if mts is not None else "UI cap",
+            "z_range": tuple(zr), "max_target_accel": acc,
             "velocity_aware": bool(info["velocity_aware"]), "problems": list(info["problems"])}
 
 
@@ -1145,7 +1166,8 @@ __all__ = ["LiveTarget", "LivePolicy", "check_target", "check_separation", "targ
            "MIN_SEPARATION", "PATH_SEPARATION", "Predictor", "PredictorProcess", "predict", "Z_RANGE", "MAX_STEP",
            "Hold", "PathMotion", "follow_traj", "brake_traj", "build_path", "check_path", "path_params_problems",
            "check_moving_separation", "policy_info", "load_policy", "MAX_TARGET_SPEED", "MAX_TARGET_ACCEL",
-           "MOVING_SEP_MARGIN", "FLIGHT_WARN_S", "STREAM_TAU", "STREAM_SILENCE_S", "PATH_KINDS", "PATH_AXES",
+           "HARD_MAX_TARGET_SPEED", "HARD_Z_MAX",
+           "MOVING_SEP_MARGIN", "FLIGHT_WARN_S", "STREAM_TAU", "STREAM_SILENCE_S", "PATH_KINDS", "PATH_SLANT", "PATH_AXES",
            "PATH_LEAD_IN_S", "PATH_LIMITS", "MAX_PATH_S", "PATH_ACCEL_K", "PATH_LEN_K", "TRACK_EXPERT_SPECS"]
 
 

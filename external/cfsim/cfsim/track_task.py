@@ -172,8 +172,10 @@ class _Timeline:
 class PathGen:
     """Marker paths in the ROOM frame for x, y (room centre origin) and the takeoff frame for z (height)."""
 
-    def __init__(self, rng, lo, hi, v_range=(0.1, MAX_TARGET_SPEED), horizon_s=12.0, hz=100):
+    def __init__(self, rng, lo, hi, v_range=(0.1, MAX_TARGET_SPEED), horizon_s=12.0, hz=100,
+                 a_long=(0.3, 1.5), a_lat=(0.5, 1.5), max_speed=MAX_TARGET_SPEED):
         self.rng = rng
+        self.a_long, self.a_lat, self.max_speed = tuple(a_long), tuple(a_lat), float(max_speed)
         self.lo, self.hi = np.asarray(lo, float), np.asarray(hi, float)
         self.v_range = tuple(v_range)
         self.T = float(horizon_s)
@@ -189,7 +191,7 @@ class PathGen:
 
     def _dyn(self):
         r = self.rng
-        return float(r.uniform(*self.v_range)), float(r.uniform(0.3, 1.5)), float(r.uniform(0.5, 1.5))
+        return float(r.uniform(*self.v_range)), float(r.uniform(*self.a_long)), float(r.uniform(*self.a_lat))
 
     def _split_pauses(self, P):
         """With probability 0.5, 1-2 pauses at random points: returns [(points, dwell_after), ...]."""
@@ -335,7 +337,7 @@ class PathGen:
         P = np.clip(pos + shift, self.lo, self.hi)
         tl = _Timeline(p0)
         tl.hold(hold0)
-        Vl = MAX_TARGET_SPEED if full_speed else V
+        Vl = self.max_speed if full_speed else V
         self._lead_in(tl, P[0], Vl, al, alat)
         tr = np.arange(pos.shape[0]) / self.hz * f
         tl.piece(tr, P, vel / f)
@@ -353,7 +355,9 @@ def clip_volume(room_arr, fence_margin=0.5, target_margin=0.3, z_range=(0.3, 2.0
 class TrackTask(FlyToTask):
     def __init__(self, n: int, seed: int = 0, types=(1, 2, 3, 4, 5), replay_bank: dict | None = None,
                  replay_full_speed: bool = False, v_range=(0.1, MAX_TARGET_SPEED), catchup_s: float = 2.0,
-                 fence_margin: float = 0.5, target_margin: float = 0.3, track_z_range=(0.3, 2.0), **kw):
+                 fence_margin: float = 0.5, target_margin: float = 0.3, track_z_range=(0.3, 2.0),
+                 max_speed: float = MAX_TARGET_SPEED, a_long=(0.3, 1.5), a_lat=(0.5, 1.5), **kw):
+        # max_speed / a_long / a_lat: the marker envelope (MLP #2: 0.5 m/s, 0.3-1.5 / 0.5-1.5 m/s^2; MLP 2.5: 1.0 m/s)
         if kw.pop("auto_reset", False):
             raise ValueError("TrackTask runs synchronous batches (auto_reset=False)")
         self.types = tuple(int(t) for t in types)
@@ -364,8 +368,9 @@ class TrackTask(FlyToTask):
         self.bank = replay_bank
         self.replay_full_speed = bool(replay_full_speed)
         self.v_range = tuple(v_range)
-        if self.v_range[1] > MAX_TARGET_SPEED + 1e-9:
-            raise ValueError("v_range above the trained maximum 0.5 m/s")
+        self.max_speed, self.a_long, self.a_lat = float(max_speed), tuple(a_long), tuple(a_lat)
+        if self.v_range[1] > self.max_speed + 1e-9:
+            raise ValueError(f"v_range above max_speed {self.max_speed:g} m/s")
         super().__init__(n, seed=seed, auto_reset=False, **kw)
         self.prng = np.random.default_rng([seed, 0x7EAC])
         self.lo, self.hi = clip_volume(self.env.room_arr, fence_margin, target_margin, track_z_range)
@@ -395,7 +400,8 @@ class TrackTask(FlyToTask):
         psi0 = env.S[idx, st.PSI0]
         start_tf = truth_takeoff_frame({"pos": S_tr["pos"][idx], "takeoff_pos": p0, "takeoff_yaw": psi0})
         air = env.spawned_air[idx]
-        gen = PathGen(rng, self.lo, self.hi, self.v_range, self.K / self.hz, self.hz)
+        gen = PathGen(rng, self.lo, self.hi, self.v_range, self.K / self.hz, self.hz, self.a_long, self.a_lat,
+                      self.max_speed)
         times = gen.times
         for j, i in enumerate(idx):
             t = int(ty[j])

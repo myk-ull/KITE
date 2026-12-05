@@ -1,0 +1,286 @@
+{
+ "config": {
+  "init": "mlp2",
+  "dir": "models/track25",
+  "rounds": 2,
+  "n": 4096,
+  "n0": 4096,
+  "seeds0": [
+   1000,
+   1001
+  ],
+  "epochs": 30,
+  "val_n": 2048,
+  "stride": 2,
+  "data0": null,
+  "max_speed": 1.0,
+  "z_max": 3.5,
+  "room_height": 5.0,
+  "a_lat_max": 2.5,
+  "a_long_max": 2.5,
+  "ff_after_clamp": false,
+  "bank_dir": null
+ },
+ "rounds": [
+  {
+   "round": -1,
+   "model": "models/track25/warm_init.npz",
+   "val": {
+    "full": {
+     "err_est": 0.04875906840040142,
+     "err_true": 0.15638632886838805,
+     "crash": 0.00390625,
+     "per_type_err_est": {
+      "line": 0.052172736570545164,
+      "circle8": 0.06373702291117404,
+      "wander": 0.04205943227030054,
+      "replay": 0.037083189535664134,
+      "jump": 0.21059144806250293
+     },
+     "jump_success_est": 0.8659420289855072,
+     "jump_success_true": 0.2028985507246377
+    },
+    "no_est": {
+     "err_est": 0.039344585731827204,
+     "err_true": 0.039344585731827204,
+     "crash": 0.0,
+     "per_type_err_est": {
+      "line": 0.04555195899777555,
+      "circle8": 0.052562514929933614,
+      "wander": 0.033269677823638114,
+      "replay": 0.025961549624480176,
+      "jump": 0.19643595160765923
+     },
+     "jump_success_est": 0.998792270531401,
+     "jump_success_true": 0.998792270531401
+    }
+   },
+   "note": "warm start before training (= MLP #1 for a still marker only)"
+  },
+  {
+   "round": 0,
+   "model": "models/track25/round0.npz",
+   "rows": 4913935,
+   "val_mse_norm": [
+    4.493353844736703e-05,
+    4.7182249545585364e-05,
+    1.1813193090404184e-08,
+    5.275184776110109e-06
+   ],
+   "val_mse_init": [
+    0.00019185026758350432,
+    0.00023025185510050505,
+    2.5337437037364907e-08,
+    9.73253099800786e-06
+   ],
+   "val": {
+    "full": {
+     "err_est": 0.0485787791904644,
+     "err_true": 0.15628443897487113,
+     "crash": 0.00439453125,
+     "per_type_err_est": {
+      "line": 0.052179454760273296,
+      "circle8": 0.06300046435782057,
+      "wander": 0.04206491372958781,
+      "replay": 0.03708456425677914,
+      "jump": 0.21043463076434799
+     },
+     "jump_success_est": 0.8683574879227053,
+     "jump_success_true": 0.20169082125603865
+    },
+    "no_est": {
+     "err_est": 0.03914365663341975,
+     "err_true": 0.03914365663341975,
+     "crash": 0.0,
+     "per_type_err_est": {
+      "line": 0.04554088948232164,
+      "circle8": 0.051813382441804674,
+      "wander": 0.03325036930084342,
+      "replay": 0.02593777584336766,
+      "jump": 0.19590754256110715
+     },
+     "jump_success_est": 0.998792270531401,
+     "jump_success_true": 0.998792270531401
+    }
+   },
+   "time_s": 24.862324953079224
+  },
+  {
+   "round": 1,
+   "model": "models/track25/round1.npz",
+   "rows": 7370287,
+   "val_mse_norm": [
+    5.2335923101054505e-05,
+    6.108035449869931e-05,
+    1.3341376892128665e-08,
+    6.9033926592965145e-06
+   ],
+   "val_mse_init": [
+    0.0001584646524861455,
+    0.0002230003010481596,
+    2.153662670423273e-08,
+    1.3080424650979694e-05
+   ],
+   "val": {
+    "full": {
+     "err_est": 0.048553331076578436,
+     "err_true": 0.15626644086547511,
+     "crash": 0.00439453125,
+     "per_type_err_est": {
+      "line": 0.05213712625410318,
+      "circle8": 0.06295077925392378,
+      "wander": 0.04205646826132188,
+      "replay": 0.03708323028028712,
+      "jump": 0.21032037842329948
+     },
+     "jump_success_est": 0.8683574879227053,
+     "jump_success_true": 0.2028985507246377
+    },
+    "no_est": {
+     "err_est": 0.03914261667470222,
+     "err_true": 0.03914261667470222,
+     "crash": 0.0,
+     "per_type_err_est": {
+      "line": 0.0455296367918265,
+      "circle8": 0.05179951314791605,
+      "wander": 0.03325926930565588,
+      "replay": 0.025949870022551554,
+      "jump": 0.1957566651024388
+     },
+     "jump_success_est": 0.998792270531401,
+     "jump_success_true": 0.998792270531401
+    }
+   },
+   "time_s": 37.90460181236267,
+   "rollout": {
+    "err_est": 0.048527476787019706,
+    "crash": 0.00091547146780592
+   }
+  },
+  {
+   "round": 2,
+   "model": "models/track25/round2.npz",
+   "rows": 9826923,
+   "val_mse_norm": [
+    5.015157876187004e-05,
+    5.7471785112284124e-05,
+    1.1029500868176001e-08,
+    5.6687208598305006e-06
+   ],
+   "val_mse_init": [
+    0.00019554304890334606,
+    0.00024446481256745756,
+    2.4303000500935923e-08,
+    1.1455117601144593e-05
+   ],
+   "val": {
+    "full": {
+     "err_est": 0.04857960026042873,
+     "err_true": 0.15626684826552825,
+     "crash": 0.00439453125,
+     "per_type_err_est": {
+      "line": 0.0521644869205075,
+      "circle8": 0.06296620263372739,
+      "wander": 0.04209949590296133,
+      "replay": 0.037102407828133344,
+      "jump": 0.2102829242463259
+     },
+     "jump_success_est": 0.8683574879227053,
+     "jump_success_true": 0.2028985507246377
+    },
+    "no_est": {
+     "err_est": 0.039165234351878506,
+     "err_true": 0.039165234351878506,
+     "crash": 0.0,
+     "per_type_err_est": {
+      "line": 0.045551846436971806,
+      "circle8": 0.05183679803753491,
+      "wander": 0.033290875262838575,
+      "replay": 0.025949183399553294,
+      "jump": 0.19565099482825624
+     },
+     "jump_success_est": 0.998792270531401,
+     "jump_success_true": 0.998792270531401
+    }
+   },
+   "time_s": 44.59124422073364,
+   "rollout": {
+    "err_est": 0.04948319954946901,
+    "crash": 0.0003051571559353067
+   }
+  }
+ ],
+ "banks": {
+  "train": {
+   "split": "train",
+   "seeds": [
+    5000,
+    5001
+   ],
+   "n_per_seed": 1024,
+   "policy": "models/fly/student.npz",
+   "policy_sha256": "618f6dd30e7c89331edb3a24efd1d9aaa29e918170e3ab211304277581ec55bd",
+   "dropped_crashed": 0,
+   "peak_speed": {
+    "median": 1.8152568340301514,
+    "p95": 2.195636510848999,
+    "max": 2.5829389095306396
+   },
+   "time_s": 8.554910898208618,
+   "frame": "pos: room x, y + takeoff-frame z; vel: room frame; 100 Hz, 1201 samples"
+  },
+  "val": {
+   "split": "val",
+   "seeds": [
+    5500
+   ],
+   "n_per_seed": 512,
+   "policy": "models/fly/student.npz",
+   "policy_sha256": "618f6dd30e7c89331edb3a24efd1d9aaa29e918170e3ab211304277581ec55bd",
+   "dropped_crashed": 0,
+   "peak_speed": {
+    "median": 1.8277764320373535,
+    "p95": 2.2120466232299805,
+    "max": 2.3711843490600586
+   },
+   "time_s": 5.175924062728882,
+   "frame": "pos: room x, y + takeoff-frame z; vel: room frame; 100 Hz, 1201 samples"
+  }
+ },
+ "teacher_val": {
+  "full": {
+   "err_est": 0.04855513564559664,
+   "err_true": 0.15626775462365058,
+   "crash": 0.00439453125,
+   "per_type_err_est": {
+    "line": 0.05213486768703259,
+    "circle8": 0.0629234462838625,
+    "wander": 0.042084961646387746,
+    "replay": 0.03709143579823005,
+    "jump": 0.21032645763850888
+   },
+   "jump_success_est": 0.8683574879227053,
+   "jump_success_true": 0.2028985507246377
+  },
+  "no_est": {
+   "err_est": 0.0391818434680906,
+   "err_true": 0.0391818434680906,
+   "crash": 0.0,
+   "per_type_err_est": {
+    "line": 0.045533567240921495,
+    "circle8": 0.05187181628602371,
+    "wander": 0.033319970067411164,
+    "replay": 0.02596979577142881,
+    "jump": 0.1956156422527126
+   },
+   "jump_success_est": 0.998792270531401,
+   "jump_success_true": 0.998792270531401
+  }
+ },
+ "final": {
+  "picked": "models/track25/round1.npz",
+  "qualified": true,
+  "total_time_s": 134.51147484779358,
+  "rule": "lowest val err_est (full) among rounds with crash <= teacher + 1 pp and jump on-estimate success >= teacher - 5 pp"
+ }
+}
