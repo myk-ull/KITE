@@ -1,0 +1,351 @@
+{
+  "format": 1,
+  "source_sha256": {
+    "data_card.json": "0d896f2af6f7d31fcc832e4d4954101f7b2b0aac30e42ca806ae1416077ac427",
+    "nominal.plant.pt": "92fd7b8af46011e2945aac1e2df974cda42cb6ed16cc6fc834adc5b5fa96362c",
+    "quadcopter/plant.py": "89c59ec0972dbfaed26b2ea95f3c1a7d0146043c3c1d059d6fbb60676115b930",
+    "quadcopter/fit/fit_plant.py": "b07d1211edaf9db52ecd9c82eb838af903a08353a344fd876cf7f9847f995c61",
+    "quadcopter/fit/fit_arx.py": "ef33e26f72792def54661427e5ec3fbbb89c65816aa885f45c238058f6354969",
+    "external/cfsim/cfsim/params.py": "9da88fc92556eb117d7de12077d305f99500eefa4df60282313b3b613839f2ba",
+    "quadcopter/fit/gen_cfsim.py": "53547e0929fcae05e0f1b9acc5a46b8d5989ff080768f8fd413ee8b9c54181fd",
+    "fit-0000.npz": "6852fa48e4d487f286847e52fdb6ffd5a445abf41b31186cc5f77cb97403aa0b",
+    "fit-0001.npz": "db19a7cdde3824072bbb27c2cb84b09b80dd7c5a0e8705e79a7ee29b895f584f",
+    "fit-0002.npz": "9ce538a46c60795f60966aeb69b54b07c8b56e9dad7f2e751eb26f46f497b32a",
+    "fit-0003.npz": "e9dd0948d813c7253d891960fb57e2630ec6bceac4665cc77b9d0fc4a6afb928",
+    "val-0000.npz": "97a68992eaae5a3d9fd564e82077021428c38c7ebf135a775629beac44beeaf1",
+    "val-0001.npz": "8f10b66de75e35d50d83c2bbd94d2238e73c5f7f12a611a0914aa1a67c432439"
+  },
+  "data_card_sha256": "0d896f2af6f7d31fcc832e4d4954101f7b2b0aac30e42ca806ae1416077ac427",
+  "made_by": "python -m quadcopter.fit.fit_plant --device cpu --iterations 72",
+  "plant_sha256": "8b6153fdb8c98bd56aee11fb44f5bf0465f312312a49ff90cac00a623cc1058c",
+  "fit_description": "Differentiable CPU/MPS 100 Hz open-loop prediction error through Plant.step, driven by recorded MLP #2 commands. Adam fits the continuous parameters on fit only. Order/delay picked by normalized per-axis endpoint RMSE on val. Draft disturbances are unobserved in the recorded data and the deterministic fit uses zero drafts.",
+  "windowing": "Start every 1 s, with complete 2 s pre-contact truth available. Initialize pose, velocity and body rates from the start row; use the previous velocity for collective force and previous setpoints for the delay. No future truth enters initialization.",
+  "fit_windows": 27220,
+  "fit_horizon_schedule_s": [
+    0.5,
+    1.0,
+    0.5,
+    2.0
+  ],
+  "fit_iterations_per_candidate": 72,
+  "fit_batch_size": 256,
+  "fit_seed": 0,
+  "fit_signal_scale_xyz": {
+    "pos_m": [
+      0.1418381631374359,
+      0.14309550821781158,
+      0.08394309133291245
+    ],
+    "vel_m_s": [
+      0.3159312605857849,
+      0.3187951445579529,
+      0.20473232865333557
+    ],
+    "rpy_rad": [
+      0.08162914216518402,
+      0.0813211053609848,
+      0.01980576664209366
+    ],
+    "body_rates_rad_s": [
+      0.6051161885261536,
+      0.5810287594795227,
+      0.060150738805532455
+    ]
+  },
+  "episode_mapping": {
+    "direct": [
+      "mass",
+      "thrust_scale",
+      "tau_up",
+      "tau_down",
+      "drag_x",
+      "drag_y",
+      "drag_z"
+    ],
+    "roll_tau": "tau_roll * sqrt(Ixx / nominal_Ixx)",
+    "pitch_tau": "tau_pitch * sqrt(Iyy / nominal_Iyy)",
+    "yaw_tau": "tau_yaw * Izz / nominal_Izz",
+    "nominal_inertia_kg_m2": {
+      "Ixx": 1.45e-05,
+      "Iyy": 1.45e-05,
+      "Izz": 2.25e-05
+    }
+  },
+  "selected": {
+    "attitude_order": 2,
+    "attitude_delay_ticks": 1,
+    "drafts_enabled": false,
+    "thrust_lag_on_speed": true,
+    "fitted_damping": true,
+    "yaw_order": 1
+  },
+  "parameters": {
+    "mass": 0.03060000017285347,
+    "thrust_scale": 1.0,
+    "tau_up": 0.07000000029802322,
+    "tau_down": 0.09000000357627869,
+    "drag_x": 0.01351482979953289,
+    "drag_y": 0.01351482979953289,
+    "drag_z": 0.01677452027797699,
+    "tau_roll": 0.056843120604753494,
+    "tau_pitch": 0.0609627403318882,
+    "tau_yaw": 0.09614372253417969,
+    "draft_sigma_h": 0.05000000074505806,
+    "draft_tau": 3.0,
+    "attitude_damping": 1.3748801946640015,
+    "thrust_gain": 0.8076155185699463,
+    "thrust_trim": -0.0012843970907852054
+  },
+  "nominal_validation": {
+    "normalized_endpoint_rmse": 0.636571049519884,
+    "windows": 6766,
+    "plant_terminal_windows_by_2s": 32,
+    "endpoint_rmse_by_horizon_s": {
+      "0.5": {
+        "pos_m": [
+          0.01331935993941747,
+          0.01315859339569716,
+          0.014728016139942674
+        ],
+        "vel_m_s": [
+          0.0536987108976294,
+          0.05254078528046013,
+          0.06119344526291374
+        ],
+        "rpy_deg": [
+          1.178256461155305,
+          1.0995763294765155,
+          0.9747690339533271
+        ],
+        "body_rates_deg_s": [
+          20.80886460927221,
+          21.175862203820554,
+          2.5142482849280277
+        ]
+      },
+      "1.0": {
+        "pos_m": [
+          0.04410583919242909,
+          0.043628737247636745,
+          0.0535280602208722
+        ],
+        "vel_m_s": [
+          0.08059673677721538,
+          0.08150286632577049,
+          0.10116953299495819
+        ],
+        "rpy_deg": [
+          1.1906428577353148,
+          1.126188401558012,
+          0.9845573245186566
+        ],
+        "body_rates_deg_s": [
+          20.58078917136059,
+          19.560936073735398,
+          2.3640769228859586
+        ]
+      },
+      "2.0": {
+        "pos_m": [
+          0.1394875520786678,
+          0.14059283452472066,
+          0.17335135587217199
+        ],
+        "vel_m_s": [
+          0.1254672950752256,
+          0.12752463977919468,
+          0.15361353794470706
+        ],
+        "rpy_deg": [
+          1.2655648593397193,
+          1.1743272575700883,
+          1.0240572684416338
+        ],
+        "body_rates_deg_s": [
+          20.816665494857006,
+          19.688723457187155,
+          2.403160117180799
+        ]
+      }
+    }
+  },
+  "validation": {
+    "normalized_endpoint_rmse": 0.5597802500714747,
+    "windows": 6766,
+    "plant_terminal_windows_by_2s": 26,
+    "endpoint_rmse_by_horizon_s": {
+      "0.5": {
+        "pos_m": [
+          0.009952239517751035,
+          0.009576367650275293,
+          0.01317535107176543
+        ],
+        "vel_m_s": [
+          0.04265864335767147,
+          0.04072615678476223,
+          0.056577751511057345
+        ],
+        "rpy_deg": [
+          0.8779888963541387,
+          0.8677339588171621,
+          0.8121327334091318
+        ],
+        "body_rates_deg_s": [
+          18.2195010349325,
+          18.813791980592207,
+          2.6812800484764168
+        ]
+      },
+      "1.0": {
+        "pos_m": [
+          0.03849643214952335,
+          0.03750460727749037,
+          0.0465176632474371
+        ],
+        "vel_m_s": [
+          0.07625026772724657,
+          0.07504894958233378,
+          0.08513049811460213
+        ],
+        "rpy_deg": [
+          0.8841664761433471,
+          0.904356412128831,
+          0.8090947986587784
+        ],
+        "body_rates_deg_s": [
+          18.031397957917704,
+          17.463317761557022,
+          2.5499248419223632
+        ]
+      },
+      "2.0": {
+        "pos_m": [
+          0.13560455511422448,
+          0.1355621563283547,
+          0.13888915580022093
+        ],
+        "vel_m_s": [
+          0.12447883529080371,
+          0.1250977185037175,
+          0.12349825560503296
+        ],
+        "rpy_deg": [
+          0.9288523836628946,
+          0.9438114787872313,
+          0.8205892628392594
+        ],
+        "body_rates_deg_s": [
+          18.21452053668967,
+          17.581451487050003,
+          2.5824842919481377
+        ]
+      }
+    }
+  },
+  "val_candidates": [
+    {
+      "order": 1,
+      "delay_ticks": 0,
+      "fitted_damping": false,
+      "normalized_endpoint_rmse": 0.5743715447732729
+    },
+    {
+      "order": 1,
+      "delay_ticks": 1,
+      "fitted_damping": false,
+      "normalized_endpoint_rmse": 0.568704930308417
+    },
+    {
+      "order": 2,
+      "delay_ticks": 0,
+      "fitted_damping": false,
+      "normalized_endpoint_rmse": 0.5664449565123028
+    },
+    {
+      "order": 2,
+      "delay_ticks": 1,
+      "fitted_damping": false,
+      "normalized_endpoint_rmse": 0.5674791250081921
+    },
+    {
+      "order": 2,
+      "delay_ticks": 0,
+      "fitted_damping": true,
+      "normalized_endpoint_rmse": 0.5613501267315095
+    },
+    {
+      "order": 2,
+      "delay_ticks": 1,
+      "fitted_damping": true,
+      "normalized_endpoint_rmse": 0.5597802500714747
+    }
+  ],
+  "val_attitude_steps": {
+    "roll_10_deg": {
+      "paired_episodes": 384,
+      "attempted_episodes": 384,
+      "cfsim": {
+        "rise_s_p10_p50_p90": [
+          0.253752976027386,
+          0.2780725078614795,
+          0.32333379241136984
+        ],
+        "crossed": 384
+      },
+      "plant": {
+        "rise_s_p10_p50_p90": [
+          0.27254552009701727,
+          0.2959077592939139,
+          0.318575816065073
+        ],
+        "crossed": 384
+      }
+    },
+    "pitch_10_deg": {
+      "paired_episodes": 384,
+      "attempted_episodes": 384,
+      "cfsim": {
+        "rise_s_p10_p50_p90": [
+          0.25541249854066533,
+          0.2778301343488067,
+          0.31559772310289536
+        ],
+        "crossed": 384
+      },
+      "plant": {
+        "rise_s_p10_p50_p90": [
+          0.29029963833093647,
+          0.31691892966628077,
+          0.33864099365472794
+        ],
+        "crossed": 384
+      }
+    },
+    "yaw_rate_60_deg_s": {
+      "paired_episodes": 384,
+      "attempted_episodes": 384,
+      "cfsim": {
+        "rise_s_p10_p50_p90": [
+          0.2795179589285609,
+          0.3570168572279697,
+          0.4388626122044241
+        ],
+        "crossed": 384
+      },
+      "plant": {
+        "rise_s_p10_p50_p90": [
+          0.17666483652591705,
+          0.21122271480038762,
+          0.24430413465201856
+        ],
+        "crossed": 384
+      }
+    }
+  },
+  "open": [
+    "Identify draft disturbances, which the recorded actions and truth cannot isolate from other plant errors.",
+    "Calibrate large yaw commands with fit-set excitation; the recorded tracking commands mainly hold heading.",
+    "Validate closed-loop fidelity in J6."
+  ],
+  "elapsed_s": 43.5
+}

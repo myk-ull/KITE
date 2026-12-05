@@ -1,0 +1,231 @@
+{
+  "format": 1,
+  "default_scale_prior": "cfsim_prior",
+  "scale_priors": {
+    "cfsim_prior": {
+      "nominal": 1.0,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §4.4: flow velocity scale error, N(0, 3 %) clipped at +-8 %",
+      "kind": "clipped_normal",
+      "sigma": 0.03,
+      "clip": 0.08,
+      "description": "Effective horizontal Flow scale, 1 + s."
+    },
+    "real_unfixed": {
+      "kind": "reciprocal_uniform",
+      "nominal": 0.5730659025787965,
+      "numerator": 1.0,
+      "lo": 1.24,
+      "hi": 2.25,
+      "status": "OPEN",
+      "source": "docs/plan-quad.md §1.12, MLP #1 landing-to-estimate ratios",
+      "description": "Effective scale = 1/k. Uniform k is provisional; the measured ratios include landing."
+    }
+  },
+  "distributions": {
+    "z_rest": {
+      "nominal": 0.02,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md ASSUMPTION (§1.8: rotor ~3-4 cm above floor when landed): CoM height when landed",
+      "kind": "fixed"
+    },
+    "bat_cap_ah": {
+      "nominal": 0.25,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §6: 250 mAh",
+      "kind": "uniform",
+      "lo": 0.2,
+      "hi": 0.26
+    },
+    "bat_r_int": {
+      "nominal": 0.2,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §6: internal resistance ASSUMPTION [ohm]. Upper end 0.35 -> 0.30 (fix-sim-ml 2026-12-04, audit-ml M5): caps the R x bat_kp corner so a healthy FULL pack hovers > 3.4 V (worst draw 3.43 V); ASSUMPTION until calibration flights C4/C5 measure hover vbat and its sag",
+      "kind": "uniform",
+      "lo": 0.12,
+      "hi": 0.3
+    },
+    "bat_ocv_offset": {
+      "nominal": 0.0,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §9: OCV table offset [V]",
+      "kind": "uniform",
+      "lo": -0.03,
+      "hi": 0.03
+    },
+    "bat_i_idle": {
+      "nominal": 0.25,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §6: electronics + deck current [A]",
+      "kind": "uniform",
+      "lo": 0.2,
+      "hi": 0.35
+    },
+    "bat_kp": {
+      "nominal": 21.818181818181817,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §6: electrical W per N of thrust (24/eta, eta ~ U(1.0, 1.2) centred on the nominal 1.10; eta ASSUMPTION)",
+      "kind": "reciprocal_uniform",
+      "lo": 1.0,
+      "hi": 1.2,
+      "numerator": 24.0
+    },
+    "soc0": {
+      "nominal": 1.0,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §9: initial state of charge",
+      "kind": "uniform",
+      "lo": 0.75,
+      "hi": 1.0
+    },
+    "gyro_noise": {
+      "nominal": 0.25,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §9: raw white gyro noise deg/s before the 80 Hz LPF (~0.1 after)",
+      "kind": "multiply_uniform",
+      "lo": 0.5,
+      "hi": 3.0
+    },
+    "gyro_bias_x": {
+      "nominal": 0.0,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §9: residual gyro bias deg/s",
+      "kind": "clipped_normal",
+      "sigma": 0.2,
+      "clip": 0.6
+    },
+    "gyro_bias_y": {
+      "nominal": 0.0,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §9",
+      "kind": "clipped_normal",
+      "sigma": 0.2,
+      "clip": 0.6
+    },
+    "gyro_bias_z": {
+      "nominal": 0.0,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §9",
+      "kind": "clipped_normal",
+      "sigma": 0.2,
+      "clip": 0.6
+    },
+    "est_vel_sigma": {
+      "nominal": 0.0193,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §4.4: OU velocity noise sigma [m/s] (x max(1, h/0.5)). ASSUMPTION: 0.6434 x the pre-2026-12-04 U(0.015, 0.06) so that, with the slow bias est_vel_bias_*, the population rms 30 s hover drift is unchanged (13.7 / 27.4 / 54.8 cm per axis at 0.5 / 1 / 2 m; train/flow_drift.py)",
+      "kind": "uniform",
+      "lo": 0.00965,
+      "hi": 0.0386
+    },
+    "est_vel_tau": {
+      "nominal": 0.2,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §4.4: OU correlation time [s]",
+      "kind": "fixed"
+    },
+    "est_yaw_drift": {
+      "nominal": 0.0,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §4.4: yaw drift [rad/s], N(0, 0.1 deg/s) clipped +-0.25 deg/s. ASSUMPTION (2026-12-04, audit-ml M4: McGuire SGBA ~0.1 deg/s; was N(0, 1 deg/min))",
+      "kind": "clipped_normal",
+      "sigma": 0.0017453292519943296,
+      "clip": 0.004363323129985824
+    },
+    "est_roll_bias": {
+      "nominal": 0.0,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §4.4: roll estimate bias [rad]",
+      "kind": "clipped_normal",
+      "sigma": 0.008726646259971648,
+      "clip": 0.026179938779914945
+    },
+    "est_pitch_bias": {
+      "nominal": 0.0,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §4.4: pitch estimate bias [rad]",
+      "kind": "clipped_normal",
+      "sigma": 0.008726646259971648,
+      "clip": 0.026179938779914945
+    },
+    "est_att_sigma": {
+      "nominal": 0.003490658503988659,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §4.4: attitude estimate noise [rad] (OU, see est_att_tau)",
+      "kind": "fixed"
+    },
+    "est_att_tau": {
+      "nominal": 0.1,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md ASSUMPTION: attitude-noise correlation time [s] (Kalman output is smooth)",
+      "kind": "fixed"
+    },
+    "est_vz_sigma": {
+      "nominal": 0.02,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §4.4: vz estimate noise [m/s]",
+      "kind": "fixed"
+    },
+    "est_tof_scale": {
+      "nominal": 1.0,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §9: ToF sigma multiplier",
+      "kind": "uniform",
+      "lo": 1.0,
+      "hi": 3.0
+    },
+    "est_vel_bias_sigma": {
+      "nominal": 0.0035,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §4.4 ASSUMPTION: stationary sd of the slow flow velocity bias at h <= 0.5 m [m/s] (x max(1, h/0.5): up to 1.6 / 3.2 cm/s at 1 / 2 m); range includes ~0",
+      "kind": "uniform",
+      "lo": 0.0,
+      "hi": 0.008
+    },
+    "est_vel_bias_tau": {
+      "nominal": 15.0,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md §4.4 ASSUMPTION: correlation time of the slow flow bias [s]",
+      "kind": "uniform",
+      "lo": 5.0,
+      "hi": 30.0
+    },
+    "est_vel_bias_x0": {
+      "nominal": 0.0,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md initial bias of the episode in units of est_vel_bias_sigma (x)",
+      "kind": "clipped_normal",
+      "sigma": 1.0,
+      "clip": 3.0
+    },
+    "est_vel_bias_y0": {
+      "nominal": 0.0,
+      "source": "external/cfsim/cfsim/params.py PARAM_NOMINAL / PARAM_RAND, research.md initial bias of the episode in units of est_vel_bias_sigma (y)",
+      "kind": "clipped_normal",
+      "sigma": 1.0,
+      "clip": 3.0
+    },
+    "start_est_sigma": {
+      "kind": "fixed",
+      "nominal": 0.033,
+      "source": "docs/plan-sim.md §7.3 and docs/plan-quad.md §5, Stage 0 start_est_sigma (m per horizontal axis)"
+    }
+  },
+  "battery_ocv_v": [
+    3.0,
+    3.78,
+    3.83,
+    3.87,
+    3.89,
+    3.92,
+    3.96,
+    4.0,
+    4.04,
+    4.1,
+    4.2
+  ],
+  "metadata": {
+    "made_by": "Copied cfsim params.py _SPEC distributions used by est_update, the gyro, and the battery. Copied battery.py OCV_V. Added the Stage 0 start spread and plan-quad §1.12 reciprocal scale prior.",
+    "source_sha256": {
+      "external/cfsim/cfsim/params.py": "9da88fc92556eb117d7de12077d305f99500eefa4df60282313b3b613839f2ba",
+      "external/cfsim/cfsim/battery.py": "bffecda870f9ae1116ef1f3455823017ac6f1fc52c2012a00318916b8d030fca",
+      "external/cfsim/cfsim/estimator.py": "67a8d16c9df213c0ade72200af4616071b76c06abaeed20f31f9e815b707543c",
+      "external/cfsim/cfsim/core.py": "2bd14a71bc4c1de16839424220c2371e281a967ffbec3528bdd2223621deb527",
+      "external/cfsim/cfsim/firmware.py": "c13a11f949f8c7903ec3ce6be32333138380909e77c31784059ce24a98fd1e9c",
+      "external/cfsim/cfsim/state.py": "5ca316d725f39895275bc8518ad5e6afda39dbe7d9b3ebf01395cffadb817432",
+      "external/cfsim/docs/research.md": "c0f8cea3283d3224fd3b7f4c335a72e882fcf9ce98da414af4a25e525a1e1636",
+      "docs/plan-quad.md": "62ec2700587bc5f9032c1fe4073883599978e4203da603f6b587b40f5e54972e",
+      "docs/plan-sim.md": "c6973ce19a0984d38a6c3a939abd0fabb5024b37a7d6468947e4a261645fdf93"
+    },
+    "battery_table_source": "external/cfsim/cfsim/battery.py OCV_SOC and OCV_V, firmware pm_stm32f4.c plus 4.20 V at full",
+    "battery_ocv_soc": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0
+    ]
+  }
+}
