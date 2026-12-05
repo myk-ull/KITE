@@ -633,6 +633,7 @@ If the 3090 target is missed, the levers in order: CUDA-graph capture of the 10-
 | S17 | Quad fence judged on truth or estimate | truth (stricter than hardware), estimate in `outcome_est` | Stage 0 choice, keeps the exploit closed |
 | S18 | Quad model form and stub τ_v | stub τ_v from one cfsim TrackingExpert run; fitted v1 = per-axis ARX + saturation + estimate-error process | 7.3, 7.4 |
 | S19 | Gate failures at reset | raise by default; `fallback="bank"` marked per row for training | aerodeck `sample_trusted` semantics |
+| S20 | How the quad wins | **Decided (user, 2026-12-05): only a truth 3D sphere-sphere collision. The quad must track and physically hit the fixed-wing; no proximity, cylinder, tripwire or shaping term may give it a win. Fixed-wing crashes/fouls stay fixed-wing losses but are reported apart from hits.** | user; §10.2 |
 
 ## 16. Requests to other owners
 
