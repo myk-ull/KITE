@@ -71,3 +71,36 @@ Pending. Record observed track rate, plan-to-motion lag, link-loss response and 
 ### C9. Joint check
 
 Pending. Record participants, observed height separation, outcome and video reference.
+
+## MacBook Pro setup
+
+Use Python 3.12 for the repository. On Apple Silicon with Homebrew installed:
+
+```sh
+brew install uv libusb
+uv python install 3.12
+cd /Users/macbeth/Documents/ChatGPT/Alloy
+uv sync --locked --python 3.12 --extra aero --extra data --extra dev --extra crazyflie
+```
+
+The [standalone Tello player](handover/README.md#standalone-tello-scripted-playback)
+uses the repo environment and the Mac's Wi-Fi connection to the Tello.
+The older manual GUI uses Windows network and keyboard APIs. Its separate
+Python package lists the GUI and djitellopy dependencies.
+
+For Crazyflie the extra installs cflib and Numba. Connect the USB Crazyradio
+and follow the [Crazyflie deployment runbook](../../external/cfsim/docs/deploy.md)
+for the firmware, Flow deck and preflight checks. From the repo root this
+radio scan sends no flight commands:
+
+```sh
+.venv/bin/python -c 'import cflib.crtp as c; c.init_drivers(); print(c.scan_interfaces())'
+```
+
+The Tello occupies Wi-Fi and the Crazyradio occupies USB. Ethernet or USB
+tethering can provide internet during a session. Install dependencies before
+joining the Tello network. If macOS requests Local Network access, permit the
+terminal application used for the session. Each controller has its own entry point.
+
+Installation references: [uv](https://docs.astral.sh/uv/getting-started/installation/)
+and [Bitcraze macOS setup](https://www.bitcraze.io/documentation/repository/crazyflie-lib-python/master/installation/install/).

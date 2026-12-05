@@ -33,8 +33,8 @@ def read_capture(path):
                 row = json.loads(line)
                 kind = row.get("kind", "state")
                 payload = row["payload"] if "kind" in row else {k: v for k, v in row.items() if k != "t"}
-                if kind not in ("state", "command", "reply") or not isinstance(payload, dict):
-                    raise ValueError("expected state, command or reply")
+                if kind not in ("state", "command", "reply", "plan") or not isinstance(payload, dict):
+                    raise ValueError("expected state, command, reply or plan")
                 t = row["t"]
                 if type(t) not in (float, int) or not math.isfinite(t):
                     raise ValueError("expected a finite capture timestamp")
@@ -49,14 +49,26 @@ def review(export, rows, config, recording, output):
     packets = [dict(payload, t=t) for kind, t, payload in events if kind == "state"]
     if not packets:
         raise ValueError("capture contains no state packets")
+    embedded = [event for event in events if event[0] == "plan"]
+    if len(embedded) > 1:
+        raise ValueError("review requires one playback session")
     start = config["plan_start_t"]
+    if embedded:
+        _, start, plan = embedded[0]
+        # Scripted capture includes the actual lead-in and the laptop start time.
+        played = plan["trajectory"]
+        if len(played) < len(rows) or played[-len(rows):] != rows:
+            raise ValueError("capture plan does not match the supplied simulator export")
+        rows = played
+        events.remove(embedded[0])
     tracks = reconstruct_track(packets, rows, plan_start_t=start, lag_s=config["lag_s"],
                                initial_pos_m=config["initial_pos_m"],
                                calibration=TelemetryCalibration(**config["calibration"]),
                                max_packet_gap_s=config["max_packet_gap_s"],
                                max_plan_error_m=config["max_plan_error_m"])
     events.insert(0, ("plan", start, {"trajectory": rows, "header": export["header"],
-                                      "review_settings": config}))
+                                      "review_settings": dict(config, plan_start_t=start),
+                                      **({"method": plan["method"]} if embedded else {})}))
     events.extend(("track", track.t, asdict(track)) for track in tracks)
     events.sort(key=lambda event: event[1])
     with FlightLog(output) as log:

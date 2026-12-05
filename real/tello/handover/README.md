@@ -106,5 +106,62 @@ timeouts. Commands sent without acknowledgement have `expects_reply=false`.
 The postflight review command can combine this capture with a time-aligned
 plan. A session without a corresponding plan still provides a raw flight log.
 
-Hardware checks C1–C9 are untested. Autonomous hardware playback and live
-quad consumption of TelloTrack are outside this offline rehearsal workflow.
+## Standalone Tello scripted playback
+
+Hardware checks C1–C9 are **untested**. This player operates one Tello.
+Use the separated-height handover and keep the quad grounded for this exercise.
+On a Mac join the Tello network in System Settings before flight. Close other
+clients using its state port. The player uses Python UDP sockets and runs
+independently of the Windows manual UI.
+
+Copy the [settings template](settings.template.json). Supply the measured
+room limits and fill the `flight` section. Dry-run validation prints the launch
+mark for the chosen method. It performs no network I/O.
+
+```sh
+.venv/bin/python -m real.tello.handover.scripted EXPORT.json SETTINGS.json --method velocity
+```
+
+- **Velocity** streams RC setpoints at approximately 20 Hz. For a moving first sample,
+  the player prepends a linear ramp of duration `lead_in_s` from hover. It computes
+  the required launch mark, checks the integrated motion against the fence, and
+  rejects disagreement with the supplied positions above `position_tolerance_m`.
+  Horizontal position during flight is open loop.
+- **Segments** sends one SDK `go` command for each consecutive waypoint pair. It
+  waits for the SDK reply before proceeding. The vehicle stops between segments.
+  Each pair must be directly representable within the SDK's distance and speed
+  ranges. Dense samples can be rejected. This mode uses straight segments,
+  including for polygonal approximations of curved paths.
+
+| Flight setting | Value to supply |
+|---|---|
+| `min_battery_pct`, `max_state_age_s` | C2 battery reserve and maximum acceptable telemetry age in seconds from the measured packet rate and gaps. |
+| `climb_speed_m_s`, `max_climb_time_s`, `height_tolerance_m` | Measured climb speed, allowed climb duration and start-height tolerance for the room. |
+| `landed_height_m` | Observed upper ToF reading when grounded, in metres. Use a flat floor at the surveyed room origin height. |
+| `command_timeout_s` | Measured deadline including completion time for the longest movement, takeoff or landing. |
+| `stick_per_m_s` | C3/C4 calibrated signed RC stick units per m/s in body right, forward and up order. |
+| `go_axis_signs`, `yaw_rad_per_degree` | C4 signed SDK coordinate directions for body forward, left and up, and signed conversion from SDK yaw degrees to room radians. |
+| `lead_in_s`, `position_tolerance_m` | Rehearsal lead-in duration and justified tolerance in metres for velocity integration against exported positions. |
+
+For a hardware check, fit guards, clear the flight volume, and place the Tello
+on the printed mark facing room +x. Supply a new log filename and confirm at
+the terminal prompt. The initial SDK checks record protocol version, battery,
+fresh state and grounded height. The player takes off, establishes start
+height, executes the script and requests landing. A new low ToF reading
+confirms the observed return to floor height. The Tello's onboard sensors
+do not independently verify its horizontal position.
+
+```sh
+.venv/bin/python -m real.tello.handover.scripted EXPORT.json SETTINGS.json --method velocity --fly --log FLIGHT.jsonl
+```
+
+During playback type `hold`, `land` or `emergency` and press Return.
+Hold ends the script and hovers until landing or emergency. Ctrl-C during
+playback requests landing. Emergency cuts motor power. Loss of state,
+low battery or a height violation ends playback and requests landing.
+If the link is lost, the laptop cannot guarantee delivery of a land command.
+
+The log contains the actual commanded plan, its monotonic start time, SDK events
+and raw state. Postflight review uses the embedded plan and start time after
+checking that the supplied export matches. Hardware method selection and all
+measured calibration values remain pending.
