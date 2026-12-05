@@ -31,6 +31,14 @@ def collect_batch(env, brains, steps, dagger):
     return [(stack_tokens(rows), torch.stack(actions)) for rows, actions in zip(tokens, labels, strict=True)]
 
 
+def squash(latent, side):
+    """Latent -> bounded action: radial tanh on the 3-D part, tanh on the fixed-wing speed (policy.brains)."""
+    from policy.brains import _radial_tanh
+
+    head = _radial_tanh(latent[..., :3])
+    return torch.cat((head, latent[..., 3:].tanh()), -1) if side == "fixedwing" else head
+
+
 def fit(brain, optimizer, batch, minibatches):
     tokens, actions = batch
     device = actions.device
@@ -44,7 +52,9 @@ def fit(brain, optimizer, batch, minibatches):
         losses, entropies = [], []
         for step, target in enumerate(targets.unbind(0)):
             distribution, _, memory = brain.act(token_step(selected, step), memory)
-            losses.append((distribution.mode() - target).square().mean())
+            # Compare in the bounded action space: teacher commands at a limit (e.g. the quad's full Goal speed)
+            # map to atanh(1 - eps) ~ 8.7 in latent space, which made the latent MSE ill-conditioned.
+            losses.append((squash(distribution.mode(), brain.side) - squash(target, brain.side)).square().mean())
             with torch.no_grad():
                 entropies.append(distribution.entropy().mean())
         loss = torch.stack(losses).mean()
