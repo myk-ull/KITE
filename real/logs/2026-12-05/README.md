@@ -53,3 +53,9 @@ measure) at ~0.7–1.0 m. In `_1m_tape` the moves were done one prompt early: re
 7. **Flow-deck scale is still open**: the hand test says ~1.9× long, the one measured landing (0.5 m/s circle)
    ~1.4×, and the circles looked roughly right size by eye. Needs a measured flight before any correction.
 8. **Radio**: link_slow warnings on most flights from 14:10; one safety landing from a 106 ms telemetry gap.
+
+## Video
+
+`20261205-150908_ui_student/overlay/preview_real_plus_sim.mp4`: the 15:09 figure-8 (3 × 1.5 m at 0.5 m/s, MLP #2,
+radio channel 50) filmed on a phone, with the sim twin drawn over it (`external/cfsim/viz/sim_replay.py`: the sim flies
+the same marker with the same timing). Only the video is here so far; that flight's log is not yet in this folder.
