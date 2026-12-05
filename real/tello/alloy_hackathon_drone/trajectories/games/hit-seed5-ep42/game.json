@@ -1,0 +1,50 @@
+{
+ "source": "real/tello/alloy_hackathon_drone/trajectories/games/hit-seed5-ep42/recording",
+ "outcome": "tagged",
+ "t_end_s": 9.290000000000001,
+ "seed": 5,
+ "episode": [
+  42,
+  0
+ ],
+ "design_hash": "b482e83312031851",
+ "scale": "room metres = game metres / 50; time unchanged",
+ "room_frame": "origin at the stage floor centre, the same axes for both drones (tape them on the floor)",
+ "tello_takeoff_mark_room_m": [
+  -1.009,
+  0.472
+ ],
+ "tello_start_room_m": [
+  -1.009,
+  0.472,
+  1.65
+ ],
+ "crazyflie_takeoff_mark_room_m": [
+  1.007,
+  -0.663
+ ],
+ "crazyflie_start_height_m": 0.781,
+ "crazyflie_hold_s": 3.0,
+ "crazyflie_lead_s": 0.45,
+ "tello_height_range_m": [
+  1.65,
+  1.748
+ ],
+ "tello_speed_range_m_s": [
+  0.287,
+  0.344
+ ],
+ "crazyflie_height_range_m": [
+  0.781,
+  1.767
+ ],
+ "crazyflie_max_target_speed_m_s": 0.5,
+ "closest_centre_distance_room_m": 0.109,
+ "events": [
+  {
+   "t": 9.29,
+   "body": "quad",
+   "event": "tagged"
+  }
+ ]
+}
