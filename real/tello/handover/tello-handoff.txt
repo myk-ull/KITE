@@ -1,0 +1,260 @@
+TELLO HANDOFF: SCRIPTED FLIGHT AND POSITION REPORT
+Project: airleague. Team: The MLPs. Date: Saturday 5 December.
+Written in ASD-STE100 style. Repository: github.com/myk-ull/airleague, folder real/tello/.
+
+
+1. PURPOSE
+
+1.1 This document tells the Tello team what to build, what to measure and what to report.
+1.2 The Tello flies a path from the simulator. The path is the last part of a simulated fixed-wing flight.
+1.3 The Tello also reports its position to the computer. The Crazyflie software uses this position.
+1.4 The Tello does not react to the Crazyflie. It flies its script only (open loop).
+1.5 Current status: the Tello flies. It obeys commands from the computer.
+
+
+2. HOW THE TELLO FITS IN THE SYSTEM
+
+2.1 The simulator trains two software pilots: one for the fixed-wing and one for the quad.
+2.2 After training, we select one good simulated flight.
+2.3 The simulator exports the fixed-wing path of that flight to a trajectory file.
+2.4 Your software converts the trajectory file to room coordinates.
+2.5 The Tello flies that path in the room.
+2.6 At the same time, your software sends the Tello position to the Crazyflie software 10 times each second or more.
+2.7 The Crazyflie (the quad) uses this position to follow and tag the Tello.
+2.8 All of this runs in one program on one laptop. Thus the Tello data and the Crazyflie data use the same clock.
+2.9 The Crazyflie never receives Tello data directly. The laptop does all the conversion.
+
+
+3. WORK ORDER
+
+Do these work packages in this sequence. Each package has a section below.
+
+3.1 Safety and room setup (section 5 and section 6).
+3.2 Network setup (section 7).
+3.3 Basic measurements on the Tello (section 11, checks C1 to C5).
+3.4 The position report, TelloTrack (section 9).
+3.5 The path player and the two flight methods (section 10, checks C6 and C7).
+3.6 The log files (section 12).
+3.7 The joint check with the Crazyflie team (check C9).
+3.8 The final choreography of the selected flight (section 13).
+
+
+4. RULES FOR THE WORK
+
+4.1 Put all Tello code in the folder real/tello/. Other teams do not change this folder.
+4.2 Do not change files in other folders. Ask the owner of that folder.
+4.3 Codex writes the code. Give Codex a clear brief: the goal, the interfaces, and the result that you must get.
+4.4 Read AGENTS.md in the repository before you start. It gives the rules for all agents.
+4.5 Do not write unit test files. Do the flight checks in section 11.
+4.6 Use the words "fixed-wing" and "quad". Do not use military words.
+4.7 Do not add speed limits or other limits without a source. Each limit must come from the Tello SDK, the room, or a decision in docs/plan-tasks.md.
+4.8 Work on a branch with the name format <your-name>/<topic>. Merge to main with a pull request.
+
+
+5. SAFETY
+
+WARNING: Propellers that turn can cause injury. Keep all persons out of the flight area during flight.
+WARNING: Install the propeller guards before each flight.
+WARNING: The "emergency" command stops the motors immediately. The Tello falls. Use it only to prevent injury.
+CAUTION: Use the "land" command to stop a flight in all other conditions.
+CAUTION: Do not fly with a damaged or swollen battery.
+
+5.1 Keep the Tello at 1.3 m height or higher during a path. The Crazyflie flies at 1.0 m or lower. This separation prevents a collision.
+5.2 Keep the Tello inside the room fence. Your software must reject a path that goes outside the fence.
+5.3 Assign one person to each kill key: one for the Tello and one for the Crazyflie.
+5.4 Do not stand under the Tello.
+
+
+6. ROOM SETUP
+
+6.1 Put the textured mat on the floor. The Tello and the Crazyflie both need a textured floor to hold position.
+6.2 Make sure that the light in the room is bright and constant.
+6.3 Put a tape mark at the center of the room on the floor. This is the room origin.
+6.4 Put tape along the room x axis (forward) and the room y axis (left) from the origin.
+6.5 Put a tape mark for the Tello takeoff point. Draw an arrow on it. The arrow points along room +x.
+6.6 Put a tape mark for the Crazyflie takeoff point.
+6.7 Measure the position of each takeoff mark from the origin. Measure to 1 cm.
+6.8 Measure the room ceiling height.
+6.9 Record these values in the frames configuration. Tell Michael and Ethan the values.
+
+
+7. NETWORK SETUP
+
+7.1 The Tello makes its own Wi-Fi network. Connect the laptop to this network.
+7.2 The laptop sends commands to the Tello on UDP port 8889.
+7.3 Send "command" first. The Tello then sends its state to the laptop on UDP port 8890.
+7.4 When the laptop uses the Tello Wi-Fi, it has no internet through Wi-Fi. Use a USB Wi-Fi adapter, ethernet, or phone USB tethering for internet.
+7.5 The Crazyflie radio is a USB device. The Tello Wi-Fi does not affect it.
+7.6 Run the Tello link and the Crazyflie link in the same program on the same laptop.
+
+
+8. COORDINATE FRAMES AND SCALE
+
+8.1 Room frame: the origin is on the floor at the room center. x points forward. y points left. z points up. Unit: meter.
+8.2 Game frame: the simulator frame. It has the same origin and the same axis directions as the room frame.
+8.3 Length scale: 1 m in the room is 50 m in the game.
+8.4 Time scale: 1 s in the room is 1 s in the game.
+8.5 Thus, to convert game values to room values, divide positions by 50 and divide velocities by 50. Do not change time.
+8.6 Tello takeoff frame: the Tello measures from its takeoff point. Its forward direction at takeoff is its +x.
+8.7 To convert from the Tello takeoff frame to the room frame, add the takeoff mark position (step 6.7).
+8.8 Do not assume the axis signs of Tello commands. Measure them (check C4).
+8.9 The shared conversion code is in contracts/frames.py. Use it. Do not write a second copy.
+
+
+9. OUTPUT: THE POSITION REPORT (TelloTrack)
+
+9.1 Your software must publish one TelloTrack message for each Tello state packet.
+9.2 Put each message in a buffer that holds only the latest value. The Crazyflie software reads this buffer.
+9.3 A read from the buffer must not wait. The Crazyflie control loop runs at 100 Hz and must not stop.
+9.4 Each TelloTrack message has these fields:
+    t: the time when the state packet arrived. Use the laptop monotonic clock. Unit: second.
+    pos: position x, y, z in the room frame. Unit: meter.
+    vel: velocity x, y, z in the room frame. Unit: meter per second.
+    yaw: heading in the room frame. Unit: radian.
+    height_tof: height from the downward distance sensor. Unit: meter.
+    source: "plan", "deadreckon" or "camera". It tells where pos and vel came from.
+    plan_error: dead-reckoned position minus plan position. Unit: meter.
+    battery_pct: battery charge. Unit: percent.
+    flying: true or false.
+    link_age_s: time since the last state packet. Unit: second.
+    ok: false if the state stream is old or a check failed.
+9.5 The standard Tello does not report x and y position. It reports velocity and height only.
+9.6 Thus, the default source is "plan": the commanded path, moved later in time by the measured lag (check C8).
+9.7 Integrate the reported velocity to get a dead-reckoned position. Use it only to calculate plan_error.
+9.8 If plan_error becomes large, set ok to false. Record the value. Tell the Crazyflie team.
+9.9 Optional upgrade: a camera above the room and a marker on each drone give the true position. Then source is "camera".
+
+
+10. INPUT: THE TRAJECTORY FILE AND THE PATH PLAYER
+
+10.1 The simulator writes the trajectory file with the tool sim/scenario.py.
+10.2 The file is JSON. It has three parts: "header", "frame" (the value is "game"), and "trajectory".
+10.3 Each trajectory row has 7 values: t, x, y, z, vx, vy, vz. Positions are in game meters. Velocities are in game meters per second. t is in seconds.
+10.4 The file contains only the part of the flight that is inside the room area.
+10.5 Convert each row to the room frame (step 8.5).
+10.6 Before flight, do these checks on the converted path:
+    a. Make sure that each point is inside the room fence.
+    b. Make sure that each height is 1.3 m or more.
+    c. Make sure that each height is below the ceiling height minus your clearance. Record the clearance that you use and the reason.
+    d. Make sure that each speed is in the range of the Tello command that you use (Tello SDK).
+10.7 If a check fails, do not fly the path. Do not change the values to make them fit. Send the file and the failed check to the simulator owner.
+10.8 The path player must do these functions:
+    Connect: send "command". Make sure that the reply is "ok". Read "sdk?" and "battery?". Record the SDK version.
+    Keep alive: send a query every few seconds when the Tello is idle. A copy of the SDK guide says that the Tello lands after 15 s with no command. Measure this (check C8).
+    Preflight: make sure that the battery is above your limit (check C2), the state stream is current, and the Tello is on its mark.
+    Takeoff and climb: go to the start point of the path, at 1.3 m or higher.
+    Lead-in: start from hover. Increase speed to the start velocity of the path.
+    Play: follow the path.
+    Hold: stop and hover on request or after a fault.
+    Land: land at the end, on request, on low battery, or when the state stream stops.
+    Emergency: on a separate key only (section 5).
+10.9 There are two methods to fly a path. Do check C6 and check C7 with both methods. Then select one method.
+    Method A, segments: send "go x y z speed" and "curve" commands. The Tello holds position on each segment. This is more accurate. The Tello stops between segments.
+    Method B, velocity stream: send "rc" velocity commands at approximately 20 Hz, from the path velocity. This is smoother. Position errors are not corrected.
+10.10 SDK ranges for "go": x, y and z from -500 to 500 cm, speed from 10 to 100 cm/s. Do not send a "go" where x, y and z are all between -20 and 20 cm.
+
+
+11. CHECKS (DO THEM IN THIS SEQUENCE)
+
+For each check, record the date, the battery, the method, the numbers, and a video if possible.
+
+C1. State stream.
+    1. Put the Tello on the ground. Connect.
+    2. Record the state stream for 60 s.
+    3. Record the real rate of the state packets (packets each second).
+    4. Record all field names and example values.
+
+C2. Hover drift.
+    1. Take off and hover at 1.3 m over the mat for 30 s.
+    2. Measure the movement in x, y and z with the tape marks.
+    3. Record the battery percent at the start and at the end. Calculate the percent used each minute.
+    4. Set your low-battery limit from this value. Record the limit and the reason.
+
+C3. Velocity units.
+    1. Send one constant "rc" forward command for a known time.
+    2. Measure the distance on the tape.
+    3. Integrate the reported velocity (vgx) for the same time.
+    4. Compare the two distances. Record the unit and the scale of vgx.
+
+C4. Axis signs.
+    1. Send "go" with +x only. Record the direction of movement in the room.
+    2. Do the same for +y and +z.
+    3. Send "cw" with a small angle. Record the direction of rotation.
+    4. Write the conversion from Tello axes to room axes.
+
+C5. Command lag.
+    1. Record a video of the Tello and the laptop screen at the same time.
+    2. Send a movement command.
+    3. Measure the time from the command to the first movement.
+    4. Record the lag.
+
+C6. Straight path.
+    1. Make a 2 m straight path at 0.36 m/s, at 1.3 m height.
+    2. Fly it with method A. Then fly it with method B.
+    3. Measure the position error at the middle and at the end.
+    4. Record a video. Record which method is smoother.
+
+C7. Curved path.
+    1. Get a trajectory file from the simulator owner.
+    2. Convert it and do the checks in step 10.6.
+    3. Fly it with method A. Then fly it with method B.
+    4. Measure the errors as in C6. Select the better method. Record the reason.
+
+C8. TelloTrack and command loss.
+    1. Publish TelloTrack while the Tello flies a path.
+    2. Plot it live on the laptop.
+    3. Measure the lag between the plan position and the real movement. Use this lag in step 9.6.
+    4. Hover the Tello. Stop all commands. Record what the Tello does and after how many seconds.
+
+C9. Joint check with the Crazyflie team.
+    1. Do this check with Ethan.
+    2. The Tello flies a path at 1.3 m or higher.
+    3. The Crazyflie follows the TelloTrack position at 1.0 m or lower.
+    4. Record the result and a video. This is gate G2 in docs/plan-tasks.md.
+
+
+12. LOG FILES
+
+12.1 Write one log file for each flight.
+12.2 Include these items, each with its laptop time:
+    a. Each state packet with all its fields.
+    b. Each command sent and the reply.
+    c. The converted path (the plan).
+    d. Each TelloTrack message.
+12.3 Use the shared log schema in contracts/log_schema.py. Ethan converts logs to Parquet and sends them to Alloy (folder real/logs/).
+12.4 Give each log file a name with the date, the time, the check number and the method. Example: 20261205-1430_C6_methodA.
+
+
+13. FINAL CHOREOGRAPHY
+
+13.1 The simulator owner sends the trajectory file of the selected flight.
+13.2 Convert it and do the checks in step 10.6.
+13.3 Add a lead-in from hover to the start velocity.
+13.4 Fly it with the selected method.
+13.5 Do three good rehearsals before the demonstration.
+13.6 Keep one fully charged battery for the demonstration.
+
+
+14. WHAT TO REPORT
+
+14.1 Write your results in real/tello/README.md. Add one section for each check.
+14.2 Report these values to the team as soon as you have them:
+    a. The state rate (C1).
+    b. The hover drift and the battery use (C2).
+    c. The vgx unit and scale (C3).
+    d. The axis conversion (C4).
+    e. The command lag (C5 and C8).
+    f. The selected flight method and its errors (C6 and C7).
+    g. The Tello behavior after command loss (C8).
+14.3 If a value differs from this document, the measured value is correct. Update this document.
+
+
+15. CONTACTS AND INTERFACES
+
+15.1 Crazyflie software and the joint check: Ethan (folders real/crazyflie/, real/live/, real/logs/).
+15.2 Trajectory files: the simulator owner (folder sim/, tool sim/scenario.py).
+15.3 Frames, scale, height bands and message formats: Michael (folder contracts/, document docs/plan-tasks.md).
+15.4 Full background: docs/plan-tello.md, docs/plan-tasks.md and docs/plan-sim.md.
+
+
+

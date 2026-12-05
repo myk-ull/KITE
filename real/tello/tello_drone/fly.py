@@ -44,7 +44,8 @@ def _relaunch_in_library_venv() -> None:
         os.execv(str(venv_python), [str(venv_python), str(Path(__file__).resolve()), *sys.argv[1:]])
 
 
-_relaunch_in_library_venv()
+if __name__ == "__main__":
+    _relaunch_in_library_venv()
 
 from PIL import Image, ImageTk
 
@@ -77,8 +78,8 @@ _HELD_KEYS = {
 
 
 class FlyWindow:
-    def __init__(self) -> None:
-        self.flyer = TelloFlyer()
+    def __init__(self, *, flight_log=None) -> None:
+        self.flyer = TelloFlyer(flight_log=flight_log)
         self._keys: set[str] = set()
         self._mouse = {"lr": 0, "fb": 0, "ud": 0, "yaw": 0}
         self._wifi_busy = False
