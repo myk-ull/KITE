@@ -15,6 +15,7 @@ from .pool import (
     DeckSlots,
     DesignRejected,
 )
+from .residual import ResidualConfig, ResidualPilot
 
 __all__ = [
     "DEFAULT_BANK",
@@ -36,4 +37,6 @@ __all__ = [
     "Pilot",
     "PilotConfig",
     "PoolConfig",
+    "ResidualConfig",
+    "ResidualPilot",
 ]
