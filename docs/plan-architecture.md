@@ -1,3 +1,11 @@
+> **Superseded (Sat 5 Dec).** Kept for history; current plan: [plan-tasks.md](plan-tasks.md), simulator:
+> [plan-sim.md](plan-sim.md). Replaced here: the 3-DOF fixed-wing (now full 6-DOF), the ±70 m arena and room-sized
+> game (now full engagement at real scale over real terrain), the fixed-wing speed cap (dropped), self-play as a
+> stretch (now the plan of record), radar corruption (dropped), the module layout and the framing.
+> **Still in force** (referenced from other docs): truth for outcomes while each vehicle sees its own estimate;
+> scale room ↔ game ×50 in length, ×1 in time (D2, now plan-tasks P1); height bands Tello ≥ 1.3 m, Crazyflie
+> ≤ 1.0 m in the room (D3, now plan-tasks P2); every quad Goal passes `goal_guard()`.
+
 # plan-architecture.md: how everything fits (hackathon, Sat 5 Dec)
 
 One page that every module owner works from. If you change an interface, change it here first.

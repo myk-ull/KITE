@@ -1,183 +1,170 @@
-# plan-tasks.md: the full ordered task list (Sat 5 Dec, build 10:30–18:30)
+# plan-tasks.md: decisions, status and the ordered task list (Sat 5 Dec, build 10:30–18:30)
 
-The master list: every task, in order, with who owns it, what it depends on, what was agreed, and what "done" means.
-Detail lives in the specs it links to; this page is the order and the agreements.
+The master page: what was decided, what exists, and every remaining task in order. Detail lives in the specs; this
+page is the order and the agreements. Index of all docs: [README.md](README.md). How agents work: [AGENTS.md](../AGENTS.md).
 
-Repo layout and owners: [README](../README.md) · Specs: [plan-aerodeck.md](plan-aerodeck.md) (airframe surrogate) · [plan-tello.md](plan-tello.md) (Tello) ·
-[plan-architecture.md](plan-architecture.md) (data flow, contracts; parts superseded, see section 2) ·
-[aerodeck/REPORT.md](../aerodeck/REPORT.md) (overnight results) · `docs/intercept.md` on `origin/intercept/stage0`
-(Ethan's Crazyflie-vs-Crazyflie game).
+Status: **DONE** · **IN PROGRESS** · **TODO** · **DECIDE** (needs a decision first) · **DEFERRED**.
 
-Status: **DONE** · **IN PROGRESS** · **TODO** · **DECIDE** (needs a decision before the task can start).
-
-## 1. Ground rules (agreed)
-1. **Claude orchestrates, Codex writes all code.** Claude writes specs and briefs, reviews every diff, runs the tests
-   and judges the gates. Nobody hand-writes module code.
-2. **No arbitrary caps.** Performance (speed, climb, turn, stall) emerges from the physics. Every bound names its
-   source: physics, a real part's datasheet, a published standard, the aircraft class, or a real hardware limit.
-3. **One owner per folder; lanes meet only through the shared contracts** (`contracts/`: messages, frames,
-   `goal_guard()`). If a contract changes, it changes in the spec first.
-4. **Sim and real build observations with the same code.** Sim-to-real lives only in the Crazyflie low level.
-5. **Every run is logged in one schema** (sim and real), so Alloy can compare them.
+## 1. Ground rules (agreed; full text in AGENTS.md)
+1. **Claude orchestrates, Codex writes all code.** Claude writes specs and briefs, reviews, commits and judges gates.
+2. **No arbitrary caps.** Performance emerges from the physics; every bound names its source (physics, a datasheet,
+   a published standard, the aircraft class, a real hardware limit, or a decision recorded here). No source → `OPEN`.
+3. **Neutral framing.** "The fixed-wing" reaches the marker; "the quad" tags the fixed-wing.
+4. **One owner per folder; folders meet only through `contracts/` and each other's `api.py`.**
+5. **Sim and real build observations with the same code.** Sim-to-real lives only in the quad's low level.
+6. **GPU training stack is PyTorch** (Antioch RTX Pro 6000, aether RTX 3090). No numpy, numba or per-env Python loops in
+   `reset`/`step`.
+7. **No tests during the hackathon** (user); running code end to end once to show it works is fine.
+8. **Everything needed to reproduce goes in git** (terrain, deployed surrogate checkpoint, design banks).
 
 ## 2. Decision log
 
 ### Agreed
-| # | Decision | Notes |
+| # | Decision | Where |
 |---|---|---|
-| A1 | **Full 6-DOF fixed-wing sim** | Supersedes `plan-architecture.md` D1 (3-DOF). The aerodeck runtime already has a reference 6-DOF (`aerodeck/runtime/dynamics.py`, `sim.py`) |
-| A2 | **Airframes come from the aerodeck surrogate** | Design vector → full deck (static, rate, control tables + exact mass, inertia, powertrain) → trim, linearisation, LQR gains, flyability labels, on the GPU. Built overnight (v0, see section 3) |
-| A3 | **RL samples airframes only inside the trust region** | `deck.trusted` (spec §8.4): untrusted designs are resampled at reset |
-| A4 | **The fixed-wing policy flies control surfaces + throttle** | The per-design LQR gains in the deck are its teacher's inner loop |
-| A5 | **The Crazyflie low level stays MLP #2, unchanged** | A brain on top outputs Goals (position + velocity); `goal_guard()` clamps them. Goal velocity ≤ 0.5 m/s room: MLP #2's trained limit, a real-hardware bound |
-| A6 | **The Tello flies a scripted path from the sim, open loop, and reports `TelloTrack`** | Translation layer on the laptop, one direction only (Tello → room frame → Crazyflie's target). `plan-tello.md` |
-| A7 | **Training on GPU in PyTorch**: Antioch RTX Pro (without Isaac Sim) and aether's 3090 | numpy never in the training loop; skysim is reference only |
-| A8 | **Teacher first, then RL with a verifiable outcome, then evals run asynchronously** | Checkpoints and eval results synced back to the laptop |
-| A9 | **Alloy is the sim-to-real tool** | Sim and real runs uploaded in the same schema |
-| A10 | **No attacker speed cap** | `plan-architecture.md` D6 dropped (rule 2) |
-| A11 | **Self-play is the plan of record, not a stretch: it is the edge** | Supersedes `plan-architecture.md` D7. Section 4a |
-
-### Agreed Sat morning (P1–P5)
-| # | Decision | Agreed |
-|---|---|---|
-| P1 | Engagement scale | Train the full engagement at real scale; in the sim, the quad is the Crazyflie + MLP #2 response scaled ×50 in length, ×1 in time (25 m/s). On stage, the room shows the final ~170 m at 1:50 |
-| P2 | Framing and game rules | You want away from defence framing. Neutral roles: **fixed-wing** (reaches a marker) and **quad** (tags the fixed-wing first). Rules from the review stay as proposals: tag = 25 m horizontal (0.5 m room); reach = 7.5 m horizontal; a no-go zone round the marker for the quad (stops it parking there); height bands Tello ≥ 1.3 m, Crazyflie ≤ 1.0 m room |
-| P3 | Brain | Same architecture both sides; 10 Hz; context 32 ticks; GRU first, transformer if the GRU learns. Ablate memory, context, rate |
-| P4 | Team split | Ethan: Crazyflie · Teammate A: Tello + choreography + first-pass market research · Teammate B: sim + training (critical path) · Michael: structure, aerodeck follow-ups, pitch |
-| P5 | Co-design loop | Outer loop (CMA-ES or MAP-Elites) over design vectors inside the trust region; fitness from the game; shortlist confirmed with truth decks |
+| A1 | Full 6-DOF fixed-wing | plan-sim §6 |
+| A2 | Airframes come from the aerodeck surrogate (design vector → full flight model on the GPU) | plan-aerodeck |
+| A3 | Only trusted, flyable (tier-1) airframes are flown | plan-aerodeck §8.4, plan-sim §6.1 |
+| A5 | The real quad's low level stays MLP #2, unchanged; Goals pass `goal_guard()` (0.5 m/s room: MLP #2's trained limit) | plan-quad |
+| A6 | The Tello flies a scripted path from the sim, open loop, and reports `TelloTrack`; translation on the laptop, one direction | plan-tello |
+| A7 | Training in PyTorch on Antioch's RTX Pro 6000 and aether's 3090; no Isaac Sim | AGENTS.md |
+| A8 | Teacher first, then RL with an outcome judged on truth, evals run asynchronously | §5 |
+| A9 | Alloy is the sim-to-real comparison tool; sim and real logs share one schema | `contracts/log_schema.py` |
+| A10 | No fixed-wing speed cap | rule 2 |
+| A11 | **Self-play is the plan of record: it is the edge** | §5 |
+| A12 | No radar or sensor corruption | plan-sim §10.5 |
+| P1 | Full engagement at real scale; room ↔ game ×50 in length, ×1 in time | plan-sim §8 |
+| P2 | Rules: tag 25 m horizontal (0.5 m room), reach 7.5 m horizontal, no-go zone round the marker for the quad, height bands (Tello ≥ 1.3 m, Crazyflie ≤ 1.0 m room) | plan-sim §10 |
+| P3 | Same brain architecture both sides, 10 Hz; GRU first, transformer if the GRU learns; ablate memory, context, rate | §4 policy lane |
+| P5 | Co-design: outer loop over design vectors inside the trust region; fitness from the game; winners confirmed with truth decks | §4 train lane |
+| P6 | **Both sides are two-tier: a 10 Hz brain outputs Goals (position + velocity); a frozen low level flies them.** Self-play trains the brains only | plan-sim §9 (the sim is built on it) |
+| S1–S19 | Simulator decisions; user-decided: S2 terrain = Blue Mountains (GLO-30), S6 episode ends on leaving the model's grid, S7 crash at limit load +3.8 g / −1.52 g, S12 reproducible data in git | plan-sim §0, §15 |
+| Q1 | Quad model = hybrid: MLP #2 ported exactly to PyTorch + reduced 100 Hz plant fitted from cfsim + ported Flow-deck estimate model with the real scale error | plan-quad §5 (other calls Q2–Q10: plan-quad §8) |
 
 ### Proposed, needs a yes
 | # | Decision | Proposal |
 |---|---|---|
-| P6 | **Self-play happens at the brain level; the low levels are frozen** | Both sides are two-tier and match: brain at 10 Hz outputs Goals; low level turns Goals into actuation. Quad low level = MLP #2 (sim: `cf_model`). Fixed-wing low level = a surface + throttle MLP trained separately to track Goals (imitating each airframe's LQR, then RL on tracking), then frozen. Self-play then searches strategy, not flying skill, which is what makes it fit in an afternoon |
+| P7 | Fixed-wing pilot that flies every airframe | Pilot = that airframe's own LQR (exact, from its deck) + an MLP correction conditioned on the airframe (design vector + deck numbers: mass, inertia, control power, trim speed). Trained across the whole trusted bank, never one airframe; judged on held-out airframes against plain LQR. Zero correction = plain LQR, the fallback |
 
-## 3. What already exists (start of day)
+### Superseded
+P4 (four-person split): the team is six; lanes are assigned later. `plan-architecture.md` (3-DOF, old framing) is
+kept for history only; what still holds from it is listed at its top.
+
+## 3. Status (Sat midday)
 | Piece | Status | Where |
 |---|---|---|
-| aerodeck v0: grammar, analytic mass + powertrain, real-parts catalogue, AeroBuildup generator, 3 anchors | **DONE** | `aerodeck/`, branch `aerodeck/v0` (local only) |
-| Dataset `bulk1`: 90,112 designs | **DONE** | aether `~/cfsim-aerodeck/data/bulk1` |
-| Surrogate: 5-member ensemble, log-drag head (v2) | **DONE** | aether `production-drag.pt` |
-| Runtime: `DeckBuilder.build` (138 ms for 4,096 on the 3090; target 100 ms), trim, LQR, labels | **DONE, close to target** | `aerodeck/runtime` |
-| Profiles of 190k designs (labels, descriptors, uncertainty); top designs checked with truth | **DONE** | aether `~/cfsim-aerodeck/data/profiles` |
-| Trust region (spec §8.4) | **IN PROGRESS** (uncommitted `aerodeck/runtime/trust.py`) | |
-| Crazyflie-vs-Crazyflie game, observations, replay viewer (Ethan) | **DONE** | `origin/intercept/stage0` |
-| Crazyflie drift tests: 0.7 m moves landed up to 164 cm | **Open problem** | commits `f805de2`…`64a6fd7` |
-| Airframe canary (prototype) | **Superseded** by aerodeck | `intercept/airframe/` |
+| aerodeck: surrogate, GPU runtime (trim, LQR, labels), trust region, all-layout checkpoint | **DONE** | `aerodeck/`, `aerodeck/checkpoints/` |
+| Design bank v0: 32,714 airframes at site density, 41,517 at sea level, all six layouts | **DONE** | `fixedwing/bank/` |
+| Bank checked against full aerodynamics (truth-confirmed bank) | **IN PROGRESS** | `fixedwing/bank/truth.py` |
+| Airframe gallery: 16 airframes, PNG + 3D viewer | **DONE** | `aerodeck/validate/reports/bank_gallery/` |
+| Terrain: Blue Mountains (GLO-30, 30 m) + flat fallback, GPU heightmap | **DONE** | `sim/terrain/` |
+| **Sim core v0**: `GameEnv`, 100 Hz physics, 10 Hz Goals, fixed-wing 6-DOF + LQR pilot + limits, quad stub, auto-reset, logs, replays | **DONE** | `sim/`, `fixedwing/`, `quadcopter/stub.py` |
+| Sim speed on the 3090: 2,761 sim-seconds per wall-second at 4,096 envs; 11,001 at 16,384 (110k brain decisions/s) | **Measured** | `sim/README.md` |
+| Contracts: draft messages, frames, `goal_guard()`, log schema | **Draft** | `contracts/` |
+| Sim rewards and play-restricting rules (bands, no-go zone, fouls) | **DEFERRED** from v0 | plan-sim §0, §10 |
+| Antioch: CLI, sign-in, setup notes | **DONE**; first GPU run **IN PROGRESS** (sim session) | `AGENTS.md` |
+| Quad model: MLP #1/#2 in PyTorch (exact match to cfsim, max diff 0.0007°) | **DONE** | branch `michael/quad-plan` |
+| Quad model: data generator, plant + estimate model, fit, validation | **IN PROGRESS** (jobs J2, J4; then J5, J6) | plan-quad §7 |
+| Flight card for MLP #2 on the real drone | **DONE**; Ethan flying, logs not pushed yet | `docs/flight-card-mlp2.md` |
+| Policy: observations, brains, teachers | **TODO: next** | §4 policy lane |
+| Training: league, evals, co-design | **TODO** | §4 train lane |
+| Tello | **TODO** | plan-tello |
 
-Known aerodeck limits that matter for RL (REPORT.md): accuracy fails some pre-registered bars (Cmα sign 98.4 % vs
-99 %, neutral point p95 25.7 % MAC on all designs, 6.5 % on trimmable ones); canards extrapolate badly; generator
-vs reality: control power 2–4× high, CD0 2–3× low, Clβ of swept flying wings far too small; speed grid tops at
-32 m/s (max level speed censored for 26 %). Only 3 % of random designs pass tier 1, almost all conventional.
+Known aerodeck limits that matter for RL (`aerodeck/REPORT.md`): some pre-registered accuracy bars missed; canards
+extrapolate badly; generator vs published data: control power 2–4× high, CD0 2–3× low, Clβ of swept flying wings far
+too small; only ~3 % of random designs pass tier 1, so airframes come from the bank, not uniform samples.
 
-## 4. Tasks, in order
+## 4. Remaining tasks, in order
 
-### Phase 0: setup and contracts (by 11:30). Everything else waits on 0.2.
-| ID | Task | Owner | Depends on | Done when | Status |
-|---|---|---|---|---|---|
-| 0.1 | **Repo hygiene**: commit or park the in-flight aerodeck changes; put the plan docs on one branch; decide whether to push `aerodeck/v0` | Michael (Claude) | | every lane pulls one branch | **DECIDE** |
-| 0.2 | **Freeze contracts v0**: `Track`, `Goal`, `Static` (with the design vector), `Token`, `Outcome`; `frames.py` (room ↔ game ×50, each drone's takeoff frame); `goal_guard()`; `CONTRACT_VERSION`. Neutral role names | Michael → Codex | P1, P2 | stubs import and run in every lane | **TODO** |
-| 0.3 | **Room**: measure it, set `RoomConfig`, tape origin + axes + both takeoff marks, lay the mat | Ethan + Teammate A | | positions written into `frames.py` config | **TODO** |
-| 0.4 | **Compute**: Antioch login, `antioch init`, GPU smoke test once unlocked; check files come back; aether reachable | Teammate B | | a PyTorch job runs on each GPU and its output reaches the laptop | **TODO** |
-| 0.5 | **Kit**: Tello bought, all batteries charged, prop guards on | Teammate A | | | **TODO** |
-
-### Lane E: Crazyflie (Ethan)
+### Lane: contracts (first; everything codes against them)
 | ID | Task | Depends on | Done when | Status |
 |---|---|---|---|---|
-| E0 | **Fix the Flow-deck scale error** (drone travelled ~2.2× what it measured) | 0.3 | taped moves match the estimate; error reported | **TODO, first** |
-| E1 | **First real MLP #2 flight**: follow a scripted moving target | E0 | flight log + error vs target | **TODO** |
-| E2 | **Fit `cf_model`**: Goal → response, outputs truth and the drone's estimate; from cfsim rollouts, then checked on real logs | E1, E4 | model file + sim-vs-real error report | **TODO** |
-| E3 | **Bridge, Crazyflie side**: self Track from the runner's logs; non-blocking target function with extrapolation; `goal_guard()`; takeoff-frame transform; brain in its own thread | 0.2 | runs against a fake `TelloTrack` | **TODO** |
-| E4 | **Datalog**: `flight.npz` → Parquet, uploads to Alloy, sim and real in one schema | | one real and one sim run compared in Alloy | **TODO** |
-| E5 | **Integration with the Tello** (test T9): Crazyflie follows `TelloTrack` in its height band | E1, E3, T-lane T7 | gate **G2** | **TODO** |
-| E6 | **Live run** with the trained brain; kill switches rehearsed | E5, S8 | gate **G5** | **TODO** |
+| C1 | **Freeze contracts v0** from the draft: `Goal`, `Track`, `Static` (with the design vector), `Outcome`, frames (room ↔ game ×50; each drone's takeoff frame), `goal_guard()`, log schema, `CONTRACT_VERSION` | policy lane PL1 (the Goal and observation needs) | the sim, quad model and bridge all import it | **TODO** |
 
-### Lane T: Tello (Teammate A), spec `plan-tello.md`
+### Lane: low levels (frozen before any brain is trained)
 | ID | Task | Depends on | Done when | Status |
 |---|---|---|---|---|
-| T0 | Network (Tello Wi-Fi + internet route), one laptop process for both drones | 0.5 | both links up together | **TODO** |
-| T1–T4 | State stream, hover drift, velocity units, axis signs | T0, 0.3 | numbers reported in `plan-tello.md` | **TODO** |
-| T5–T6 | Fly a line and a curved path from a real sim flight, two methods; pick one | T4 | error vs plan, video | **TODO** |
-| T7 | `TelloTrack` published live and logged | 0.2, T5 | consumer plots it; lag measured | **TODO** |
-| T8 | Command-loss behaviour | T1 | observed and written down | **TODO** |
-| T9 | = E5, with Ethan | T7, E3 | gate **G2** | **TODO** |
-| T10 | First pass of market research (while waiting for S8) | | notes for 9.1 | **TODO** |
-| T11 | **Choreograph the chosen scenario**: scale ÷50, lead-in, rehearse | S8 | 3 clean rehearsals | **TODO** |
+| L1 | **Fixed-wing pilot** (P7): LQR baseline exists in the sim; add the airframe-conditioned MLP correction, trained across the bank | P7 | follows Goals on held-out airframes at least as well as LQR; frozen | **DECIDE** (P7) |
+| L2 | **Quad model** (Q1, plan-quad J1–J9): plant + estimate model, fit, assembled `FittedQuad`, validation against cfsim then real logs | J2, J4, real logs | passes plan-quad §6 bars; swapped in for the stub; frozen | **IN PROGRESS** |
 
-### Lane S: sim + training (Teammate B), the critical path
+### Lane: simulator
 | ID | Task | Depends on | Done when | Status |
 |---|---|---|---|---|
-| S1 | **Game environment on GPU**: batched PyTorch; fixed-wing = aerodeck `DeckBuilder` + 6-DOF, designs sampled inside the trust region; quad = `cf_model` stub (first-order lag + estimate error) until E2; outcome from truth only; Ethan's stage-0 game rules reused where they fit | 0.2, 0.4, aerodeck runtime | episodes run end to end; throughput measured on both GPUs | **TODO** |
-| S2 | **Observation builder** (`policy/`): game state or real tracks → brain tokens; no radar corruption (dropped Sat morning); the same function runs in sim and on stage | 0.2 | same function used in sim and in E3 | **TODO** |
-| S3 | **Teachers**: fixed-wing = guidance outer loop + per-design LQR inner loop (new code, not skysim's autopilot); quad = lead pursuit on Goals. Both read observations through S2 | S1, S2 | each side wins 30–70 % (balance from start geometry only, rule 2) → gate **G1** | **TODO** |
-| S4 | **Rewards and anti-exploit checks**: outcome from truth; no-go zone; height bands; random start side; fixed-wing foul = stall near the ground or leaving the box; truth-vs-estimate disagreement logged | S1 | written in the env, tested | **TODO** |
-| S5 | **Async eval worker + checkpoint sync**: frozen suite (fixed seeds, held-out designs) → `evals.jsonl`; best checkpoint promoted by a pre-registered metric; copied to the laptop | S1 | runs beside training without blocking it | **TODO** |
-| S3b | **Fixed-wing low level** (P6): surface + throttle MLP that tracks Goals across the trusted, tier-1 airframes; imitate each airframe's LQR, then RL on tracking error; frozen afterwards | S1 | tracks Goals on held-out airframes about as well as the LQR | **TODO** |
-| S6 | **Imitation (BC only; DAgger if time)** of both brains from the teachers: the self-play warm start | S3, M2 | within a few % of each teacher's win rate (bar written before training) → gate **G3** by ~13:15 | **TODO** |
-| S7 | **Self-play league (the edge, section 4a)**: runs on the Antioch GPU from G3 to ~17:00 | S5, S6, S7a, S7b | anchor-panel curves rise (section 4a) | **TODO** |
-| S7a | **League infrastructure**: checkpoint snapshots into an opponent pool; prioritised opponent sampling (favour opponents the learner loses to); teachers and BC brains kept in the pool permanently | S5 | a learner trains against a mixed pool without blocking | **TODO** |
-| S7b | **Anchor panel**: fixed evaluation opponents (both teachers, both BC brains, early checkpoints), held-out airframes; rating across all checkpoints; this is the nines chart | S5 | panel runs automatically on every promoted checkpoint | **TODO** |
-| S8 | **Pick the scenario**: best episode from the league exported as a trajectory file (game frame) for T11 and the screen | S7 | file + replay → gate **G4** | **TODO** |
+| SM1 | Rewards + play-restricting rules as config (plan-sim §10.2, §10.4): bands, no-go zone, fouls, terminal + fading shaping | C1 | episodes return rewards; rules switchable in config | **TODO** |
+| SM2 | Swap in L1 and L2 behind the existing interfaces | L1, L2 | same API, new low levels | **TODO** |
+| SM3 | **Freeze**: `SIM_VERSION` tag; recorded golden episodes later (plan-sim §13; no tests during the hackathon) | SM1, SM2 | training pins this version | **TODO** |
 
-### Lane M: structure, airframes, pitch (Michael, with Claude + Codex)
+### Lane: policy (the next design job)
 | ID | Task | Depends on | Done when | Status |
 |---|---|---|---|---|
-| M1 | Contracts = task 0.2 | P1, P2 | | **TODO** |
-| M2 | **Brain structure**: tokens (self Track, other Track, marker, time left, last Goal, design vector for the fixed-wing), context, rate, heads; ablation plan (memory, context, rate) | 0.2 | spec handed to Teammate B by 11:30 | **TODO** |
-| M3 | **aerodeck follow-ups for RL**: finish and commit the trust region; add battery fit and balance to tier 1 (REPORT recommendation); decide whether to extend the 32 m/s speed grid; build time (138 → 100 ms) only if it limits training | | `deck.trusted` calibrated and committed | **IN PROGRESS** |
-| M4 | **Co-design inside the league** (P5): the fixed-wing side is a (brain, design distribution) pair; the outer loop moves the distribution toward airframes that win against the current pool; winners confirmed with truth decks (≈ 35 s per 150 designs on aether) | S7a, M3 | design distribution moves during self-play; winners confirmed | **TODO** |
-| M5 | **Gallery for the screen**: evolved airframes vs seeds (the geometry gallery exists) | M4 | | **TODO** |
+| PL1 | **Policy and architecture spec** (`docs/plan-policy.md`): what each side sees (plan-sim §10.5 views → tokens), Goal parameterisation and how it meets `goal_guard()`, brain architecture (GRU, transformer: P3), memory and context, conditioning the fixed-wing brain on its airframe, teachers, checkpoint format, stage inference (10 Hz, own thread), ablation plan | this page §2, §5; plan-sim §5, §9–§11; `contracts/`; `quadcopter/api.py`; `fixedwing/pilot.py` | spec agreed | **TODO: next** |
+| PL2 | Observation builder (one function, sim and stage) | PL1, C1 | used by the sim side and the real bridge | **TODO** |
+| PL3 | Teachers: quad lead pursuit; fixed-wing guidance to the marker with evasion. Both fly through the frozen low levels | PL1, SM2 | each side wins 30–70 %, balanced by start geometry only (gate G1) | **TODO** |
+| PL4 | Brains: GRU and transformer behind one interface | PL1 | both run in the sim at 10 Hz | **TODO** |
 
-### 4a. Self-play: how it stays the edge and does not collapse
-1. **Strategy only.** Self-play trains the two brains (10 Hz Goals). Both low levels are frozen (P6), so the league
-   searches tactics, not how to fly.
-2. **Start competent.** Both brains start from their BC copies of the teachers; random brains against random brains
-   would spend the afternoon learning to fly at each other.
-3. **A league, not a mirror.** Opponents are drawn from a pool of past checkpoints plus the teachers and BC brains,
-   favouring those the learner still loses to. This prevents forgetting and strategy cycling.
-4. **Progress is measured against fixed anchors, never against the current opponent.** Self-play win rate hovers
-   near 50 % by construction and proves nothing; the anchor panel (S7b) is the evidence.
-5. **The airframe co-evolves inside the league** (M4): the fixed-wing side adapts its design to the current quad.
-   That joins the two edges: an airframe and policy shaped together by an adapting opponent.
-6. **Guard against exploits harder than usual**: a league finds simulator bugs fast. Outcome from truth only;
-   airframes only from the trusted, tier-1 region (the surrogate is optimistic outside it, and the generator's
-   control power is already 2–4× above published data); quad Goals through `goal_guard()` so it cannot use
-   speeds the real drone never trained on; replays spot-checked every eval round; league winners re-flown on truth
-   decks.
-7. **Reward**: terminal win/loss judged from truth (the verifiable part), plus bounded potential-based shaping that
-   fades out (reward table: `plan-intercept.md` steps 7–9).
-
-**Compute budget.** The aerodeck reference 6-DOF RK4 step takes 7.5 ms for 4,096 airframes on the 3090
-(`aerodeck/validate/reports/production_v2/perf.md`): about 550k fixed-wing steps per second, or about 90 sixty-second
-episodes per second before brain inference and learning updates. A rough estimate of 100–300k episodes per hour
-leaves a few hundred thousand to a million league episodes if self-play starts by ~13:15. Measure it in S1. Two
-facts from the same report shape sampling: only 427 of 12,288 trim points in a random global batch met tolerance, so
-airframes must come from the tier-1, trusted bank (2,468 tier-1 passes among 190k profiled designs), not uniform
-samples. Antioch's GPU runs the league; aether runs the anchor panel and truth confirmations.
-
-### Phase 9: pitch (from mid-afternoon)
-| ID | Task | Owner | Depends on | Status |
+### Lane: training
+| ID | Task | Depends on | Done when | Status |
 |---|---|---|---|---|
-| 9.1 | Decide the framing (P2) and the claim; market research with sources for every number | Michael, using T10 | | **DECIDE** |
-| 9.2 | Deck: the airframe surrogate (design → flight model in milliseconds), the learning loop, the live demo, honest limits | Michael | 9.1 | **TODO** |
-| 9.3 | Backup video of a successful live run; code freeze 17:30 | all | G5 | **TODO** |
+| TR1 | Antioch GPU run of the sim + checkpoint and eval sync to the laptops | Antioch setup | a job runs on the RTX Pro 6000 and its outputs come back | **IN PROGRESS** |
+| TR2 | Async eval worker + **anchor panel** (fixed opponents: teachers, imitation brains, early checkpoints; held-out airframes): the nines chart | SM3 | runs on every promoted checkpoint without blocking training | **TODO** |
+| TR3 | Imitation warm start of both brains from the teachers | PL3, PL4 | within a few % of each teacher's win rate (bar written first) → gate G3 | **TODO** |
+| TR4 | **Self-play league** (§5): opponent pool, prioritised opponent sampling, teachers kept permanently | TR2, TR3 | anchor-panel curves rise | **TODO** |
+| TR5 | **Co-design inside the league** (P5): airframe population moves toward winners; winners re-confirmed with truth decks | TR4, bank | distribution moves; winners confirmed | **TODO** |
+| TR6 | Small ablations: memory, context, rate | TR3 | results table | **TODO** |
+| TR7 | Pick the scenario; export it as a trajectory file for the Tello and the screen | TR4 | file + replay → gate G4 | **TODO** |
 
-## 5. Gates (where the lanes meet)
+### Lane: real drones
+| ID | Task | Depends on | Done when | Status |
+|---|---|---|---|---|
+| E0 | Flow-deck scale error (estimate under-reads travel 1.2–2.25×): measure (flight card block A), then fix or model | | scale measured per height | **IN PROGRESS** |
+| E1 | First real MLP #2 flights (flight card blocks A–E), logs pushed | | logs in `external/cfsim/flights/` | **IN PROGRESS** |
+| E3 | Crazyflie bridge: self Track from the runner's logs, non-blocking target function, `goal_guard()`, takeoff frame, brain thread | C1, PL1 | runs against a fake `TelloTrack` | **TODO** |
+| E4 | Logs: sim and real in one schema, Parquet, Alloy upload | C1 | one real and one sim run compared in Alloy | **TODO** |
+| T0–T8 | Tello: network, state stream, hover drift, velocity units, axis signs, paths, `TelloTrack`, command loss | kit, room | numbers reported in plan-tello | **TODO** |
+| E5/T9 | The real Crazyflie follows the real Tello in its height band | E3, T7 | gate G2 | **TODO** |
+| T11 | Choreograph the chosen scenario on the Tello (÷50, lead-in, rehearse) | TR7 | 3 clean rehearsals | **TODO** |
+| E6 | Live run with the trained brain; kill switches rehearsed | E5, TR7 | gate G5 | **TODO** |
+
+### Lane: pitch
+| ID | Task | Depends on | Status |
+|---|---|---|---|
+| 9.1 | Framing and the claim; market research with a source for every number | | **DECIDE** |
+| 9.2 | Deck: the airframe surrogate, the learning loop, the live demo, honest limits | 9.1 | **TODO** |
+| 9.3 | Screen (`viz/`): live view, replays, airframe gallery, nines chart; backup video; code freeze 17:30 | G5 | **TODO** |
+
+## 5. Self-play: how it stays the edge and does not collapse
+1. **Strategy only.** Self-play trains the two brains; both low levels are frozen (P6).
+2. **Start competent.** Both brains start from imitation copies of the teachers.
+3. **A league, not a mirror.** Opponents come from a pool of past checkpoints plus the teachers and imitation brains,
+   favouring those the learner still loses to: no forgetting, no strategy cycling.
+4. **Progress is measured against fixed anchors**, never against the current opponent (self-play win rate hovers near
+   50 % by construction). The anchor panel is the evidence.
+5. **The airframe co-evolves inside the league** (P5): the fixed-wing side adapts its design to the current quad.
+6. **Guard against exploits**: outcome on truth only; trusted, tier-1 airframes only; quad Goals through `goal_guard()`;
+   replays spot-checked every eval round; league winners re-flown on truth decks.
+7. **Reward**: terminal outcome judged on truth, plus bounded potential-based shaping that fades (plan-sim §10.4).
+
+**Compute.** Measured sim speed on the 3090: 11,001 sim-seconds per wall-second at 16,384 envs, about 180
+sixty-second episodes per second (~650k per hour) before brain inference and learning updates. Antioch's RTX Pro
+6000 runs the league; aether runs the anchor panel and truth confirmations.
+
+## 6. Gates (planned times; re-time at each gate)
 | Gate | Time | Must be true |
 |---|---|---|
-| G0 | 11:30 | contracts frozen; every lane runs against stubs |
-| G1 | ~12:30 | both teachers play full games on the GPU; each side wins 30–70 % |
+| G0 | ~12:30 | contracts frozen; policy spec agreed |
+| G1 | ~13:30 | both teachers play full games on the GPU; each side wins 30–70 % |
 | G2 | ~13:30 | the real Crazyflie follows the real Tello in its height band |
-| G3 | ~13:15 | BC brains match their teachers; fixed-wing low level frozen; **self-play starts** (fitted `cf_model` swapped in when E2 lands) |
-| G3b | ~15:00 | anchor-panel curves rising; first co-design moves |
+| G3 | ~14:15 | imitation brains match their teachers; low levels frozen; sim frozen; **self-play starts** |
+| G3b | ~15:30 | anchor-panel curves rising; first co-design moves |
 | G4 | ~16:30 | scenario picked from the league; nines chart; co-designed airframes on screen |
 | G5 | ~17:00 | the live run works; freeze 17:30; backup video recorded |
 
-## 6. Fallbacks, in order
-Self-play is protected, not dropped: cut these first.
+## 7. Fallbacks, in order (self-play is protected: cut these first)
 1. No transformer: the league runs GRU brains.
-2. No co-design inside the league: the league runs on a fixed set of hand-picked tier-1 airframes (confirmed with
-   truth); co-design scores airframes against the final league brains afterwards.
-3. No fixed-wing RL low level: the per-airframe LQR tracks Goals directly.
-4. No live Tello: the fixed-wing on screen against the real Crazyflie.
-5. Last resort, if the anchor panel shows no gain by 16:00: the BC brains fly the demo and the league curves are
-   shown honestly.
+2. No co-design inside the league: the league flies a fixed set of hand-picked, truth-confirmed airframes; co-design
+   scores airframes against the final brains afterwards.
+3. No fixed-wing MLP correction: the per-airframe LQR flies the Goals (P7's fallback).
+4. No fitted quad model: the stub, with the measured Flow-deck scale added.
+5. No live Tello: the fixed-wing on screen against the real Crazyflie.
+6. Last resort, if the anchor panel shows no gain by 16:00: the imitation brains fly the demo and the league curves
+   are shown honestly.

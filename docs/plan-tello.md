@@ -1,7 +1,7 @@
 # plan-tello.md: Tello handoff (set it up, fly it, make it report)
 
 Owner: the Tello lane (one person, self-contained). Codex writes the code from this spec; the owner runs the
-hardware tests and reports results here. Read with `plan-architecture.md` (frames, rates, height bands).
+hardware tests and reports results here. Read with `plan-tasks.md` (decisions P1 scale, P2 height bands) and `plan-sim.md` §8 (frames).
 
 ## 1. What the Tello is for
 The Tello flies a **scripted path** taken from a simulated fixed-wing flight, scaled down to the room, and
@@ -101,7 +101,7 @@ with its arrival time, every command sent with its send time and reply, the plan
 | Connect | send `command`, check the `ok` reply, read `sdk?` and `battery?` (log the SDK version) |
 | Keep alive | the Tello lands by itself after about 15 s with no command (stated in an SDK copy; verify in T8). Send a harmless query every few seconds while idle |
 | Preflight | battery above the threshold found in T2, state stream fresh, on its takeoff mark, heading matches the mark |
-| Takeoff and climb | to the plan's start point, inside the Tello's height band (≥ 1.3 m room, `plan-architecture.md` D3) |
+| Takeoff and climb | to the plan's start point, inside the Tello's height band (≥ 1.3 m room, plan-tasks P2) |
 | Lead-in | from hover, accelerate onto the plan's starting velocity |
 | Play | follow the trajectory file (section 6) |
 | Hold | stop and hover on request or on a fault |
@@ -111,7 +111,7 @@ with its arrival time, every command sent with its send time and reply, the plan
 ## 6. Trajectory input
 
 A file of `t, x, y, z, vx, vy, vz` in the room frame, produced from a simulated flight by `choreo.py`. The
-conversion is game ÷ 50 in length, time unchanged (`plan-architecture.md` D2), plus a shift so the path starts at
+conversion is game ÷ 50 in length, time unchanged (plan-tasks P1), plus a shift so the path starts at
 the Tello's start point.
 
 Two ways to fly it; test both (T5, T6) and keep the better one:
@@ -146,7 +146,7 @@ Speeds are whatever the plan says. The Tello's command ranges (from its SDK) are
 | T6 | A curved path from a real simulated flight, both methods | same as T5; pick the method |
 | T7 | `TelloTrack` into a test consumer that plots it live | rate, lag between plan and measured motion |
 | T8 | Stop sending commands while hovering | does it land, and after how long |
-| T9 | With Ethan: the Crazyflie follows the `TelloTrack` at its own height band | integration check (gate G2 in `plan-architecture.md`) |
+| T9 | With Ethan: the Crazyflie follows the `TelloTrack` at its own height band | integration check (gate G2 in `plan-tasks.md`) |
 
 ## 10. Unknowns this lane resolves
 - State rate, `vgx` units, real command-to-motion lag (T1, T3, T7).

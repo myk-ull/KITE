@@ -44,5 +44,5 @@ Hackathon build, Sat 5 Dec 2026. These are the user's standing calls; they overr
   python -m ...`; release the session when done. No Isaac Sim.
 
 ## Where things are
-Plan and decisions: `docs/plan-tasks.md`. Specs: `docs/plan-sim.md` (simulator), `docs/plan-aerodeck.md`
-(airframe surrogate), `docs/plan-tello.md`. Layout and owners: `README.md`, `OWNERS.md`.
+Index of all docs: `docs/README.md`. Plan and decisions: `docs/plan-tasks.md`. Specs: `docs/plan-sim.md` (simulator),
+`docs/plan-aerodeck.md` (airframe surrogate), `docs/plan-quad.md` (quad model), `docs/plan-tello.md`. Layout and owners: `README.md`, `OWNERS.md`.
