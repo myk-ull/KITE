@@ -1,11 +1,11 @@
 # quadcopter
 
-**Owner:** Ethan · **Tasks:** E2 ([plan-tasks.md](../docs/plan-tasks.md))
+**Owner** Ethan
 
-The quad in the sim: a batched model of how the real Crazyflie + MLP #2 + Flow deck responds to a `Goal`. Outputs both the true position and the drone's own estimate (truth plus its scale and drift error), so the sim sees what the real drone would. Scaled to the game frame (×50 in length, ×1 in time, P1).
+`QuadModel.reset(mask, start_pos, start_vel, rng)` and `QuadModel.step(target)` return a `QuadOut` with batched
+truth, estimate, and status. The target layout is `[x, y, z, vx, vy, vz]`. Every model input and output uses room
+metres and seconds. The simulator uses `contracts.frames` for the game conversion.
 
-**Public API** (`quadcopter/api.py`): `QuadModel(params, device)`: `reset()`, `step(goal) -> (truth, estimate)`.
-
-**May import:** `contracts`.
-
-Step 1: a stub (first-order lag + constant estimate error) so `sim/` is never blocked. Step 2: fitted from cfsim rollouts of MLP #2 (`external/cfsim`, offline only), then checked against real flight logs.
+`StubQuad` runs the TrackingExpert velocity law at 100 Hz and applies a first-order velocity response. The
+estimate integrates scaled velocity with an independent horizontal offset at reset. The dynamics are PyTorch.
+The default velocity lag is provisional pending the TrackingExpert measurement described in plan-sim §7.3.

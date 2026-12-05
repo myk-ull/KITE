@@ -1,11 +1,20 @@
 # contracts
 
-**Owner:** Michael · **Tasks:** 0.2 ([plan-tasks.md](../docs/plan-tasks.md))
+**Owner** Michael
 
-The shared language, nothing else: the `Track`, `Goal`, `Static` and `Outcome` messages; `frames` (room ↔ game ×50 in length, ×1 in time; each drone's takeoff frame); `goal_guard()` (speed cap, fence clamp); the run-log schema; `CONTRACT_VERSION`.
+`contracts.api` exposes the `0.1-draft` peer interfaces for owner review. Contracts depend on PyTorch and the
+standard library.
 
-**Public API** (`contracts/api.py`): everything in it.
+| Tensor | Last dimension |
+| --- | --- |
+| `Track` | `[x, y, z, vx, vy, vz, valid, age_s]` |
+| `Goal` | `[x, y, z, vx, vy, vz]` |
+| `Outcome` | `[winner, reason, t_end, min_sep]` |
 
-**May import:** nothing in this repo (numpy and torch only).
+`messages` defines the index constants and code names. Positions and velocities use game ENU. The room frame has
+the same orientation relative to its floor centre, with a length scale of 50 game metres per room metre and
+unchanged time. `frames` handles positions, velocities, and packed Goals.
 
-Changes need a pull request approved by all four owners and a `CONTRACT_VERSION` bump. Frozen first (gate G0, 11:30).
+`goal_guard(goal, estimate_pos, dt, room)` takes game units, speed-limits the requested velocity, and integrates
+it from the quad estimate for one brain interval. `extrapolate(goal, dt, room)` advances that target between
+brain updates and reapplies the room bounds when passed a `RoomConfig`. `log_schema` defines the Parquet columns.
