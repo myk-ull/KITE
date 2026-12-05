@@ -21,8 +21,10 @@ from .limits import contact_points
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CHECKPOINT = ROOT / "aerodeck/checkpoints/deploy-all.pt"
 DEFAULT_TRUST = ROOT / "aerodeck/validate/reports/production_v2/trust_region.json"
-DEFAULT_BANK = ROOT / "fixedwing/bank/bank_v0.pt"
-SEA_LEVEL_BANK = ROOT / "fixedwing/bank/bank_v0_sealevel.pt"
+DEFAULT_BANK = ROOT / "fixedwing/bank/bank_v0_truth.pt"
+DEFAULT_BANK = DEFAULT_BANK if DEFAULT_BANK.is_file() else DEFAULT_BANK.with_name("bank_v0.pt")
+SEA_LEVEL_BANK = ROOT / "fixedwing/bank/bank_v0_sealevel_truth.pt"
+SEA_LEVEL_BANK = SEA_LEVEL_BANK if SEA_LEVEL_BANK.is_file() else SEA_LEVEL_BANK.with_name("bank_v0_sealevel.pt")
 PROPOSAL = Path(__file__).with_name("proposal_v0.json")
 DEFAULT_POOL_CONFIG = PoolConfig()
 RK4_LIMIT = 2.785  # Spec §5, classical RK4 negative real-axis stability boundary.
@@ -161,7 +163,7 @@ class DeckPool:
             bank = SEA_LEVEL_BANK
         if bank is not None and Path(bank).is_file():
             artifact = torch.load(bank, map_location="cpu", weights_only=True)
-            if "raw_fields" in artifact and tuple(artifact["raw_fields"]) != RAW_FIELDS:
+            if "raw_fields" in artifact and tuple(artifact["raw_fields"]) != tuple(RAW_FIELDS):
                 raise ValueError("the design bank uses a different raw field order")
             indices, flags = pool.register(artifact["raw"])
             if not (indices >= 0).all():

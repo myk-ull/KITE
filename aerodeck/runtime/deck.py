@@ -28,8 +28,7 @@ class Controls:
 
 def air_angles(velocity):
     u, v, w = velocity.unbind(-1)
-    return (torch.linalg.vector_norm(velocity, dim=-1), torch.atan2(w, u),
-            torch.atan2(v, torch.linalg.vector_norm(velocity[..., (0, 2)], dim=-1)))
+    return torch.linalg.vector_norm(velocity, dim=-1), torch.atan2(w, u), torch.atan2(v, torch.hypot(u, w))
 
 
 def body_velocity(speed, alpha, beta):
