@@ -20,12 +20,18 @@ Run with the library venv if this Python does not have djitellopy:
 from __future__ import annotations
 
 import ctypes
+import json
 import os
 import sys
 import threading
 import time
 import tkinter as tk
 from pathlib import Path
+from tkinter import filedialog, messagebox
+
+ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 LIBRARY = Path(__file__).resolve().parents[1] / "library_drone"
 if str(LIBRARY) not in sys.path:
@@ -155,8 +161,14 @@ class FlyWindow:
         self.emergency_button = self._button(flight, "Emergency", self._emergency, DANGER)
         self.emergency_button.pack(side="left")
 
-        self.path_button = self._button(left, "Preview flight path…", self._open_path, BUTTON)
+        self._solo_controls = None
+        self._solo_thread = None
+        self._path_window = None
+        self.path_button = self._button(left, "Flight path previews", self._open_path, BUTTON)
         self.path_button.pack(anchor="w", pady=(6, 0))
+
+        self.solo_button = self._button(left, "Start solo flight…", self._solo_flight, ACCENT)
+        self.solo_button.pack(anchor="w", pady=(4, 0))
 
         manual = tk.LabelFrame(
             left,
@@ -234,6 +246,7 @@ class FlyWindow:
             self._scan_gen += 1
             self._kick_scan(self._scan_gen)
         self._tick()
+        self.root.after_idle(self._open_path)
 
     def _fit_to_screen(self, left: tk.Frame) -> None:
         """Keep the window inside the monitor. A text label would size by characters."""
@@ -367,7 +380,7 @@ class FlyWindow:
         self.root.after(1000, lambda: self._kick_scan(generation))
 
     def _connect_selected(self) -> None:
-        if self._wifi_busy:
+        if self._wifi_busy or self._solo_controls:
             return
         snap = self.flyer.state()
         if snap.flying or snap.connecting or snap.busy:
@@ -433,17 +446,68 @@ class FlyWindow:
 
         self._run(disconnect)
 
+    def _solo_flight(self) -> None:
+        if self._solo_controls or self._wifi_busy:
+            return
+        snap = self.flyer.state()
+        if snap.connected or snap.connecting or snap.busy or snap.flying:
+            self.flyer.report("Land and close the manual connection before starting solo flight.")
+            return
+        from real.tello.handover.solo import fly_solo, solo_plan
+
+        filename = filedialog.askopenfilename(parent=self.root, title="Choose measured handover settings",
+                                              filetypes=[("JSON settings", "*.json")])
+        if not filename:
+            return
+        try:
+            settings = json.loads(Path(filename).read_text(encoding="utf-8"))
+            path = solo_plan(settings)
+        except (ValueError, KeyError, OSError, TypeError) as exc:
+            messagebox.showerror("Solo flight settings", str(exc), parent=self.root)
+            return
+        if not messagebox.askokcancel(
+            "Start solo flight?",
+            "Place one grounded Tello at the surveyed origin, facing room +X. "
+            "Confirm guards fitted and the area clear. Start will take off, climb to 1.5 m, "
+            "move forward 0.5 m, return, and land.",
+            parent=self.root,
+        ):
+            return
+        log_dir = Path(filename).parent
+        logfile = log_dir / f"solo-{time.time_ns()}.jsonl"
+        controls = {name: threading.Event() for name in ("land", "emergency")}
+        self._solo_controls = controls
+        self.flyer.report("Solo flight starting. Land and Emergency remain available.")
+
+        def work():
+            try:
+                fly_solo(settings, path, logfile, controls)
+                self.flyer.report(f"Solo session ended. Check aircraft. Log: {logfile.name}")
+            except Exception as exc:
+                self.flyer.report(f"Solo flight: {exc}")
+
+        self._solo_thread = threading.Thread(target=work, name="solo-flight")
+        self._solo_thread.start()
+
     def _open_path(self) -> None:
+        if self._path_window is not None and self._path_window.winfo_exists():
+            self._path_window.deiconify()
+            self._path_window.lift()
+            return
         if __package__:
             from .path_preview import open_path
         else:
             from path_preview import open_path
-        open_path(self.root)
+        self._path_window = open_path(self.root)
 
     def _takeoff(self) -> None:
-        self._run(self.flyer.takeoff)
+        if not self._solo_controls:
+            self._run(self.flyer.takeoff)
 
     def _land(self) -> None:
+        if self._solo_controls:
+            self._solo_controls["land"].set()
+            return
         self._keys.clear()
         self._mouse = {"lr": 0, "fb": 0, "ud": 0, "yaw": 0}
         self.flyer.hover()
@@ -455,6 +519,9 @@ class FlyWindow:
         self._run(land)
 
     def _emergency(self) -> None:
+        if self._solo_controls:
+            self._solo_controls["emergency"].set()
+            return
         self._keys.clear()
         self._mouse = {"lr": 0, "fb": 0, "ud": 0, "yaw": 0}
         self.flyer.hover()
@@ -559,7 +626,7 @@ class FlyWindow:
         self._paint_buttons(snap)
         self._fill_log(self.output_box, snap.output_log, "output")
         self._fill_log(self.command_box, snap.command_log, "command")
-        self.root.after(30, self._tick)
+        self._tick_timer = self.root.after(30, self._tick)
 
     def _fill_log(self, widget: tk.Text, lines: tuple[str, ...], kind: str) -> None:
         text = "\n".join(lines)
@@ -592,15 +659,21 @@ class FlyWindow:
         self.video.configure(image=self._photo, text="")
 
     def _paint_buttons(self, snap) -> None:
+        if self._solo_thread and not self._solo_thread.is_alive():
+            self._solo_thread = None
+            self._solo_controls = None
+        active = self._solo_controls is not None
+        self.solo_button.configure(state="disabled" if active or self._wifi_busy or snap.connected
+                                   or snap.connecting or snap.busy or snap.flying else "normal")
         self.connect_button.configure(
-            state="disabled" if self._wifi_busy or snap.connected or snap.connecting or snap.busy or snap.flying else "normal"
+            state="disabled" if active or self._wifi_busy or snap.connected or snap.connecting or snap.busy or snap.flying else "normal"
         )
         self.disconnect_button.configure(state="normal" if snap.connected and not snap.connecting else "disabled")
         self.takeoff_button.configure(
             state="normal" if snap.connected and not snap.flying and not snap.busy and not snap.connecting else "disabled"
         )
-        self.land_button.configure(state="normal" if snap.flying and not snap.busy else "disabled")
-        self.emergency_button.configure(state="normal" if snap.connected else "disabled")
+        self.land_button.configure(state="normal" if active or (snap.flying and not snap.busy) else "disabled")
+        self.emergency_button.configure(state="normal" if active or snap.connected else "disabled")
 
     def _log_key(self, event: tk.Event):
         """Let the log keep selection and Ctrl+C. Other typing does not change the text."""
@@ -652,7 +725,12 @@ class FlyWindow:
         self.root.clipboard_append(text)
 
     def _close(self) -> None:
+        if self._solo_thread and self._solo_thread.is_alive():
+            self._solo_controls["land"].set()
+            self.flyer.report("Landing requested. Keep this window open until the session ends.")
+            return
         self._alive = False
+        self.root.after_cancel(self._tick_timer)
         self._scan_gen += 1
         home = self._home_ssid
         self.root.destroy()

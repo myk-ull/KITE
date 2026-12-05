@@ -3,14 +3,15 @@
 from collections.abc import Sequence
 from math import isnan
 
-from contracts.frames import game_to_room, game_velocity_to_room
 from contracts.log_schema import TRAJECTORY_COLUMNS
 
-from .check_path import check_path
 
 
 def room_samples(export, **limits):
     """Yield validated room-frame rows, preserving export times in seconds."""
+    from contracts.frames import game_to_room, game_velocity_to_room
+    from .check_path import check_path
+
     check_path(export, **limits)
     for row in export["trajectory"]:
         yield {

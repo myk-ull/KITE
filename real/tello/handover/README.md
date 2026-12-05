@@ -165,3 +165,19 @@ The log contains the actual commanded plan, its monotonic start time, SDK events
 and raw state. Postflight review uses the embedded plan and start time after
 checking that the supplied export matches. Hardware method selection and all
 measured calibration values remain pending.
+
+## Start solo flight in Tello Fly
+
+Join the Tello Wi-Fi and open the manual app. Choose **Start solo flight…** before
+using **Connect**. The solo player opens its own command and state sockets.
+If another client already owns UDP port 8890, close it. After using the manual
+connection, land the aircraft, quit the app and reopen it in solo mode.
+
+Select a copy of `settings.template.json` filled with your measured room
+limits and calibration. The confirmation shows the full route. From the
+surveyed origin facing room +X, the Tello takes off, establishes a height of
+1.5 m, travels 0.5 m forward, returns and requests landing. The segment
+speed is 0.25 m/s. Land and Emergency remain available during the sequence.
+The player writes a timestamped JSONL log beside the settings file and checks
+fresh floor-height telemetry after requesting landing. Verify the aircraft
+visually. Hardware checks remain untested.
