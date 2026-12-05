@@ -190,7 +190,7 @@ radius (proposal: 1 % of it, 7.5 cm, open decision S15). This shows the integrat
 ### 6.1 Airframes in
 - Designs arrive as **raw design vectors** (`(N, D_raw)`, aerodeck `RAW_FIELDS` order) from `train/codesign` or from
   a fixed bank; the fixed-wing brain is also given the design (normalised with aerodeck's encoding, §3.4).
-- **Gate.** A design is flown only if **all** hold: `deck.trusted` (plan-aerodeck §8.4; `aerodeck/runtime/trust.py`
+- **Gate (amended 2026-12-05: plan-aerodeck §8.5 is the gate).** Truth confirmation of every design, layout allow-list, tier 1 at every sim density, and the env flies the truth deck. The original surrogate-only gate below is the pre-filter. A design is flown only if **all** hold: `deck.trusted` (plan-aerodeck §8.4; `aerodeck/runtime/trust.py`
   with calibrated thresholds `trust_region.json`); **tier 1** (`deck.labels["tier1"]`, §9: trims across its speed
   range, controllable, step test passes with its own LQR); `lqr_ok`; `deck.valid`; battery fits and balance
   (`validity["battery_fits"]`, `balance_ok`, REPORT recommendation); and the RK4 margin of section 5. Failing rows are

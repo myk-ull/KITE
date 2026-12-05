@@ -273,6 +273,24 @@ neutral-point and trim error reported at the chosen operating point. The calibra
 trade-off is visible. The deployed checkpoint for RL is trained on all layout families (canards included); a
 random held-out set across all families is kept for calibration.
 
+### 8.5 RL gate (v0.3, 2026-12-05, supersedes §8.4 as the gate for training)
+A design enters RL or co-design training only if **all** hold:
+1. **Trust pre-filter** (§8.4) and **layout allow-list** `allowed_layouts` in `trust_region.json`: conventional,
+   tandem, twin-fin, tailless. Excluded on measured precision among surrogate passes (sea level, 50 per family,
+   `fixedwing/bank/truth_check.md`): canard 0/50, v-tail 4/50 (≈ 12.5 truth evaluations per accepted design).
+   Canard is re-measured with `deploy-all.pt`, which trained on canards, before it is written off.
+2. **Truth confirmation** (`aerodeck/validate/confirm.py`): the design's ground-truth deck passes tier 1 with the
+   step test, LQR, validity, battery fit, balance and the RK4 margin. The env then flies the **truth deck**, not the
+   surrogate's.
+3. **Every density the sim uses**: tier 1 must pass at each (at least the minimum and maximum of the sim's
+   range). Density margin is recorded per design (measured: 50 designs passing at 1.1117 kg/m³ fell to 38 at 1.1705
+   and 7 at 1.225).
+4. **Geometric validity** also rejects a second surface enclosed by the fuselage and surfaces overlapping the main
+   wing (defect found in the geometry gallery).
+Next (needs aether): recalibrate the trust pre-filter per family to maximise R_f subject to P_f ≥ 0.5 on
+search-selected candidates (0.5 = at most two truth evaluations per accepted design: an efficiency choice, not a
+correctness bar), and append every confirmed deck, pass or fail, to the active-learning pool.
+
 ## 9. Flyability labels
 
 Labels, never filters. Computed from the trimmed, linearised deck at each trim speed.
@@ -374,7 +392,7 @@ stated with its reason so it can be revisited.
 | O2 | **Physics build-up, not empirical areal density.** Wing and second surface: foam core (solid section, area of section ≈ 0.68·t·c²) + composite skin (areal density × wetted area) + spar sized for the ultimate root bending moment of an elliptic lift distribution at n_ult = 1.5 × 3.8 g × MTOW, with spar cap allowable stress and density from a carbon-fibre datasheet. Fins: core + skin, no spar. Fuselage: shell areal density × wetted area plus a bulkhead/longeron allowance proportional to wetted area. Point masses: motor, propeller, ESC, battery, servos, avionics, payload, wiring (catalogue items). Every constant cites a datasheet; the anchor report compares the model's empty mass with the published masses (report only, no tuning). | Limit load factor 3.8: 14 CFR 23.337(a) (normal category, pre-Amendment 23-64); ultimate factor 1.5: 14 CFR 23.303. Material constants: manufacturer datasheets (foam: EPP/EPS/XPS; skin: glass/carbon cloth areal weight + resin; spar: pultruded carbon). |
 | O3 | **Grids** (Appendix A.2): α 31 points (dense −10°…+20° every 1.5°, coarse to ±90°); β 9 points (0, ±2.5, ±5, ±10, ±20°); V 3 points (8, 16, 32 m/s); δ 9 points evenly over each channel's own range. **6 control channels** (Appendix A.3). | Speeds bracket the anchors' published operating speeds (Zagi ~10 m/s, X8 ~18 m/s, Aerosonde 25–35 m/s). β ±20° and the α split follow section 6.2. |
 | O4 | **α̇ analytic**, computed exactly on the runtime side from geometry: for whichever lifting surface is aft, CLα̇ = 2 η V_H a_t dε/dα and Cmα̇ = −2 η V_H (l_t/c) a_t dε/dα, with dε/dα = 2 a_w /(π A_w), η = 0.9, a from the Helmbold/DATCOM lift-slope formula. Zero for a single lifting surface. | Etkin & Reid, *Dynamics of Flight*, 3rd ed., §5.2–5.3; Nelson, *Flight Stability and Automatic Control*, 2nd ed., §2.4 and §3.3; DATCOM lift slope. |
-| O5 | **Acceptance bars as proposed in section 11**, adopted unchanged and pre-registered here before training. | Section 11. |
+| O5 | **Acceptance bars as proposed in section 11**, adopted unchanged and pre-registered here before training. **Amended 2026-12-05 (user + sim session): these bars have no external source** ("Source: Section 11" was circular). They remain as diagnostics only. For RL the correctness requirement is *no false passes among designs RL flies*, met by truth confirmation (§8.4); surrogate quality is then judged by per-family precision P_f (truth passes / surrogate passes) and recall R_f (truth-flyable designs the gate keeps), which set its efficiency, not its correctness. | None external; see amendment. |
 | O6 | **Catalogue** (Appendix A.4): ≥ 10 motors (Scorpion SII, T-Motor AT: Kv, Rm, I0 at 10 V, mass, current limit), every APC electric/thin-electric/sport propeller in the 2026-02 performance-data release with diameter 5–22 in (Ct, Cp vs J at each RPM; mass from APC's prop data file), ≥ 5 cell types (Li-ion 21700/18650 and LiPo per-cell), ≥ 5 servos, ESC and avionics items. Every row carries its URL. | Manufacturer pages/datasheets; APC PERFILES_WEB-202602 and PROP-DATA-FILE_202602 (refs/apc_perfiles_202602). APC data are computed, not measured: noted in provenance. |
 | O7 | **npz shards** (one file per shard of 256 designs, float32, written atomically by rename) **plus a Parquet index**. | Simplest format that is resumable and safe across machines (a shard either exists whole or not). Training loads all shards into host memory. |
 
