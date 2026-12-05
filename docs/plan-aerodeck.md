@@ -282,9 +282,10 @@ A design enters RL or co-design training only if **all** hold:
 2. **Truth confirmation** (`aerodeck/validate/confirm.py`): the design's ground-truth deck passes tier 1 with the
    step test, LQR, validity, battery fit, balance and the RK4 margin. The env then flies the **truth deck**, not the
    surrogate's.
-3. **Every density the sim uses**: tier 1 must pass at each (at least the minimum and maximum of the sim's
-   range). Density margin is recorded per design (measured: 50 designs passing at 1.1117 kg/m³ fell to 38 at 1.1705
-   and 7 at 1.225).
+3. **At its map's own density** (amended, user): each map has its own bank, gated at the ISA density of that map's
+   datum (Blue Mountains 471 m: 1.1705 kg/m³; flat map: 1.225 kg/m³). No multi-density requirement: the sim applies
+   ρ(h) every tick, so how a design copes with altitude shows up in play. Density margin is recorded as a
+   diagnostic (measured: 50 designs passing at 1.1117 kg/m³ fell to 38 at 1.1705 and 7 at 1.225).
 4. **Geometric validity** also rejects a second surface enclosed by the fuselage and surfaces overlapping the main
    wing (defect found in the geometry gallery).
 Next (needs aether): recalibrate the trust pre-filter per family to maximise R_f subject to P_f ≥ 0.5 on
