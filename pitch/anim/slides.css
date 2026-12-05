@@ -100,6 +100,10 @@
 @keyframes draw-series { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes reveal-mark { from { opacity: 0; } to { opacity: 1; } }
 
+.motion-running .barriers li { animation: reveal-mark .4s ease-out both; }
+.motion-running .barriers li:nth-child(2) { animation-delay: .22s; }
+.motion-running .barriers li:nth-child(3) { animation-delay: .44s; }
+
 .chart-big-number {
   fill: #1658a8;
   font-size: 83px;

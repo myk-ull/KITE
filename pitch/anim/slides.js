@@ -122,8 +122,6 @@
   }
 
   function renderSurrogate(chart, data) {
-    document.querySelector('[data-surrogate-caption]').textContent =
-      'Median per design. The surrogate runs ' + integer.format(data.batchSize) + ' designs in one GPU batch.';
     text(chart, 600, 105, '≈' + integer.format(data.speedup) + '× faster', 'chart-big-number', { 'text-anchor': 'middle' });
     text(chart, 600, 160, 'Progress toward one completed aero deck', 'chart-description', { 'text-anchor': 'middle' });
     const rows = [
@@ -244,9 +242,16 @@
     const slide = event.target;
     if (slide === activeSlide) return;
     activeSlide?.classList.remove('motion-running');
+    activeSlide?.querySelector('video')?.pause();
     stopAnimation?.();
     stopAnimation = undefined;
     activeSlide = slide;
+
+    const video = slide.querySelector('video[autoplay]');
+    if (video) {
+      video.currentTime = 0;
+      video.play().catch(() => {});
+    }
     if (reduceMotion.matches) return;
 
     slide.classList.add('motion-running');
