@@ -8,7 +8,7 @@ import torch
 from contracts.api import QUAD_GOAL_SPEED_MPS, room_to_game
 
 from .brains import GoalTransform, inverse_radial_tanh, unit
-from .observe import GRAVITY, PHYSICS_DT_S, _runner_frame, rotate_z
+from .observe import GRAVITY, PHYSICS_DT_S, SCALES, _runner_frame, rotate_z
 
 
 @dataclass(frozen=True)
@@ -181,6 +181,75 @@ class FixedWingTeacher:
         chosen_climb = required.gather(-1, selected).squeeze(-1).minimum(climb)
         return chosen_course, chosen_climb
 
+    def _waypoint_guidance(self, tokens, to_marker, track, structural_load):
+        view = tokens.view
+        caps = view["capability"]
+        velocity = view["self"][:, 3:6]
+        dt = tokens.goal_dt_s
+        reserve = self.config.turn_load_fraction
+        airspeed = view["airspeed"]
+        distance = to_marker[:, :2].norm(dim=-1)
+        height = to_marker[:, 2]
+        bearing = torch.atan2(to_marker[:, 1], to_marker[:, 0])
+        track_course = torch.atan2(track[:, 1], track[:, 0])
+        last = view["last_goal"][:, 3:6]
+        last_track = unit(last[:, :2], track)
+        last_course = torch.atan2(last_track[:, 1], last_track[:, 0])
+
+        # At the current speed, use the smaller of structural load and the
+        # load that preserves the deck's operational stall margin. Budget
+        # lateral acceleration from the load increment above upright level
+        # flight. This leaves lift available for a changing flight path
+        # during descent and recovery. See plan-sim §8.4 for turn kinematics.
+        forward = (to_marker[:, :2] * track).sum(-1) > 0
+        available_load = (airspeed / tokens.speed_min).square().clamp_min(1).minimum(structural_load)
+        lateral_accel = GRAVITY * reserve * (available_load - 1).clamp_max(1)
+        turn_rate = lateral_accel / airspeed.clamp_min(tokens.speed_min)
+        course, terrain_climb = self._terrain_course(view, bearing)
+        error = course - track_course
+        error = torch.atan2(error.sin(), error.cos())
+        # OPEN: no source for a deck-specific course-error to sideslip model.
+        # Use a tracking-error budget from the §6.5 model sideslip margin.
+        beta_limit = SCALES["beta"]
+        slip_room = (beta_limit - view["beta"].abs()).clamp_min(0)
+        course_margin = slip_room * reserve
+        target_course = track_course + error.clamp(-course_margin, course_margin)
+        change = target_course - last_course
+        change = torch.atan2(change.sin(), change.cos())
+        # The pilot feeds forward the change in the Goal as well as tracking
+        # its value. De-rate that change as sideslip uses up the same margin.
+        course_step = turn_rate * (slip_room / beta_limit) * dt
+        slewed_course = last_course + change.clamp(-course_step, course_step)
+        # The pilot has no previous course sample at reset. Thereafter
+        # every change feeds forward, including when a turn rejoins the approach.
+        course = torch.where(tokens.episode_start, target_course, slewed_course)
+
+        if view["reach_in_3d"]:
+            horizontal_time = distance / velocity[:, :2].norm(dim=-1).clamp_min(tokens.speed_min)
+            # After passing the marker, horizontal range alone gives a
+            # spurious zero-time intercept. Turning back takes at least this long.
+            rejoin_time = error.abs() / torch.where(turn_rate > 0, turn_rate, 1)
+            rejoin_time = torch.where(turn_rate > 0, rejoin_time, torch.inf)
+            arrival = horizontal_time.maximum(torch.where(forward, 0, rejoin_time)).clamp_min(dt)
+            # Keep the flight-path acceleration inside a reserved part of
+            # the upright, positive-lift load range. Entry and recovery both
+            # start from the previous Goal's vertical speed, including reset.
+            normal_reserve = reserve * (structural_load - 1).clamp(0, 1)
+            vertical_accel = GRAVITY * normal_reserve
+            stopping_speed = (2 * vertical_accel * height.abs()).sqrt()
+            # With zero net propulsive work, stopping a descent at the
+            # reserved normal acceleration converts its altitude loss into
+            # kinetic energy. Bound the sink rate by that speed headroom.
+            headroom = (tokens.speed_max.square() - airspeed.square()).clamp_min(0)
+            sink_limit = (normal_reserve * headroom).sqrt().minimum(stopping_speed)
+            climb_limit = caps["climb_rate"].minimum(stopping_speed)
+            climb = (height / arrival).clamp(-sink_limit, climb_limit).maximum(terrain_climb)
+            climb_step = vertical_accel * dt
+            climb = last[:, 2] + (climb - last[:, 2]).clamp(-climb_step, climb_step)
+        else:
+            climb = terrain_climb.clamp_min(0)
+        return course, climb
+
     def act(self, tokens, memory=None):
         if tokens.side != self.side:
             raise ValueError("fixed-wing teacher requires fixed-wing tokens")
@@ -261,6 +330,19 @@ class FixedWingTeacher:
         acceleration = GRAVITY * view["capability"]["climb_rate"] / trim
         speed_step = acceleration * tokens.goal_dt_s
         speed = previous_speed + (trim - previous_speed).clamp(-speed_step, speed_step)
+
+        waypoint_course, waypoint_climb = self._waypoint_guidance(tokens, to_marker, track, structural_load)
+        # The load- and speed-limited marker course whenever the fixed-wing is not evading a predicted collision.
+        waypoint_only = ~near_quad
+        course = torch.where(waypoint_only, waypoint_course, course)
+        climb = torch.where(waypoint_only, waypoint_climb, climb)
+        # Root cause of the opposed structural failures (runs/check-v4): the evasion climb switched from descent to
+        # full climb in one Goal, and the pilot's pull-up exceeded 3.8 g. Slew the climb change within the same
+        # load reserve as the course: a vertical flight-path change at load n gives d(climb)/dt <= g (n - 1).
+        previous_climb = view["last_goal"][:, 5]
+        climb_step = GRAVITY * (turning_load - 1).clamp_min(0) * tokens.goal_dt_s
+        slewed_climb = previous_climb + (climb - previous_climb).clamp(-climb_step, climb_step)
+        climb = torch.where(tokens.episode_start, climb, slewed_climb)
         climb = climb.clamp(-speed, speed)  # Total airspeed bounds its vertical component.
         horizontal = (speed.square() - climb.square()).clamp_min(0).sqrt()
         direction = torch.stack((horizontal * course.cos(), horizontal * course.sin(), climb), -1) / speed[:, None]
