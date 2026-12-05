@@ -39,7 +39,7 @@
       <div class="seg" id="modeSw" role="group" aria-label="Marker mode">
         <button data-m="point" title="Place the marker, Preview, then Go: the drone flies to that point">Point &amp; Go</button>
         <button data-m="drag" title="The drone follows the marker live while you drag it (max 0.5 m/s)">Drag live</button>
-        <button data-m="path" title="Line / circle / figure-8 around the marker: Preview, Go path, Stop path">Preset path</button>
+        <button data-m="path" title="Line / circle / figure-8 / slanted figure-8 around the marker: Preview, Go path, Stop path">Preset path</button>
       </div>
       <h2><span class="dot" id="markerDot"></span><span id="markerTitle">Marker</span> for <span id="markerWho">drone 0</span>
         <span class="hint">(takeoff frame, m)</span></h2>
@@ -53,6 +53,7 @@
       </div>
       <div id="pathEd" class="pathEd" hidden>
         <label>Shape <select id="pKind"><option value="circle">circle</option><option value="figure8">figure-8</option>
+          <option value="figure8_slant">slanted figure-8 (up and down)</option>
           <option value="line">line</option></select></label>
         <label id="pAxisWrap">Axis <select id="pAxis"><option value="x">x</option><option value="y">y</option>
           <option value="z">z</option></select></label>

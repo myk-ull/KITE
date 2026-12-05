@@ -34,12 +34,18 @@ from train.track_rollout import merge_track, rollout_track  # noqa: E402
 from cfsim.track_task import flyto_summary, summarize_track  # noqa: E402
 
 MLP1 = "models/fly/student.npz"
+MLP2 = "models/track/student.npz"
+# MLP 2.5 options (set in main from the command line; the defaults reproduce MLP #2's training exactly)
+TASK_KW: dict = {}          # TrackTask kwargs for every rollout (room, z ranges, marker envelope)
+EXPERT_KW: dict = {}        # TrackingExpert gains (teacher) for every rollout
+MAX_SPEED = MAX_TARGET_SPEED
 VAL_SEED = 3000
 CONDITIONS = {"full": {}, "no_est": {"extras": {"estimator": False}}}
 
 
 def collect(n, seeds, bank, policy=None, stride=2):
-    res = [rollout_track(n, s, policy=policy, stride=stride, bank=bank, verbose=True) for s in seeds]
+    res = [rollout_track(n, s, policy=policy, stride=stride, bank=bank, verbose=True, task_kwargs=TASK_KW,
+                         expert_gains=EXPERT_KW) for s in seeds]
     data, off = {k: [] for k in ("obs", "integ", "tvel", "label", "exec", "episode", "t")}, 0
     for r in res:
         for k in data:
@@ -87,7 +93,8 @@ def evaluate(policy_path, seeds, n, bank, task_kwargs=None, verbose=False, keep=
     res = []
     for s in seeds:
         pol = None if policy_path is None else MLPPolicy.load(policy_path, n)
-        res.append(rollout_track(n, s, policy=pol, record=False, bank=bank, task_kwargs=task_kwargs,
+        res.append(rollout_track(n, s, policy=pol, record=False, bank=bank,
+                                 task_kwargs={**TASK_KW, **(task_kwargs or {})}, expert_gains=EXPERT_KW,
                                  verbose=verbose))
     tr = merge_track(res)
     seg, ep = merge_results(res)
@@ -110,8 +117,15 @@ def val(path, n, bank):
 
 def track_metadata(ex, dinfo, warm: bool):
     md = bc.make_metadata(ex, dinfo)
-    md.update(obs_version=3, task="track", max_target_speed=MAX_TARGET_SPEED,
-              warm_start_from=file_sha256(MLP1) if warm else None, teacher="TrackingExpert")
+    src = WARM_SRC if warm else None
+    md.update(obs_version=3, task="track", max_target_speed=MAX_SPEED,
+              warm_start_from=file_sha256(src) if src else None, teacher="TrackingExpert")
+    if TASK_KW:
+        md["z_range"] = list(TASK_KW.get("track_z_range", (0.3, 2.0)))
+        md["max_target_accel"] = float(TASK_KW.get("a_lat", (0.5, 1.5))[1])
+        md["train_room_height"] = float(TASK_KW.get("room", {}).get("height", 3.0))
+    if EXPERT_KW:
+        md["expert_gains"].update(EXPERT_KW)
     return md
 
 
@@ -120,11 +134,27 @@ def train_round(paths, warm, epochs, meta):
     init = None
     if warm:
         tv = obs[:, 23:26].astype(np.float64)
-        init = warm_start_v3(MLP1, tv.mean(0), np.maximum(tv.std(0), 1e-3))
+        init = warm_init(tv)
     ex, info = bc.train(obs, lab, epi, epochs=epochs, verbose=False, obs_version=3, init=init)
     rows = int(obs.shape[0])
     del obs, lab, epi
-    return ex, {**meta, **info, "rows": rows, "init": "warm (MLP #1)" if warm else "scratch"}, dinfo
+    return ex, {**meta, **info, "rows": rows, "init": f"warm ({WARM_SRC})" if warm else "scratch"}, dinfo
+
+
+WARM_SRC = MLP1
+
+
+def warm_init(tv):
+    """MLP #2: warm_start_v3(MLP #1) (new marker-velocity rows zero). MLP 2.5 (--init mlp2): MLP #2's own weights and
+    obs normalisation (its 26 inputs are the same), with the new max_target_speed."""
+    if WARM_SRC == MLP1:
+        return warm_start_v3(MLP1, tv.mean(0), np.maximum(tv.std(0), 1e-3))
+    with np.load(WARM_SRC) as z:
+        p = {k: z[k] for k in z.files}
+    md = json.loads(str(p["metadata_json"]))
+    md.update(max_target_speed=MAX_SPEED, warm_start_from=file_sha256(WARM_SRC))
+    p["metadata_json"] = np.array(json.dumps(md))
+    return p
 
 
 def pick_round(rounds, v_exp):
@@ -136,7 +166,8 @@ def pick_round(rounds, v_exp):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--init", choices=("warm", "scratch"), required=True)
+    ap.add_argument("--init", choices=("warm", "scratch", "mlp2"), required=True,
+                    help="warm = from MLP #1 (MLP #2's recipe); mlp2 = from MLP #2 (MLP 2.5)")
     ap.add_argument("--dir", required=True)
     ap.add_argument("--rounds", type=int, default=5)
     ap.add_argument("--n", type=int, default=4096)
@@ -146,8 +177,29 @@ def main():
     ap.add_argument("--val-n", type=int, default=2048)
     ap.add_argument("--stride", type=int, default=2)
     ap.add_argument("--data0", default=None, help="reuse this round-0 data file (hard-linked into --dir/data)")
+    ap.add_argument("--max-speed", type=float, default=MAX_TARGET_SPEED, help="marker top speed [m/s] (MLP 2.5: 1.0)")
+    ap.add_argument("--z-max", type=float, default=2.0, help="highest marker height [m] (MLP 2.5: 3.5)")
+    ap.add_argument("--room-height", type=float, default=None, help="sim room height [m] (MLP 2.5: 5.0)")
+    ap.add_argument("--a-lat-max", type=float, default=1.5, help="marker lateral acceleration cap [m/s^2]")
+    ap.add_argument("--a-long-max", type=float, default=1.5, help="marker along-path acceleration cap [m/s^2]")
+    ap.add_argument("--ff-after-clamp", action="store_true", help="teacher: add the marker velocity after the clamp")
+    ap.add_argument("--bank-dir", default=None, help="replay bank folder (rebuilt for --z-max / --room-height)")
     a = ap.parse_args()
-    warm = a.init == "warm"
+    global MAX_SPEED, WARM_SRC
+    warm = a.init in ("warm", "mlp2")
+    WARM_SRC = MLP2 if a.init == "mlp2" else MLP1
+    MAX_SPEED = a.max_speed
+    if (a.max_speed, a.z_max, a.room_height, a.a_lat_max, a.a_long_max) != (MAX_TARGET_SPEED, 2.0, None, 1.5, 1.5):
+        room = {"height": a.room_height} if a.room_height else {}
+        TASK_KW.update(max_speed=a.max_speed, v_range=(0.1, a.max_speed), track_z_range=(0.3, a.z_max),
+                       z_range=(0.3, a.z_max), a_lat=(0.5, a.a_lat_max), a_long=(0.3, a.a_long_max),
+                       **({"room": room} if room else {}))
+        # replay bank (type 4): MLP #1's recorded flights (0.4-1.9 m) are reused; PathGen shifts each one into the
+        # allowed volume and slows it to the episode speed, so it stays inside MLP #1's own trained heights
+    if a.ff_after_clamp:
+        EXPERT_KW.update(ff_after_clamp=True)
+    if a.bank_dir:
+        track_bank.DATA_DIR = a.bank_dir
     ddir = os.path.join(a.dir, "data")
     os.makedirs(ddir, exist_ok=True)
     log_path = os.path.join(a.dir, "log.json")
@@ -170,7 +222,7 @@ def main():
                # TrackingExpert, so with a moving marker its integrator features and actions differ from MLP #1's)
         obs, _, _, _ = load_data([d0])
         tv = obs[:, 23:26].astype(np.float64)
-        p = warm_start_v3(MLP1, tv.mean(0), np.maximum(tv.std(0), 1e-3))
+        p = warm_init(tv)
         del obs
         mw = os.path.join(a.dir, "warm_init.npz")
         np.savez(mw, **p)

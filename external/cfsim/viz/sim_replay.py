@@ -64,7 +64,8 @@ def main(argv=None):
 
     rm = meta["room"]
     room = RoomConfig(x=tuple(rm["x"]), y=tuple(rm["y"]), height=rm["height"], margin_xy=rm.get("margin_xy", 0.5))
-    world = SimWorld(n_drones=1, seed=a.seed, pacing="fast", cmd_hz=int(round(meta.get("rate_hz", 100))))
+    world = SimWorld(n_drones=1, seed=a.seed, pacing="fast", cmd_hz=int(round(meta.get("rate_hz", 100))),
+                     env_kwargs={"room": {"size_x": 6.0, "size_y": 6.0, "height": 5.0}})   # 5 m tall sim room
     rec = []
     step0 = world._step
 

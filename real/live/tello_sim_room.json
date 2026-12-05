@@ -1,0 +1,20 @@
+{
+  "_note": "SIMULATION ONLY (real/live/tello_side.py --sim). Placeholder numbers, not measurements: never use for a real flight.",
+  "takeoff_mark_m": [0.0, 0.0, 0.0],
+  "crazyflie_mark_m": [0.0, 0.0, 0.0],
+  "ceiling_m": 3.0,
+  "ceiling_clearance_m": 0.5,
+  "clearance_reason": "sim placeholder",
+  "low_battery_pct": 20,
+  "low_battery_reason": "sim placeholder",
+  "command_lag_s": 0.0,
+  "stale_link_s": 0.5,
+  "lead_in_s": 1.0,
+  "plan_error_limit_m": null,
+  "rc_m_per_s_per_stick": 0.01,
+  "vgx_units_per_m": null,
+  "vgy_units_per_m": null,
+  "vgz_units_per_m": null,
+  "axis": {"go_x": "+x", "go_y": "+y", "go_z": "+z", "rc_forward": "+x", "rc_right": "-y", "rc_up": "+z",
+           "yaw_sign": 1, "go_frame": "body", "cw": "right"}
+}

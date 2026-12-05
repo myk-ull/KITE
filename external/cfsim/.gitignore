@@ -32,6 +32,7 @@ flights/
 # and train/track_bank.py); per-round checkpoints, logs, students and eval summaries stay tracked
 models/track/data/
 models/track/*/data/
+models/track25/data/
 models/track/eval/*.npz
 compare/out/xsim_track/markers.npz
 
