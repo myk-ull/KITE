@@ -123,7 +123,8 @@ def replay_events(path, header, times, tracks, radii, legacy_tag):
     separation, t = closest
     if math.isfinite(separation):
         events[(t, "closest")] = []
-    return [{"t": t, "kind": kind, "reasons": reasons} for (t, kind), reasons in sorted(events.items())]
+    gap = separation - contact if math.isfinite(separation) else None
+    return [{"t": t, "kind": kind, "reasons": reasons} for (t, kind), reasons in sorted(events.items())], gap
 
 
 def load_episode(path, label):
@@ -159,8 +160,10 @@ def load_episode(path, label):
     tracks = {key: [series[key][t] for t in times] for key in ("wing", "quad", "estimate")}
     radii = collision_radii(header)
     legacy_tag = "tag_m" in config["rules"] and header.get("quad_collision_radius_m") is None
+    events, closest_gap = replay_events(path, header, times, tracks, radii, legacy_tag)
     return {
         "label": label,
+        "directory": path.name,
         "terrain": header["terrain_id"],
         "terrain_key": header["terrain_hash"],
         "datum": header["terrain_datum_m"],
@@ -176,7 +179,8 @@ def load_episode(path, label):
         "reach_in_3d": config["rules"].get("reach_in_3d", False),
         "radii": radii,
         "legacy_tag": legacy_tag,
-        "events": replay_events(path, header, times, tracks, radii, legacy_tag),
+        "events": events,
+        "closest_gap": closest_gap,
     }, terrain
 
 
@@ -295,19 +299,63 @@ THE SOFTWARE. -->
 <title>Flight replay · Airleague</title>
 <style>
   :root{color-scheme:dark;--ink:#edf3ef;--muted:#a1b0ac;--ground:#0d161b;--panel:#152126;
-    --line:#34434a;--gold:#ffe07a;--quad:#53e2d0;--estimate:#c6a7f9;--mono:Menlo,Consolas,monospace}
+    --line:#34434a;--gold:#ffe07a;--quad:#53e2d0;--estimate:#c6a7f9;--episode:#9ddad9;
+    --mono:Menlo,Consolas,monospace}
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.45 "Trebuchet MS",sans-serif}
   main{max-width:1560px;margin:auto;padding:clamp(16px,3vw,42px)}
-  header{display:flex;align-items:end;justify-content:space-between;gap:18px;padding-bottom:20px}
+  header{padding-bottom:18px}
   .identity{margin:0 0 6px;color:var(--gold);font:12px var(--mono);text-transform:uppercase;letter-spacing:.14em}
   h1{font-size:clamp(31px,5vw,57px);letter-spacing:-.055em;line-height:1;margin:0;font-weight:700}
   label{font-size:13px;color:var(--muted)}
   select,button{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:4px;background:#1d2a30;
     min-height:36px;padding:6px 10px}
-  select{margin-left:8px;max-width:100%}
   button{cursor:pointer} button:hover,select:hover{border-color:var(--muted)}
+  button:disabled,input:disabled{opacity:.45;cursor:default}
   :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+  .episode-nav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;
+    padding:12px 14px;margin-bottom:12px;border:1px solid var(--line);border-left:3px solid var(--episode);
+    background:var(--panel)}
+  .episode-heading,.navigation,.modes{display:flex;align-items:center;gap:7px}
+  .episode-heading{justify-content:space-between;gap:12px}
+  .episode-heading label{color:var(--episode);font-weight:bold}
+  #episode-position{font:11px var(--mono);color:var(--episode);white-space:nowrap}
+  #episode-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:12px var(--mono)}
+  #episode{display:block;width:100%;height:20px;margin:3px 0;accent-color:var(--episode);cursor:pointer}
+  .navigation button{width:34px;padding:4px;font-size:17px}
+  .workspace{display:grid;grid-template-columns:minmax(300px,350px) minmax(0,1fr);gap:12px;align-items:start}
+  .library{min-width:0;background:var(--panel);border:1px solid var(--line)}
+  .library-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px}
+  #clear-filters{min-height:26px;padding:3px 7px;font:11px var(--mono)}
+  .facets{padding:0 12px 11px}
+  .facet{margin:0 0 8px;padding:0;border:0;min-width:0}
+  .facet:last-child{margin-bottom:0}
+  .facet legend{padding:0 0 4px;color:var(--muted);font:11px var(--mono)}
+  .chips{display:flex;flex-wrap:wrap;gap:4px}
+  .chip{min-height:27px;padding:3px 6px;font-size:12px;line-height:1.2}
+  .chip span{margin-left:4px;color:var(--muted);font:10px var(--mono)}
+  .episode-nav button[aria-pressed="true"],.chip[aria-pressed="true"]{border-color:var(--episode);
+    background:#233e42;color:var(--episode)}
+  .episode-list{overflow:auto;max-height:clamp(190px,40vh,440px);border-top:1px solid var(--line)}
+  table{width:100%;min-width:295px;border-spacing:0;font-size:11px}
+  th,td{padding:6px;text-align:left;border-bottom:1px solid #2a3a40}
+  th:first-child,td:first-child{padding-left:12px}
+  th:last-child,td:last-child{padding-right:12px}
+  th{position:sticky;top:0;background:#1d2b31;z-index:1;white-space:nowrap}
+  th button,.episode-row button{min-height:0;padding:0;border:0;background:none;text-align:left;color:inherit}
+  th button:hover,.episode-row button:hover{text-decoration:underline}
+  th[aria-sort="ascending"] button::after{content:" ↑";color:var(--episode)}
+  th[aria-sort="descending"] button::after{content:" ↓";color:var(--episode)}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  td.num{font-variant-numeric:tabular-nums}
+  .episode-row{cursor:pointer}
+  .episode-row:hover{background:#1d2f35}
+  .episode-row.current{background:#243b42;color:var(--episode)}
+  .episode-row.current td:first-child{box-shadow:inset 3px 0 var(--episode)}
+  .episode-row button{font:11px/1.35 var(--mono);overflow-wrap:anywhere}
+  #no-matches{margin:0;padding:18px;color:var(--muted)}
+  #empty-view{margin:0;padding:28px;background:var(--panel);border:1px solid var(--line);color:var(--muted)}
   .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,265px);border:1px solid var(--line)}
   .viewport{position:relative;min-height:clamp(380px,62vh,760px);overflow:hidden;background:#101e26}
   #view{position:absolute;inset:0}
@@ -340,12 +388,15 @@ THE SOFTWARE. -->
   .box{border-color:#a2c6c2;border-top-width:1px}
   .sphere{border-color:#8ec2ff;border-top-style:dotted}
   .ghost{border-color:#d9e1e5;border-top-style:dashed}
+  .comparison{border-color:var(--episode);border-top-style:dashed}
+  #compare-note{overflow-wrap:anywhere}
   .gradient{height:4px;margin-top:8px;background:linear-gradient(90deg,#63aaf8,#ffd56c);border-radius:2px}
   .numbers{display:flex;justify-content:space-between;font:11px var(--mono);margin:6px 0 9px;color:var(--muted)}
   .transport{display:flex;align-items:center;gap:12px;padding:12px;background:var(--panel);border-top:1px solid var(--line)}
   #play{min-width:82px;background:var(--gold);color:#1b211d;border-color:var(--gold);font-weight:bold}
   #clock{font:12px var(--mono);min-width:126px;text-align:right}
   .scrubber{flex:1;min-width:60px;--thumb:14px}
+  .scrubber label{color:var(--gold);font-size:12px}
   #timeline{display:block;width:100%;height:20px;margin:0;appearance:none;background:transparent}
   #timeline::-webkit-slider-runnable-track{height:4px;background:#43565c;border-radius:2px}
   #timeline::-moz-range-track{height:4px;background:#43565c;border-radius:2px}
@@ -371,12 +422,20 @@ THE SOFTWARE. -->
   .jump{min-height:30px;padding:4px 8px;border-left:3px solid var(--event);font:12px var(--mono)}
   #clear-ghost{font-size:12px;min-height:30px;padding:4px 8px}
   footer{font-size:11px;color:var(--muted);margin-top:9px}
-  @media(max-width:720px){
-    header{align-items:start;flex-direction:column}.layout{grid-template-columns:1fr}
-    .viewport{min-height:clamp(350px,49vh,550px)}
+  @media(max-width:1160px){
+    .layout{grid-template-columns:1fr}
     aside{border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:14px}
     .block{padding:0;margin:0;border:0} dl{margin-bottom:0}
     .block.live{grid-column:1 / -1;grid-row:1;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  }
+  @media(max-width:900px){
+    .workspace{grid-template-columns:minmax(0,1fr)}
+    .episode-list{max-height:11rem}
+  }
+  @media(max-width:720px){
+    .viewport{min-height:clamp(350px,49vh,550px)}
+    .episode-nav{grid-template-columns:auto minmax(0,1fr);gap:8px}
+    .modes{grid-column:2;flex-wrap:wrap}
   }
   @media(max-width:440px){
     .scene-tools{display:grid;justify-content:start}.camera-tools{justify-content:start}#location{width:max-content}
@@ -387,10 +446,43 @@ THE SOFTWARE. -->
 <body>
 <main>
 <header>
-  <div><p class="identity">Airleague / Simulator</p><h1>Flight replay</h1></div>
-  <label>Episode <select id="episode"></select></label>
+  <p class="identity">Airleague / Simulator</p><h1>Flight replay</h1>
 </header>
-<div class="layout">
+<section class="episode-nav" aria-label="Episode navigation">
+  <div class="navigation">
+    <button id="prev" type="button" aria-label="Previous episode" aria-keyshortcuts="ArrowLeft" title="Previous episode (←)">←</button>
+    <button id="next" type="button" aria-label="Next episode" aria-keyshortcuts="ArrowRight" title="Next episode (→)">→</button>
+  </div>
+  <div>
+    <div class="episode-heading"><label for="episode">Episode</label><output id="episode-position" for="episode"></output></div>
+    <input id="episode" type="range" min="1" max="1" value="1" step="1">
+    <span id="episode-name"></span>
+  </div>
+  <div class="modes">
+    <button id="compare" type="button" aria-pressed="false">Compare</button>
+    <button id="autoplay" type="button" aria-pressed="false">Autoplay</button>
+  </div>
+</section>
+<div class="workspace">
+  <section class="library" aria-labelledby="library-title">
+    <div class="library-heading"><h2 id="library-title">Episode library</h2><button id="clear-filters" type="button">Clear filters</button></div>
+    <div class="facets" id="filters"></div>
+    <div class="episode-list" id="episode-list">
+      <table aria-label="Filtered episodes">
+        <thead><tr>
+          <th scope="col"><button type="button" data-sort="label">Name</button></th>
+          <th scope="col"><button type="button" data-sort="terrain">Map</button></th>
+          <th scope="col"><button type="button" data-sort="outcome">Outcome</button></th>
+          <th scope="col" class="num"><button type="button" data-sort="t_end">End (s)</button></th>
+          <th scope="col" class="num" title="Minimum 3D centre separation minus both sphere radii"><button type="button" data-sort="closest_gap">Gap (m)</button></th>
+        </tr></thead>
+        <tbody id="episode-rows"></tbody>
+      </table>
+      <p id="no-matches" role="status" hidden>No episodes match these filters.</p>
+    </div>
+  </section>
+  <p id="empty-view" hidden>Clear or change a filter to load an episode.</p>
+<div class="layout" id="replay-layout">
   <div class="viewer">
     <section class="viewport" aria-label="Interactive 3D flight replay">
       <div id="view"></div>
@@ -409,7 +501,8 @@ THE SOFTWARE. -->
       <button id="play" type="button">Play</button>
       <select id="rate" aria-label="Playback speed"><option value="1">1×</option><option value="4">4×</option></select>
       <div class="scrubber">
-        <input id="timeline" type="range" min="0" value="0" aria-label="Simulation time">
+        <label for="timeline">Flight time</label>
+        <input id="timeline" type="range" min="0" value="0">
         <div id="ticks" role="group" aria-label="Timeline markers"></div>
       </div>
       <output id="clock" for="timeline"></output>
@@ -442,7 +535,9 @@ THE SOFTWARE. -->
         <li><span class="swatch box"></span>Quad Goal footprint</li>
         <li id="collision-legend"><span class="swatch sphere"></span>Collision spheres</li>
         <li><span class="swatch ghost"></span>Event ghosts</li>
+        <li id="compare-legend" hidden><span class="swatch comparison"></span>Comparison paths</li>
       </ul>
+      <p id="compare-note" class="note" role="status" hidden></p>
     </section>
     <section class="block live">
       <h2>At playhead</h2>
@@ -457,6 +552,7 @@ THE SOFTWARE. -->
       </dl>
     </section>
   </aside>
+</div>
 </div>
 <footer id="credit"></footer>
 </main>
@@ -478,7 +574,11 @@ APP = r"""
   const byId = (id) => document.getElementById(id);
   const data = JSON.parse(byId("recording").textContent);
   const view = byId("view");
-  const picker = byId("episode");
+  const episodeSlider = byId("episode");
+  const prevButton = byId("prev"), nextButton = byId("next");
+  const compareButton = byId("compare"), autoplayButton = byId("autoplay");
+  const episodeList = byId("episode-list"), episodeRows = byId("episode-rows");
+  const clearFilters = byId("clear-filters");
   const timeline = byId("timeline");
   const play = byId("play");
   const rate = byId("rate");
@@ -492,6 +592,49 @@ APP = r"""
     fw_model_exit: "Fixed-wing model exit", quad_ground: "Quad ground contact",
   }[name] ?? name.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase()));
   const terrainName = (name) => name === "blue_mountains" ? "Blue Mountains" : title(name);
+  const outcomeName = (ep) => ep.outcome === "tagged" ? (ep.legacy_tag ? "Legacy tag" : "Hit") : title(ep.outcome);
+  const collator = new Intl.Collator("en", {numeric: true, sensitivity: "base"});
+  const episodes = data.episodes.map((recording, index) => {
+    const parts = (recording.directory ?? recording.label).split("-");
+    const startAt = parts.findIndex((part) => /^start/i.test(part));
+    const start = startAt === -1 ? null : parts[startAt].toLowerCase();
+    const matchup = start === null ? null : parts.slice(startAt + 1).join("-").replace(/^\d+_/, "") || null;
+    return {
+      recording, index,
+      labels: {
+        terrain: recording.terrain,
+        outcome: recording.outcome,
+        prefix: startAt === 0 ? null : parts[0],
+        start,
+        matchup,
+      },
+    };
+  });
+  const starts = new Map();
+  for (const entry of episodes) {
+    if (!entry.labels.start || !entry.labels.matchup) continue;
+    const key = JSON.stringify([entry.recording.terrain_key, entry.labels.start]);
+    if (!starts.has(key)) starts.set(key, []);
+    starts.get(key).push(entry);
+  }
+  const partners = new Map();
+  for (const entries of starts.values()) {
+    for (const entry of entries) {
+      const peer = entries.find((other) => other.labels.matchup !== entry.labels.matchup);
+      if (peer) partners.set(entry.index, peer.recording);
+    }
+  }
+  const facets = [
+    ["terrain", "Map", terrainName],
+    ["outcome", "Outcome", (value) => value === "tagged" ? "Tagged / hit" : title(value)],
+    ["prefix", "Name prefix", (value) => value],
+    ["start", "Start", (value) => value],
+    ["matchup", "Matchup", (value) => value],
+  ].map(([key, label, format]) => ({key, label, format, selected: new Set(), chips: new Map()}));
+  const sortButtons = [...document.querySelectorAll("[data-sort]")];
+  let sortKey = "label", sortDirection = 1;
+  let filtered = [], activeIndex = null;
+  let autoplay = false, compare = false;
   const error = byId("error");
   let renderer;
   try {
@@ -525,10 +668,174 @@ APP = r"""
   topOrbit.mouseButtons.LEFT = MOUSE.PAN;
   topOrbit.touches.ONE = TOUCH.PAN;
   let episode, terrain, group, wing, quad, estimate, collisions, ghosts, drops, flightBox, mapBox, speeds;
+  const grounds = new Map();
+  let ground, comparisonGroup, comparisonBounds;
   let topDown = false, topSpan, framedBox, eventButtons;
   let time = 0;
   let playing = false;
   let previous = null;
+
+  function initLibrary() {
+    const filterPanel = byId("filters");
+    for (const facet of facets) {
+      const values = [...new Set(episodes.map((entry) => entry.labels[facet.key]).filter(Boolean))]
+        .sort(collator.compare);
+      if (!values.length) continue;
+      const field = document.createElement("fieldset"), legend = document.createElement("legend");
+      const chips = document.createElement("div");
+      field.className = "facet";
+      legend.textContent = facet.label;
+      chips.className = "chips";
+      for (const value of values) {
+        const chip = document.createElement("button"), count = document.createElement("span");
+        chip.type = "button";
+        chip.className = "chip";
+        chip.append(facet.format(value), " ", count);
+        chip.addEventListener("click", () => {
+          if (facet.selected.has(value)) facet.selected.delete(value);
+          else facet.selected.add(value);
+          refreshLibrary();
+        });
+        facet.chips.set(value, {chip, count});
+        chips.append(chip);
+      }
+      field.append(legend, chips);
+      filterPanel.append(field);
+    }
+    for (const entry of episodes) {
+      const ep = entry.recording;
+      const row = document.createElement("tr"), name = document.createElement("button");
+      row.className = "episode-row";
+      name.type = "button";
+      name.textContent = name.title = ep.label;
+      row.insertCell().append(name);
+      row.insertCell().textContent = terrainName(ep.terrain);
+      row.insertCell().textContent = outcomeName(ep);
+      for (const value of [ep.t_end, ep.closest_gap]) {
+        const cell = row.insertCell();
+        cell.className = "num";
+        cell.textContent = value?.toFixed(2) ?? "—";
+      }
+      row.addEventListener("click", () => {
+        activate(filtered.indexOf(entry));
+      });
+      entry.row = row;
+    }
+    for (const button of sortButtons) {
+      button.addEventListener("click", () => {
+        sortDirection = sortKey === button.dataset.sort ? -sortDirection : 1;
+        sortKey = button.dataset.sort;
+        refreshLibrary();
+      });
+    }
+    clearFilters.addEventListener("click", () => {
+      for (const facet of facets) facet.selected.clear();
+      refreshLibrary();
+    });
+    compareButton.title = partners.size ? "Overlay another matchup from the same map and start" : "No paired starts in this replay";
+  }
+
+  function matches(entry, except) {
+    return facets.every(({key, selected}) => key === except || !selected.size || selected.has(entry.labels[key]));
+  }
+
+  function compareRows(a, b) {
+    const value = (entry) => {
+      const ep = entry.recording;
+      if (sortKey === "terrain") return terrainName(ep.terrain);
+      if (sortKey === "outcome") return outcomeName(ep);
+      return ep[sortKey];
+    };
+    const first = value(a), second = value(b);
+    if ((first == null) !== (second == null)) return first == null ? 1 : -1;
+    const order = typeof first === "number" ? first - second : collator.compare(first ?? "", second ?? "");
+    return sortDirection * order || a.index - b.index;
+  }
+
+  function refreshLibrary() {
+    for (const facet of facets) {
+      if (!facet.chips.size) continue;
+      const counts = new Map();
+      for (const entry of episodes) {
+        if (!matches(entry, facet.key)) continue;
+        const value = entry.labels[facet.key];
+        counts.set(value, (counts.get(value) ?? 0) + 1);
+      }
+      for (const [value, {chip, count}] of facet.chips) {
+        chip.setAttribute("aria-pressed", String(facet.selected.has(value)));
+        count.textContent = counts.get(value) ?? 0;
+      }
+    }
+    clearFilters.disabled = facets.every(({selected}) => !selected.size);
+    for (const button of sortButtons) {
+      const header = button.parentElement;
+      if (button.dataset.sort === sortKey) header.setAttribute("aria-sort", sortDirection === 1 ? "ascending" : "descending");
+      else header.removeAttribute("aria-sort");
+    }
+    filtered = episodes.filter((entry) => matches(entry)).sort(compareRows);
+    episodeRows.replaceChildren(...filtered.map((entry) => entry.row));
+    const empty = !filtered.length;
+    byId("no-matches").hidden = byId("empty-view").hidden = !empty;
+    byId("replay-layout").hidden = byId("credit").hidden = empty;
+    autoplayButton.disabled = empty;
+    compareButton.disabled = empty || !partners.size;
+    if (empty) {
+      unmarkActive();
+      activeIndex = null;
+      setPlaying(false);
+      refreshNavigation(-1);
+      return;
+    }
+    const position = filtered.findIndex((entry) => entry.index === activeIndex);
+    activate(Math.max(0, position));
+  }
+
+  function unmarkActive() {
+    if (activeIndex === null) return;
+    const {row} = episodes[activeIndex];
+    row.classList.remove("current");
+    row.querySelector("button").removeAttribute("aria-current");
+  }
+
+  function refreshNavigation(position) {
+    const entry = filtered[position];
+    const name = entry?.recording.label ?? "No matching episodes";
+    const count = `${position + 1} / ${filtered.length}`;
+    const label = byId("episode-name");
+    label.textContent = label.title = name;
+    byId("episode-position").textContent = count;
+    episodeSlider.max = Math.max(1, filtered.length);
+    episodeSlider.value = Math.max(1, position + 1);
+    episodeSlider.setAttribute("aria-valuetext", entry ? `${count} · ${name}` : name);
+    episodeSlider.disabled = filtered.length < 2;
+    prevButton.disabled = position <= 0;
+    nextButton.disabled = position >= filtered.length - 1;
+    if (!entry) return;
+    const {row} = entry;
+    row.classList.add("current");
+    row.querySelector("button").setAttribute("aria-current", "true");
+    const list = episodeList.getBoundingClientRect(), bounds = row.getBoundingClientRect();
+    const head = episodeList.querySelector("thead").offsetHeight;
+    if (bounds.top < list.top + head) episodeList.scrollTop -= list.top + head - bounds.top;
+    else if (bounds.bottom > list.bottom) episodeList.scrollTop += bounds.bottom - list.bottom;
+  }
+
+  function activate(position) {
+    const entry = filtered[position];
+    if (!entry) return;
+    if (entry.index !== activeIndex) {
+      unmarkActive();
+      activeIndex = entry.index;
+      select(entry.recording);
+      setPlaying(autoplay);
+    }
+    refreshNavigation(position);
+  }
+
+  function moveEpisode(delta) {
+    const position = filtered.findIndex((entry) => entry.index === activeIndex);
+    activate(position + delta);
+  }
 
   function frame(box) {
     framedBox = box;
@@ -570,17 +877,17 @@ APP = r"""
     topCamera.updateProjectionMatrix();
   }
 
-  function buildGround(terrain) {
+  function buildGround(terrain, ground, box) {
     if (!terrain) {
-      const span = Math.max(...flightBox.min.toArray().map(Math.abs), ...flightBox.max.toArray().map(Math.abs))
+      const span = Math.max(...box.min.toArray().map(Math.abs), ...box.max.toArray().map(Math.abs))
         + episode.half_width * 2;
       const plane = new Mesh(new PlaneGeometry(span * 2, span * 2), new MeshStandardMaterial({color: 0x283938}));
-      group.add(plane);
+      ground.add(plane);
       const grid = new GridHelper(span * 2, Math.ceil(span * 2 / episode.half_width), 0x627d75, 0x45615b);
       grid.rotation.x = Math.PI / 2;
       grid.position.z = episode.reach / 100;
-      group.add(grid);
-      return new Box3(new Vector3(-span, -span, 0), new Vector3(span, span, flightBox.max.z));
+      ground.add(grid);
+      return new Box3(new Vector3(-span, -span, 0), new Vector3(span, span, box.max.z));
     }
 
     const axis = terrain.axis;
@@ -610,7 +917,7 @@ APP = r"""
     geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
-    group.add(new Mesh(geometry, new MeshStandardMaterial({vertexColors: true, roughness: 1})));
+    ground.add(new Mesh(geometry, new MeshStandardMaterial({vertexColors: true, roughness: 1})));
     return new Box3(new Vector3(axis[0], axis[0], lo), new Vector3(axis[n - 1], axis[n - 1], hi));
   }
 
@@ -692,10 +999,10 @@ APP = r"""
     group.add(column);
   }
 
-  function trackLine(rows, kind) {
+  function trackLine(rows, kind, ghosted = false) {
     const positions = [], colors = [];
-    const isWing = kind === "wing";
-    const dashed = kind === "estimate";
+    const isWing = kind === "wing" && !ghosted;
+    const dashed = kind === "estimate" || ghosted;
     const low = new Color(data.speed[0]), high = new Color(data.speed[1]), shade = new Color();
     for (let i = 1; i < rows.length; i++) {
       const a = rows[i - 1], b = rows[i];
@@ -713,11 +1020,15 @@ APP = r"""
     geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
     if (isWing) geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
     const material = dashed
-      ? new LineDashedMaterial({color: data.colors.estimate, dashSize: episode.reach / 2, gapSize: episode.reach / 3})
+      ? new LineDashedMaterial({
+        color: data.colors[kind], dashSize: episode.reach / 2, gapSize: episode.reach / 3,
+        transparent: ghosted, opacity: ghosted ? 0.54 : 1, depthWrite: !ghosted,
+      })
       : new LineBasicMaterial({color: isWing ? 0xffffff : data.colors[kind], vertexColors: isWing});
     const line = new LineSegments(geometry, material);
     if (dashed) line.computeLineDistances();
-    group.add(line);
+    if (ghosted) line.renderOrder = 2;
+    return line;
   }
 
   function aircraft() {
@@ -850,19 +1161,77 @@ APP = r"""
     if (!bounds.isEmpty()) frame(bounds);
   }
 
-  function select(index) {
-    if (group) {
-      scene.remove(group);
-      group.traverse((object) => {
-        object.geometry?.dispose();
-        object.material?.dispose();
-      });
+  function release(node) {
+    if (!node) return;
+    node.removeFromParent();
+    node.traverse((object) => {
+      object.geometry?.dispose();
+      object.material?.dispose();
+    });
+  }
+
+  function flightBounds(recording) {
+    const half = recording.half_width;
+    const box = new Box3(new Vector3(-half, -half, 0), new Vector3(half, half, 0));
+    for (const [key, track] of Object.entries(recording.tracks)) {
+      const radius = new Vector3().setScalar(recording.radii[key] ?? 0);
+      for (const p of track) {
+        if (!p) continue;
+        box.expandByPoint(v3(p).sub(radius)).expandByPoint(v3(p).add(radius));
+        const height = groundHeight(p[0], p[1]);
+        if (height !== null) box.min.z = Math.min(box.min.z, height);
+      }
     }
-    episode = data.episodes[index];
+    const center = v3(recording.marker);
+    const reach = new Vector3().setScalar(recording.reach_in_3d ? recording.reach : 0);
+    box.expandByPoint(center.clone().sub(reach)).expandByPoint(center.clone().add(reach));
+    box.min.z = Math.min(box.min.z, groundHeight(center.x, center.y) ?? center.z);
+    return box;
+  }
+
+  function updateGround(box) {
+    // Heightfields are shared by terrain hash. The flat grid is sized to the flight view.
+    const cached = grounds.get(episode.terrain_key);
+    if (cached && cached === ground) return;
+    if (ground) {
+      if (ground.cached) ground.object.removeFromParent();
+      else release(ground.object);
+    }
+    ground = cached;
+    if (!ground) {
+      const object = new Group();
+      ground = {object, bounds: buildGround(terrain, object, box), cached: Boolean(terrain)};
+      if (terrain) grounds.set(episode.terrain_key, ground);
+    }
+    scene.add(ground.object);
+    mapBox = ground.bounds;
+  }
+
+  function updateComparison() {
+    release(comparisonGroup);
+    comparisonGroup = null;
+    const peer = compare ? partners.get(activeIndex) : null;
+    const note = byId("compare-note");
+    note.hidden = !compare;
+    note.textContent = peer ? peer.label : "No other matchup shares this map and start.";
+    byId("compare-legend").hidden = !peer;
+    comparisonBounds = flightBox;
+    if (peer) {
+      comparisonGroup = new Group();
+      for (const kind of craftKeys) comparisonGroup.add(trackLine(peer.tracks[kind], kind, true));
+      group.add(comparisonGroup);
+      comparisonBounds = flightBox.clone().union(flightBounds(peer));
+    }
+  }
+
+  function select(recording) {
+    release(group);
+    comparisonGroup = null;
+    episode = recording;
     terrain = data.terrains[episode.terrain_key];
     byId("location").textContent = `${terrainName(episode.terrain)} · ENU metres`;
     byId("credit").textContent = terrain?.credit ?? "";
-    byId("outcome").textContent = episode.legacy_tag && episode.outcome === "tagged" ? "Legacy tag" : title(episode.outcome);
+    byId("outcome").textContent = outcomeName(episode);
     byId("reason").textContent = title(episode.reason);
     byId("legacy-note").hidden = !episode.legacy_tag;
     byId("reach-legend").textContent = episode.reach_in_3d ? "Marker reach sphere" : "Marker reach cylinder";
@@ -873,26 +1242,13 @@ APP = r"""
     timeline.step = episode.step;
 
     trackSpeeds();
-    const half = episode.half_width;
-    flightBox = new Box3(new Vector3(-half, -half, 0), new Vector3(half, half, 0));
-    for (const [key, track] of Object.entries(episode.tracks)) {
-      const radius = new Vector3().setScalar(episode.radii[key] ?? 0);
-      for (const p of track) {
-        if (!p) continue;
-        flightBox.expandByPoint(v3(p).sub(radius)).expandByPoint(v3(p).add(radius));
-        const ground = groundHeight(p[0], p[1]);
-        if (ground !== null) flightBox.min.z = Math.min(flightBox.min.z, ground);
-      }
-    }
-    const center = v3(episode.marker);
-    const reach = new Vector3().setScalar(episode.reach_in_3d ? episode.reach : 0);
-    flightBox.expandByPoint(center.clone().sub(reach)).expandByPoint(center.clone().add(reach));
-    flightBox.min.z = Math.min(flightBox.min.z, groundHeight(center.x, center.y) ?? center.z);
+    flightBox = flightBounds(episode);
     group = new Group();
     scene.add(group);
-    mapBox = buildGround(terrain);
+    updateComparison();
+    updateGround(comparisonBounds);
     volume();
-    for (const [kind, samples] of Object.entries(episode.tracks)) trackLine(samples, kind);
+    for (const [kind, samples] of Object.entries(episode.tracks)) group.add(trackLine(samples, kind));
     wing = aircraft();
     quad = new Mesh(new OctahedronGeometry(episode.radii.quad / 3), new MeshBasicMaterial({color: data.colors.quad}));
     estimate = new Mesh(new OctahedronGeometry(episode.radii.quad / 3),
@@ -902,8 +1258,7 @@ APP = r"""
     ghosts = Object.fromEntries(craftKeys.map((key) => [key, collisionSphere(key, true)]));
     drops = Object.fromEntries(craftKeys.map((key) => [key, groundDrop(key)]));
     buildEvents();
-    frame(flightBox);
-    setPlaying(false);
+    frame(comparisonBounds);
     seek(0);
   }
 
@@ -989,9 +1344,32 @@ APP = r"""
     play.textContent = value ? "Pause" : "Play";
   }
 
-  data.episodes.forEach((ep, i) => picker.add(new Option(`${terrainName(ep.terrain)} · ${ep.label}`, i)));
-  picker.addEventListener("change", () => select(Number(picker.value)));
-  byId("frame").addEventListener("click", () => frame(flightBox));
+  episodeSlider.addEventListener("input", () => activate(Number(episodeSlider.value) - 1));
+  prevButton.addEventListener("click", () => moveEpisode(-1));
+  nextButton.addEventListener("click", () => moveEpisode(1));
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        event.target.closest("input, select, textarea, [contenteditable]") || !filtered.length) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    moveEpisode(event.key === "ArrowLeft" ? -1 : 1);
+  });
+  compareButton.addEventListener("click", () => {
+    compare = !compare;
+    compareButton.setAttribute("aria-pressed", String(compare));
+    updateComparison();
+    updateGround(comparisonBounds);
+    frame(comparisonBounds);
+  });
+  autoplayButton.addEventListener("click", () => {
+    autoplay = !autoplay;
+    autoplayButton.setAttribute("aria-pressed", String(autoplay));
+    if (autoplay && !playing) {
+      if (time >= episode.t_end) seek(0);
+      setPlaying(true);
+    }
+  });
+  byId("frame").addEventListener("click", () => frame(comparisonBounds));
   byId("map").addEventListener("click", () => frame(mapBox));
   topToggle.addEventListener("click", () => {
     topDown = !topDown;
@@ -1028,13 +1406,19 @@ APP = r"""
     sizeTopCamera();
   }
   resize();
-  select(0);
+  initLibrary();
+  refreshLibrary();
   new ResizeObserver(resize).observe(view);
   renderer.setAnimationLoop((now) => {
+    if (activeIndex === null) return;
     if (playing) {
-      if (previous !== null) seek(time + (now - previous) * 0.001 * Number(rate.value));
-      previous = now;
-      if (time >= episode.t_end) setPlaying(false);
+      if (previous !== null && time >= episode.t_end) {
+        if (autoplay && Number(episodeSlider.value) < filtered.length) moveEpisode(1);
+        else setPlaying(false);
+      } else {
+        if (previous !== null) seek(time + (now - previous) * 0.001 * Number(rate.value));
+        previous = now;
+      }
     }
     (topDown ? topOrbit : orbit).update();
     renderer.render(scene, topDown ? topCamera : camera);
@@ -1234,7 +1618,7 @@ def main():
     parser.add_argument("run", type=Path, help="run, episodes, or individual episode directory")
     parser.add_argument("--out", type=Path, required=True, help="offline HTML output")
     parser.add_argument("--video", type=Path, help="also render one episode as MP4")
-    parser.add_argument("--video-episode", type=int, default=1, help="one-based index in the episode picker")
+    parser.add_argument("--video-episode", type=int, default=1, help="one-based index in the source episode order")
     args = parser.parse_args()
     paths = find_episodes(args.run)
     if not 1 <= args.video_episode <= len(paths):
