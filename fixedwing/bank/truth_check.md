@@ -49,7 +49,18 @@ reference and difference scheme as surrogate acceptance. Sign counts are reporte
 derivatives. Tier 1 pass counts use all sampled rows. [Audit code](truth.py) · [Surrogate acceptance](../../aerodeck/validate/acceptance.py)
 
 <!-- bank-truth-sample-start -->
-Blue Mountains sample is still in progress on aether.
+### Blue Mountains at 1.1705 kg/m³
+
+| Layout | Truth Tier 1 | Joint full gate | Surrogate Tier 1 passed, truth failed | Cm_alpha | Cn_beta | Cl_beta |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| canard | 0/50 (0.0%) | 0/50 | 50 | 150/150 (100.0%) | 139/150 (92.7%) | 150/150 (100.0%) |
+| conventional | 3/50 (6.0%) | 3/50 | 47 | 150/150 (100.0%) | 150/150 (100.0%) | 150/150 (100.0%) |
+| tailless | 23/50 (46.0%) | 23/50 | 27 | 150/150 (100.0%) | 145/150 (96.7%) | 147/150 (98.0%) |
+| tandem | 0/50 (0.0%) | 0/50 | 50 | 150/150 (100.0%) | 122/150 (81.3%) | 150/150 (100.0%) |
+| twin-fin | 0/50 (0.0%) | 0/50 | 50 | 150/150 (100.0%) | 150/150 (100.0%) | 150/150 (100.0%) |
+| v-tail | 0/50 (0.0%) | 0/50 | 50 | 150/150 (100.0%) | 148/150 (98.7%) | 150/150 (100.0%) |
+
+Most surrogate Tier 1 passes failed under truth for canard, conventional, tailless, tandem, twin-fin, v-tail. Keep truth confirmation for those families. For a surrogate-only run, exclude the affected families until their trust criteria have been recalibrated on independent data from the same search and checked for Tier 1 precision by family.
 
 ### Sea level
 
@@ -81,6 +92,29 @@ are preserved in the audit. MIL-F-8785C Class I, Category B levels are computed 
 In the sea-level sample, 115 of 300 rows passed the full joint gate. Those 115 rows were saved and
 reloaded with all seven truth gate flags and six handling-quality arrays at three trim speeds per row.
 
+The site run reuses the 812 rows checked before it switched to round-robin scheduling. Within each
+layout it shuffles with seed 0. Canard and V-tail go in the second pass because both went 0/50 at
+the site, and their sea-level joint pass counts were 0/50 and 4/50, respectively. Tandem and twin-fin
+remain in the first pass. They returned 33/50 and 18/50 joint passes at sea level and 0/50 each in
+the site sample. The sea-level job was stopped with 3,884 of 41,517 rows saved for resumption.
+
 <!-- bank-truth-full-start -->
-Full confirmation is in progress on aether.
+The local Blue Mountains snapshot has **416 confirmed designs** from **3,116 of 16,979 checked rows**.
+The first snapshot with at least 200 confirmed designs across three layouts had 221 confirmed from
+1,836 checked rows, 233 seconds after the restart. The latest copied snapshot took 515 seconds,
+averaging 4.47 newly checked rows per second after reusing the initial 812.
+
+| Layout | Source rows | Checked | Joint full gate |
+| --- | ---: | ---: | ---: |
+| canard | 523 | 50 | 0 |
+| conventional | 2,744 | 665 | 27 |
+| tailless | 5,023 | 849 | 381 |
+| tandem | 550 | 550 | 8 |
+| twin-fin | 1,172 | 643 | 0 |
+| v-tail | 6,967 | 359 | 0 |
+| **Total** | **16,979** | **3,116** | **416** |
+
+The Mac CPU loader restored the aerodynamic tables and admitted all 416 rows under the current trust
+and geometry gates. The snapshot has `complete: false`. Aether is still checking the remaining rows
+and publishing newer snapshots. [Pull instructions](README.md#truth-confirmation)
 <!-- bank-truth-full-end -->

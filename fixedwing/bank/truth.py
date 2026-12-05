@@ -3,6 +3,7 @@
 import argparse
 import json
 from collections import Counter
+from itertools import zip_longest
 from multiprocessing import get_context
 from pathlib import Path
 from time import perf_counter
@@ -25,6 +26,9 @@ GATES = ("trusted", *DECK_GATES)
 DERIVATIVES = ("Cm_alpha", "Cn_beta", "Cl_beta")
 MODES = ("overall", "short_period", "dutch_roll", "roll", "spiral", "coupled_roll_spiral")
 TABLES = ("static", "rates", "controls", "mask", "refs")
+AUDIT_VERSION = 1  # Bump if the meaning or format of the per-row results changes.
+# Job D used a source-file digest before scheduling and per-row compatibility were versioned separately.
+LEGACY_WORKFLOW_SHA256 = "68a8d5fb923ed57c2d8c293b1d9a329a4dee0e14802a9ed40a93d8ec8c0e970f"
 
 
 def generate(row):
@@ -129,6 +133,21 @@ def sample_order(families, seed, size):
     return picked
 
 
+def round_robin_order(families, seed, deferred):
+    rng = np.random.default_rng(seed)
+    by_family = {}
+    for index, family in enumerate(families):
+        by_family.setdefault(family, []).append(index)
+    first, last = [], []
+    for family, rows in sorted(by_family.items()):
+        queues = last if family in deferred else first
+        queues.append(rng.permutation(rows).tolist())
+    return [
+        row for queues in (first, last)
+        for turn in zip_longest(*queues) for row in turn if row is not None
+    ]
+
+
 def merge(parts):
     result = {}
     for key, value in parts[0].items():
@@ -152,12 +171,12 @@ def merge(parts):
 
 
 def save_confirmed(path, bank, data, order, summary, input_digest):
-    inverse = torch.tensor(order).argsort()
     accepted = data["truth_flags"].all(1) & data["surrogate_flags"].all(1) & data["surrogate_trust"]
+    inverse = torch.tensor(order, dtype=torch.long).argsort()
     take = inverse[accepted[inverse]]
     rows = [order[i] for i in take.tolist()]
     if not rows:
-        raise RuntimeError("No designs passed both banks' gates")
+        return 0
     result = dict(bank)
     for key in ("design_hash", "layout_family"):
         result[key] = [bank[key][i] for i in rows]
@@ -168,16 +187,62 @@ def save_confirmed(path, bank, data, order, summary, input_digest):
         truth_trim_speed_m_s=data["truth_trim_speed_m_s"][take],
         truth_tier2_modes={key: value[take] for key, value in data["truth_tier2_modes"].items()},
         truth_generator_flags=data["generator_flags"][take],
+        rows_checked=len(order),
+        complete=len(order) == len(bank["raw"]),
         truth={"source_sha256": input_digest, "generator_version": schema.GENERATOR_VERSION,
                "handling_qualities": "MIL-F-8785C Class I Category B", "by_layout": summary},
     )
     write_bank(result, path)
+    return len(rows)
 
 
 def write_summary(path, value):
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(value, indent=2) + "\n")
     temporary.replace(path)
+
+
+def load_progress(work, bank_identity, source_size):
+    manifest = work / "manifest.json"
+    identity = dict(bank_identity, audit_version=AUDIT_VERSION)
+    shards = sorted(work.glob("rows-*.pt"))
+    if manifest.exists():
+        previous = json.loads(manifest.read_text())
+        if previous.get("workflow_sha256") == LEGACY_WORKFLOW_SHA256:
+            del previous["workflow_sha256"]
+            for key in ("sampling_seed", "sample_per_family", "batch_size"):
+                previous.pop(key, None)
+            previous["audit_version"] = 1
+        if previous != identity:
+            raise ValueError(f"{manifest} describes incompatible per-row results")
+    elif shards:
+        raise ValueError(f"Missing manifest for existing audit shards in {work}")
+
+    rows, parts, seen = [], [], set()
+    for path in shards:
+        shard = torch.load(path, map_location="cpu", weights_only=True)
+        indices, data = shard["rows"], shard["data"]
+        unique = set(indices)
+        if (path.name != f"rows-{len(rows):08d}.pt" or not indices
+                or len(indices) != len(data["truth_flags"]) or len(unique) != len(indices)
+                or min(indices) < 0 or max(indices) >= source_size or not seen.isdisjoint(unique)):
+            raise ValueError(f"{path} has invalid or duplicate row indices")
+        rows.extend(indices)
+        parts.append(data)
+        seen.update(unique)
+    write_summary(manifest, identity)
+    return rows, parts, seen
+
+
+def publish(path, work, bank, parts, rows, input_digest):
+    data = merge(parts)
+    summary = summarize(data, [bank["layout_family"][i] for i in rows], range(len(rows)))
+    kept = save_confirmed(path, bank, data, rows, summary, input_digest)
+    if len(rows) == len(bank["raw"]):
+        write_summary(work / "full.json", summary)
+        if not kept:
+            raise RuntimeError("No designs passed both banks' gates")
+    return kept
 
 
 def confirm(args, builder, truth_builder, checkpoint_digest, trust_digest, pool):
@@ -192,51 +257,48 @@ def confirm(args, builder, truth_builder, checkpoint_digest, trust_digest, pool)
     source_flags = torch.stack([bank["gate_flags"][gate] for gate in GATES], dim=1)
     if not len(raw) or not source_flags.all() or design_hash(raw.numpy()) != bank["design_hash"]:
         raise ValueError("Expected a nonempty surrogate bank with verified row hashes and all gates passed")
+    unknown = set(args.defer_layout).difference(families)
+    if unknown:
+        raise ValueError(f"Deferred layouts absent from source bank: {sorted(unknown)}")
     picked = sample_order(families, args.seed, args.sample_per_family)
-    order = picked
-    if args.out is not None:
-        sample_set = set(picked)
-        order = picked + [index for index in range(len(raw)) if index not in sample_set]
-
     args.work.mkdir(parents=True, exist_ok=True)
     identity = dict(bank_sha256=input_digest, generator_version=schema.GENERATOR_VERSION,
-                    workflow_sha256=sha256(Path(__file__)), sampling_seed=args.seed,
-                    sample_per_family=args.sample_per_family, batch_size=args.batch_size, rho=bank["rho"])
-    manifest = args.work / "manifest.json"
-    if manifest.exists() and json.loads(manifest.read_text()) != identity:
-        raise ValueError(f"{manifest} describes a different run")
-    write_summary(manifest, identity)
+                    rho=bank["rho"])
     started = perf_counter()
-    parts = []
-    # Complete the random sample first, then append the remaining rows in bank order.
-    partitions = [picked, order[len(picked):]]
-    for partition in partitions:
-        for start in range(0, len(partition), args.batch_size):
-            rows = partition[start:start + args.batch_size]
-            shard = args.work / f"rows-{sum(len(part['truth_flags']) for part in parts):08d}.pt"
-            if shard.exists():
-                chunk = torch.load(shard, map_location="cpu", weights_only=True)
-                if chunk["rows"] != rows:
-                    raise ValueError(f"{shard} contains a different set of designs")
-                data = chunk["data"]
-            else:
-                batch = raw[rows]
-                generated = pool.map(generate, batch.numpy(), chunksize=1)
-                data = evaluate(batch, generated, bank["rho"], builder, truth_builder,
-                                source_flags[rows, 1:], source_flags[rows, 0])
-                write_bank({"rows": rows, "data": data}, shard)
+    checked, parts, seen = load_progress(args.work, identity, len(raw))
+    if checked:
+        print(f"Reusing {len(checked):,} checked designs", flush=True)
+        if args.out is not None:
+            publish(args.out, args.work, bank, parts, checked, input_digest)
+
+    def check_rows(order):
+        pending = [index for index in order if index not in seen]
+        for start in range(0, len(pending), args.batch_size):
+            rows = pending[start:start + args.batch_size]
+            shard = args.work / f"rows-{len(checked):08d}.pt"
+            batch = raw[rows]
+            generated = pool.map(generate, batch.numpy(), chunksize=1)
+            data = evaluate(batch, generated, bank["rho"], builder, truth_builder,
+                            source_flags[rows, 1:], source_flags[rows, 0])
+            write_bank({"rows": rows, "data": data}, shard)
+            checked.extend(rows)
+            seen.update(rows)
             parts.append(data)
-            print(f"{sum(len(part['truth_flags']) for part in parts):,}/{len(order):,} designs "
-                  f"in {perf_counter() - started:.1f}s", flush=True)
-        if partition is picked:
-            selected_families = [families[i] for i in picked]
-            write_summary(args.work / "sample.json",
-                          summarize(merge(parts), selected_families, range(len(picked))))
+            kept = ""
+            if args.out is not None:
+                count = publish(args.out, args.work, bank, parts, checked, input_digest)
+                kept = f", {count:,} confirmed"
+            total = len(raw) if args.out is not None else len(picked)
+            done = len(checked) if args.out is not None else len(seen.intersection(picked))
+            print(f"{done:,}/{total:,} designs checked{kept} in {perf_counter() - started:.1f}s",
+                  flush=True)
+
+    check_rows(picked)
+    positions = {row: i for i, row in enumerate(checked)}
+    write_summary(args.work / "sample.json",
+                  summarize(merge(parts), [families[i] for i in checked], [positions[i] for i in picked]))
     if args.out is not None:
-        data = merge(parts)
-        summary = summarize(data, [families[i] for i in order], range(len(order)))
-        write_summary(args.work / "full.json", summary)
-        save_confirmed(args.out, bank, data, order, summary, input_digest)
+        check_rows(round_robin_order(families, args.seed, args.defer_layout))
 
 
 def gallery(args, builder, truth_builder, pool):
@@ -273,7 +335,7 @@ def main():
     source.add_argument("--bank", type=Path)
     source.add_argument("--gallery-profile", type=Path)
     parser.add_argument("--gallery-rho", type=float)
-    parser.add_argument("--out", type=Path, help="Save the full joint bank. Omit to run only the random sample.")
+    parser.add_argument("--out", type=Path, help="Save the joint bank after each shard. Omit for a sample only.")
     parser.add_argument("--work", required=True, type=Path, help="Resumable per-row audit and summaries")
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--checkpoint", type=Path, default=DEFAULT_CHECKPOINT)
@@ -282,11 +344,15 @@ def main():
     parser.add_argument("--seed", type=int, default=0, help="Reproducible audit selection")
     parser.add_argument("--sample-per-family", type=int, default=50, help="Job D random audit size per layout")
     parser.add_argument("--batch-size", type=int, default=256, help="O7 truth shard size")
+    parser.add_argument("--defer-layout", action="append", default=[], metavar="LAYOUT",
+                        help="Check this layout after the other layouts during full confirmation. Repeatable.")
     args = parser.parse_args()
     if min(args.workers, args.sample_per_family, args.batch_size) < 1 or args.seed < 0:
         parser.error("Workers, sample and batch sizes must be positive and the seed must be nonnegative")
     if args.gallery_profile is not None and (args.gallery_rho is None or args.out is not None):
         parser.error("Gallery mode requires --gallery-rho and does not take --out")
+    if args.out is not None and args.out.resolve() == args.bank.resolve():
+        parser.error("--out must differ from the source --bank")
     # Workers only call the CPU generator. Start them before initializing CUDA.
     with get_context("spawn").Pool(args.workers) as pool:
         builder, checkpoint_digest, trust_digest = load_builder(args)
