@@ -81,8 +81,8 @@ steps, with logging disabled. The aggregate simulated rate counts only physics t
 | Apple M4 Max CPU, two PyTorch threads | 8 | 154.7 | 15.5 | — |
 | Apple M4 Max CPU, two PyTorch threads | 32 | 565.4 | 56.5 | — |
 | aether RTX 3090 | 1,024 | 6,476.1 | 647.6 | 287.6 |
-| aether RTX 3090 | 4,096 | 24,623.7 | 2,462.3 | 753.0 |
-| aether RTX 3090 | 16,384 | 102,712.7 | 10,270.8 | 2,633.3 |
+| aether RTX 3090, idle GPU with `torch.hypot` | 4,096 | 27,609.7 | 2,760.8 | 748.9 |
+| aether RTX 3090, idle GPU with `torch.hypot` | 16,384 | 110,017.1 | 11,001.2 | 2,633.3 |
 
 The flat CPU demo at seed 0 recorded three tags at 6.49, 3.19, and 4.98 s. The 3.19 s episode replayed
 with the same outcome and bitwise-equal final fixed-wing position and velocity. A room-window export from a

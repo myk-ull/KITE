@@ -1,0 +1,48 @@
+schema_version: 6
+id: airleague-9c7fdb9d7f99486589d27b37e0e0755e
+name: airleague
+
+services:
+  sim:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    resources:
+      gpu: rtx-pro-6000
+    sync:
+      - source: contracts
+        target: /workspace/project/contracts
+        exclude: ["*.md", "**/*.md"]
+      - source: sim
+        target: /workspace/project/sim
+        exclude: ["*.md", "**/*.md", "tools", "terrain/.gitignore"]
+      - source: fixedwing
+        target: /workspace/project/fixedwing
+        exclude: ["*.md", "**/*.md", "bank/.gitignore", "bank/*.py"]
+      - source: quadcopter
+        target: /workspace/project/quadcopter
+        exclude: ["*.md", "**/*.md"]
+      - source: aerodeck/__init__.py
+        target: /workspace/project/aerodeck/__init__.py
+      - source: aerodeck/schema.py
+        target: /workspace/project/aerodeck/schema.py
+      - source: aerodeck/runtime
+        target: /workspace/project/aerodeck/runtime
+      - source: aerodeck/grammar
+        target: /workspace/project/aerodeck/grammar
+      - source: aerodeck/surrogate
+        target: /workspace/project/aerodeck/surrogate
+        exclude: ["active.py", "data.py", "drag_report.py", "train.py"]
+      - source: aerodeck/analytic
+        target: /workspace/project/aerodeck/analytic
+      - source: aerodeck/checkpoints
+        target: /workspace/project/aerodeck/checkpoints
+        exclude: ["*.md", "deploy-all.pt"]
+      - source: aerodeck/validate/reports/production_v2/trust_region.json
+        target: /workspace/project/aerodeck/validate/reports/production_v2/trust_region.json
+      # Required by aerodeck.analytic.powertrain during deck registration.
+      - source: refs/apc_perfiles_202602
+        target: /workspace/project/refs/apc_perfiles_202602
+        exclude: ["*.xlsx"]
+      - source: train/ops/antioch/remote.sh
+        target: /workspace/project/train/ops/antioch/remote.sh
