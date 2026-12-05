@@ -26,6 +26,7 @@ class Dataset:
     features: torch.Tensor
     split: dict
     skipped: int = 0
+    split_policy: str = "ood-holdouts"
 
     def to_batch(self, indices, device):
         # NumPy gathers large CPU-resident rows without starting a torch kernel.
@@ -45,7 +46,7 @@ def corner_mask(raw):
             & (raw[:, chord_i] <= (chord[0] + chord[1]) / 2))
 
 
-def make_splits(hashes, layouts, corner, forced_train=None):
+def make_splits(hashes, layouts, corner, forced_train=None, *, split_policy="ood-holdouts"):
     # Project choice: stable 80/10/10 random assignment after the two OOD holdouts.
     buckets = np.fromiter(
         (int.from_bytes(blake2b(h.encode(), digest_size=8, person=b"aero-split-v1").digest(), "little") % 10
@@ -53,6 +54,13 @@ def make_splits(hashes, layouts, corner, forced_train=None):
     )
     canard = np.char.lower(layouts.astype(str)) == "canard"
     corner = corner & ~canard
+    if split_policy == "all-layouts":
+        # Section 8.4 deployment: keep the old hash buckets for existing
+        # random holdouts, and apply them to the former OOD holdouts too.
+        canard = np.zeros_like(canard)
+        corner = np.zeros_like(corner)
+    elif split_policy != "ood-holdouts":
+        raise ValueError(f"unknown split policy {split_policy!r}")
     eligible = ~(canard | corner)
     forced = np.zeros(len(hashes), dtype=bool) if forced_train is None else forced_train
     split = dict(train=eligible & ((buckets >= 2) | forced),
@@ -79,7 +87,8 @@ def _shard_rows(path):
         return len(np.load(member, allow_pickle=False))
 
 
-def load_data(directories, *, feature_encoder=None, corner_selector=None, extra_train=()):
+def load_data(directories, *, feature_encoder=None, corner_selector=None, extra_train=(),
+              split_policy="ood-holdouts"):
     import pyarrow.parquet as pq
 
     if feature_encoder is None:
@@ -146,8 +155,9 @@ def load_data(directories, *, feature_encoder=None, corner_selector=None, extra_
     hashes = hashes[:cursor]
     layouts = np.array([labels[h] for h in hashes])
     features = feature_encoder(torch.from_numpy(arrays["raw"]))
-    splits = make_splits(hashes, layouts, corner_selector(arrays["raw"]), forced[:cursor])
-    return Dataset(arrays, hashes, layouts, features, splits, skipped)
+    splits = make_splits(hashes, layouts, corner_selector(arrays["raw"]), forced[:cursor],
+                         split_policy=split_policy)
+    return Dataset(arrays, hashes, layouts, features, splits, skipped, split_policy)
 
 
 def estimate_scales(dataset):

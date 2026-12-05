@@ -1,0 +1,502 @@
+{
+  "format_version": 1,
+  "schema_version": "0.1",
+  "checkpoint_sha256": "6326915e64834dbc96d28ff0213aa6d5714931558ccec8dc881350492dd39736",
+  "bounds": {
+    "wing_span": [
+      0.4,
+      6
+    ],
+    "wing_root_chord": [
+      0.055,
+      1.2
+    ],
+    "wing_taper": [
+      0.2,
+      1
+    ],
+    "wing_sweep": [
+      -15,
+      50
+    ],
+    "wing_dihedral": [
+      -12,
+      18
+    ],
+    "wing_twist": [
+      -9,
+      5
+    ],
+    "wing_incidence": [
+      -7,
+      9
+    ],
+    "wing_x": [
+      -1,
+      0.6194776296615601
+    ],
+    "second_area_ratio": [
+      0,
+      1.25
+    ],
+    "second_ar": [
+      1,
+      12
+    ],
+    "second_taper": [
+      0.25,
+      1
+    ],
+    "second_sweep": [
+      -15,
+      50
+    ],
+    "second_dihedral": [
+      -12,
+      72
+    ],
+    "second_incidence": [
+      -12,
+      12
+    ],
+    "second_x": [
+      -1,
+      6
+    ],
+    "fin_count": [
+      0,
+      2
+    ],
+    "fin_mount": [
+      0,
+      1
+    ],
+    "fin_area": [
+      0.004,
+      0.5
+    ],
+    "fin_ar": [
+      1.1408348083496094,
+      3.5
+    ],
+    "fin_sweep": [
+      -15,
+      60
+    ],
+    "fin_cant": [
+      0,
+      40
+    ],
+    "main_outboard_sym_chord": [
+      0,
+      0.55
+    ],
+    "main_outboard_sym_start": [
+      0,
+      1
+    ],
+    "main_outboard_sym_end": [
+      0,
+      1
+    ],
+    "main_outboard_sym_max": [
+      10,
+      30
+    ],
+    "main_outboard_antisym_chord": [
+      0,
+      0.55
+    ],
+    "main_outboard_antisym_start": [
+      0,
+      1
+    ],
+    "main_outboard_antisym_end": [
+      0,
+      1
+    ],
+    "main_outboard_antisym_max": [
+      10,
+      30
+    ],
+    "second_sym_chord": [
+      0,
+      0.55
+    ],
+    "second_sym_start": [
+      0,
+      1
+    ],
+    "second_sym_end": [
+      0,
+      1
+    ],
+    "second_sym_max": [
+      10,
+      30
+    ],
+    "second_antisym_chord": [
+      0,
+      0.55
+    ],
+    "second_antisym_start": [
+      0,
+      1
+    ],
+    "second_antisym_end": [
+      0,
+      1
+    ],
+    "second_antisym_max": [
+      10,
+      30
+    ],
+    "vertical_chord": [
+      0,
+      0.55
+    ],
+    "vertical_start": [
+      0,
+      1
+    ],
+    "vertical_end": [
+      0,
+      1
+    ],
+    "vertical_max": [
+      10,
+      30
+    ],
+    "main_inboard_sym_chord": [
+      0,
+      0.55
+    ],
+    "main_inboard_sym_start": [
+      0,
+      1
+    ],
+    "main_inboard_sym_end": [
+      0,
+      1
+    ],
+    "main_inboard_sym_max": [
+      10,
+      30
+    ],
+    "fus_length": [
+      0.22,
+      5
+    ],
+    "fus_diameter": [
+      0.025,
+      0.7
+    ],
+    "fus_nose_fineness": [
+      0.25,
+      6
+    ],
+    "fus_tail_fineness": [
+      0.25,
+      12
+    ],
+    "wing_root_lower_0": [
+      -2,
+      2
+    ],
+    "wing_root_lower_1": [
+      -2,
+      2
+    ],
+    "wing_root_lower_2": [
+      -2,
+      2
+    ],
+    "wing_root_lower_3": [
+      -2,
+      2
+    ],
+    "wing_root_lower_4": [
+      -2,
+      2
+    ],
+    "wing_root_lower_5": [
+      -2,
+      2
+    ],
+    "wing_root_lower_6": [
+      -2,
+      2
+    ],
+    "wing_root_lower_7": [
+      -2,
+      2
+    ],
+    "wing_root_upper_0": [
+      -2,
+      2
+    ],
+    "wing_root_upper_1": [
+      -2,
+      0.20908938348293304
+    ],
+    "wing_root_upper_2": [
+      -2,
+      2
+    ],
+    "wing_root_upper_3": [
+      -2,
+      2
+    ],
+    "wing_root_upper_4": [
+      -2,
+      2
+    ],
+    "wing_root_upper_5": [
+      -2,
+      2
+    ],
+    "wing_root_upper_6": [
+      -2,
+      2
+    ],
+    "wing_root_upper_7": [
+      -2,
+      2
+    ],
+    "wing_root_le": [
+      -2,
+      2
+    ],
+    "wing_root_te": [
+      0,
+      0.04
+    ],
+    "wing_tip_lower_0": [
+      -2,
+      2
+    ],
+    "wing_tip_lower_1": [
+      -2,
+      2
+    ],
+    "wing_tip_lower_2": [
+      -2,
+      2
+    ],
+    "wing_tip_lower_3": [
+      -2,
+      2
+    ],
+    "wing_tip_lower_4": [
+      -2,
+      2
+    ],
+    "wing_tip_lower_5": [
+      -2,
+      2
+    ],
+    "wing_tip_lower_6": [
+      -2,
+      2
+    ],
+    "wing_tip_lower_7": [
+      -2,
+      2
+    ],
+    "wing_tip_upper_0": [
+      -2,
+      2
+    ],
+    "wing_tip_upper_1": [
+      -2,
+      2
+    ],
+    "wing_tip_upper_2": [
+      -2,
+      2
+    ],
+    "wing_tip_upper_3": [
+      -2,
+      2
+    ],
+    "wing_tip_upper_4": [
+      -2,
+      2
+    ],
+    "wing_tip_upper_5": [
+      -2,
+      2
+    ],
+    "wing_tip_upper_6": [
+      -2,
+      2
+    ],
+    "wing_tip_upper_7": [
+      -2,
+      2
+    ],
+    "wing_tip_le": [
+      -2,
+      2
+    ],
+    "wing_tip_te": [
+      0,
+      0.04
+    ],
+    "second_lower_0": [
+      -2,
+      2
+    ],
+    "second_lower_1": [
+      -0.2402852326631546,
+      2
+    ],
+    "second_lower_2": [
+      -2,
+      2
+    ],
+    "second_lower_3": [
+      -2,
+      2
+    ],
+    "second_lower_4": [
+      -2,
+      2
+    ],
+    "second_lower_5": [
+      -2,
+      2
+    ],
+    "second_lower_6": [
+      -2,
+      2
+    ],
+    "second_lower_7": [
+      -2,
+      2
+    ],
+    "second_upper_0": [
+      0.0889875516295433,
+      2
+    ],
+    "second_upper_1": [
+      -2,
+      2
+    ],
+    "second_upper_2": [
+      -2,
+      2
+    ],
+    "second_upper_3": [
+      -2,
+      2
+    ],
+    "second_upper_4": [
+      -2,
+      0.2988307476043701
+    ],
+    "second_upper_5": [
+      0.09301208704710007,
+      2
+    ],
+    "second_upper_6": [
+      -2,
+      2
+    ],
+    "second_upper_7": [
+      -2,
+      2
+    ],
+    "second_le": [
+      -2,
+      2
+    ],
+    "second_te": [
+      0.001805332605727017,
+      0.04
+    ],
+    "motor": [
+      0,
+      20
+    ],
+    "prop": [
+      0,
+      355
+    ],
+    "cell": [
+      0,
+      5
+    ],
+    "servo": [
+      2.0,
+      4
+    ],
+    "esc": [
+      0,
+      9
+    ],
+    "avionics": [
+      0,
+      4
+    ],
+    "battery_series": [
+      1,
+      14
+    ],
+    "battery_parallel": [
+      1,
+      8
+    ],
+    "pusher": [
+      0,
+      1
+    ],
+    "thrust_offset": [
+      -0.25,
+      0.25
+    ],
+    "thrust_angle": [
+      -10,
+      10
+    ],
+    "static_margin": [
+      -0.2,
+      0.3
+    ],
+    "payload_mass": [
+      0,
+      0.0
+    ],
+    "payload_x": [
+      0,
+      0.0
+    ]
+  },
+  "allowed_layouts": [
+    "conventional",
+    "twin-fin",
+    "tandem",
+    "v-tail",
+    "canard",
+    "tailless"
+  ],
+  "authority_floors": {
+    "main_outboard_sym/Cm": 0.0,
+    "second_sym/Cm": 0.0,
+    "second_antisym/Cn": 0.015840642154216766,
+    "vertical/Cn": 0.0
+  },
+  "max_spread": 0.8731956481933594,
+  "calibration": {
+    "source": "plan-aerodeck.md \u00a78.4 and \u00a711 / O5; frozen test_random, disjoint fit and audit",
+    "fit_count": 6107,
+    "fit_trusted": 1180,
+    "fit_bars_met": true,
+    "audit_count": 3054,
+    "audit_trusted": 602,
+    "audit_bars_met": false,
+    "fresh_seed": 20261206,
+    "fresh_count": 16384,
+    "fresh_trusted": 586
+  }
+}

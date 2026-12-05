@@ -132,4 +132,6 @@ def load_ensemble(ckpt, device="cpu"):
                         checkpoint["spread_threshold"]).to(device).eval()
     ensemble.provenance.update(checkpoint.get("provenance", {}))
     ensemble.held_out = checkpoint.get("held_out")
+    ensemble.split_policy = checkpoint.get("split_policy", "ood-holdouts")
+    ensemble.split_layout_counts = checkpoint.get("split_layout_counts")
     return ensemble

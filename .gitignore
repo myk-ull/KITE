@@ -19,3 +19,7 @@ checkpoints/
 !external/cfsim/**/*.npz
 !external/cfsim/**/*.parquet
 !external/cfsim/**/*.pt
+aerodeck/checkpoints/deploy-all.pt
+!aerodeck/checkpoints/
+!aerodeck/checkpoints/README.md
+!aerodeck/checkpoints/*.part-*

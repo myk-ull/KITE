@@ -78,13 +78,66 @@ members. Read the checkpoint history for completed epochs and the exact split
 hashes. The field ablation trains one member. Its `AeroModel.query` method
 accepts shared arbitrary coordinates in radians, m/s and normalized deflection.
 
-All canards are held out. The geometry corner uses the high-span quartile and
+By default all canards are held out. The geometry corner uses the high-span quartile and
 low-root-chord half of the declared grammar bounds. Designs outside those two
 regions go into stable hash-based 80/10/10 train, validation and random-test
 splits. Nonfinite and duplicate rows are counted at load time. Finite rows with
 generator sanity flags remain in the dataset. OOD combines the validation 95th
 percentile of normalized model spread and approximate five-neighbor distance
 to up to 4,096 training geometries stored in the checkpoint.
+
+## RL trust region
+
+The deployment split applies the same stable 80/10/10 buckets to every layout,
+including canards and the former geometry corner. The checkpoint records the
+hashes for validation and random holdout. Calibration uses two disjoint
+partitions of the random holdout to select and audit the region.
+
+```sh
+cd ~/cfsim-aerodeck
+AERODECK_PY=~/aerodeck-venv/bin/python
+AERODECK_OUTPUT=aerodeck/validate/reports/production_v2
+
+"$AERODECK_PY" -m aerodeck.surrogate.train --data data/bulk1 --device cuda \
+  --recipe production --split-policy all-layouts --output data/bulk1/deploy-all.pt
+"$AERODECK_PY" -m aerodeck.validate.trust_calibrate --data data/bulk1 --device cuda \
+  --checkpoint data/bulk1/deploy-all.pt --output data/bulk1/trust_region.json \
+  --report "$AERODECK_OUTPUT/trust_region.md" --repo-json "$AERODECK_OUTPUT/trust_region.json"
+```
+
+Review the fitting and audit results before using an artifact for RL. A JSON
+with either `fit_bars_met` or `audit_bars_met` false describes an exploratory
+region. The report includes fresh-Sobol coverage and the fraction of
+truth Tier 1 passes that survives the gate.
+
+```python
+from aerodeck.runtime import DeckBuilder, TrustRegion
+
+region = TrustRegion.from_json("data/bulk1/trust_region.json")
+builder = DeckBuilder("data/bulk1/deploy-all.pt", device="cuda", trust_region=region)
+
+deck = builder.build(raw_designs)
+trusted = deck.trusted                      # (N,) CUDA bool
+failed_authority = ~deck.trust_flags["control_authority"]
+
+# draw_candidates(count) returns a fresh, geometrically valid (count, D) batch.
+# Select the batch and attempt budgets for your reset distribution.
+reset = builder.sample_trusted(draw_candidates, batch_size,
+                               max_attempts=reset_attempts,
+                               proposal_batch_size=proposal_batch_size)
+deck = builder.build(reset.raw, with_controller=True)
+assert deck.trusted.all().item()
+```
+
+The gate checks raw-field bounds, layout, present pitch and yaw control power
+at the three table speeds, the existing ensemble OOD flag and the calibrated
+spread cutoff. The sampler evaluates the gate in batches and builds complete
+decks once the reset rows have been chosen. If the budget runs out it raises
+`TrustSamplingError` with the number of slots filled. An explicit
+`fallback(count)` can supply the remainder. It emits a warning and marks each
+replacement in `reset.used_fallback`. The caller owns the suitability of
+fallback designs. With no region configured, predicted and truth decks expose
+an all-false `trusted` tensor and empty `trust_flags`.
 
 ## Simulation API
 

@@ -13,6 +13,7 @@ from .envelope import envelope, neutral_points
 from .labels import linear_labels
 from .sim import step_test
 from .trim import linearize, trim
+from .trust import TrustRegion, checkpoint_digest, sample_trusted
 
 
 def derive(deck, *, trim_speeds=None, rho=RHO0, with_controller=False, with_step_test=False,
@@ -73,15 +74,28 @@ def derive(deck, *, trim_speeds=None, rho=RHO0, with_controller=False, with_step
 
 
 class DeckBuilder:
-    def __init__(self, ckpt, catalogue=None, device="cpu"):
+    def __init__(self, ckpt, catalogue=None, device="cpu", *, trust_region=None):
         self.device = torch.device(device)
         self.catalogue = catalogue
+        if isinstance(trust_region, (str, Path)):
+            trust_region = TrustRegion.from_json(trust_region)
+        self.trust_region = trust_region
+        if trust_region is not None:
+            if ckpt is None:
+                raise ValueError("a trust region requires a surrogate checkpoint")
+            expected = trust_region.checkpoint_sha256
+            if expected is not None and (not isinstance(ckpt, (str, Path)) or checkpoint_digest(ckpt) != expected):
+                raise ValueError("trust region was calibrated for a different checkpoint")
         if isinstance(ckpt, (str, Path)):
             self.ensemble = load_ensemble(ckpt, self.device)
             self.version = Path(ckpt).name
         else:
             self.ensemble = ckpt
             self.version = "in-memory"
+        if trust_region is not None and getattr(self.ensemble, "split_layout_counts", None):
+            trained = self.ensemble.split_layout_counts["train"]
+            if not set(trust_region.allowed_layouts) <= trained.keys():
+                raise ValueError("trust region includes a layout absent from training")
 
     def _raw_batch(self, raw):
         from aerodeck.grammar.design import N_RAW
@@ -93,17 +107,32 @@ class DeckBuilder:
             raise ValueError(f"expected raw design tensor of shape (batch, {N_RAW})")
         return raw
 
-    @torch.no_grad()
-    def build(self, raw, with_controller=False, *, with_step_test=False, trim_speeds=None,
-              derive_quantities=True, table_std=False, rho=RHO0):
+    def _predict(self, raw, *, table_std=False):
         from aerodeck.grammar.design import aero_features, channel_mask
         from aerodeck.grammar.geometry import reference_values
 
         if self.ensemble is None:
             raise ValueError("building predicted decks requires a surrogate checkpoint")
-        raw = self._raw_batch(raw)
         references = torch.stack(reference_values(raw), -1)
-        aero = self.ensemble(aero_features(raw), channel_mask(raw), references, table_std=table_std)
+        return self.ensemble(aero_features(raw), channel_mask(raw), references, table_std=table_std)
+
+    @torch.no_grad()
+    def assess_trust(self, raw):
+        """Evaluate the reset gate without mass, propulsion or trim work."""
+        if self.trust_region is None:
+            raise ValueError("trust assessment requires a configured trust region")
+        raw = self._raw_batch(raw)
+        return self.trust_region.evaluate(raw, self._predict(raw))
+
+    def sample_trusted(self, draw, n, *, max_attempts, proposal_batch_size=None, fallback=None):
+        return sample_trusted(self, draw, n, max_attempts=max_attempts,
+                              proposal_batch_size=proposal_batch_size, fallback=fallback)
+
+    @torch.no_grad()
+    def build(self, raw, with_controller=False, *, with_step_test=False, trim_speeds=None,
+              derive_quantities=True, table_std=False, rho=RHO0):
+        raw = self._raw_batch(raw)
+        aero = self._predict(raw, table_std=table_std)
         return self._assemble(raw, aero, trim_speeds, rho, with_controller, with_step_test,
                               derive_quantities, "surrogate-" + self.version)
 
@@ -161,5 +190,7 @@ class DeckBuilder:
         deck._provenance.update(source=source, schema_version=schema.SCHEMA_VERSION)
         if source.startswith("surrogate-"):
             deck._provenance.update(self.ensemble.provenance)
+            if self.trust_region is not None:
+                deck.trusted, deck.trust_flags = self.trust_region.evaluate(raw, aero)
         return derive(deck, trim_speeds=speeds, rho=rho, with_controller=controller,
                       with_step_test=step) if derived else deck

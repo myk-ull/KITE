@@ -8,6 +8,6 @@ Design vector → complete aero deck for a fixed-wing airframe: surrogate ensemb
 
 **May import:** nothing in this repo.
 
-Imported from `cfsim` branch `aerodeck/v0` at commit `af577e3`. The trust-region work still uncommitted in `cfsim` (`runtime/trust.py` and friends) is **not** included: sync it once, then aerodeck work continues here only. Datasets and checkpoints stay on aether (`~/cfsim-aerodeck/data`), never in git.
+Imported from `cfsim` branch `aerodeck/v0` at commit `af577e3`; the trust region and the all-layout ensemble (`runtime/trust.py`, `validate/trust_calibrate.py`, `trust_region.json`) synced from `bea177e`. aerodeck work continues here only. The deployed surrogate checkpoint is in git (`checkpoints/`, see its README); datasets and other checkpoints stay on aether (`~/cfsim-aerodeck/data`).
 
 Reads reference data from `refs/` at the repo root (APC propeller performance files, anchor sources); also owned by Michael.

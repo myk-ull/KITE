@@ -1,6 +1,7 @@
 """Reproducible markdown headers for the A.5 milestone reports."""
 
 from hashlib import sha256
+import os
 from pathlib import Path
 import shlex
 import subprocess
@@ -13,12 +14,10 @@ REPORTS = Path(__file__).parent / "reports"
 def source_identity():
     root = Path(__file__).resolve().parents[2]
     # Git is optional on aether: the supplied rsync intentionally excludes .git.
-    proc = subprocess.run(("git", "rev-parse", "HEAD"), cwd=root, capture_output=True, text=True, check=False)
-    commit = proc.stdout.strip() or None
-    if not commit:
-        # A runner can pass the originating commit explicitly.
-        import os
-        commit = os.getenv("AERODECK_GIT_COMMIT", "unavailable in this checkout")
+    commit = os.getenv("AERODECK_GIT_COMMIT")
+    if not commit and (root / ".git").exists():
+        proc = subprocess.run(("git", "rev-parse", "HEAD"), cwd=root, capture_output=True, text=True, check=False)
+        commit = proc.stdout.strip()
     fields = ("schema.py", "grammar", "analytic", "truth", "dataset", "surrogate", "runtime", "validate")
     digest = sha256()
     package = root / "aerodeck"
@@ -28,7 +27,7 @@ def source_identity():
         for file in paths:
             digest.update(str(file.relative_to(package)).encode())
             digest.update(file.read_bytes())
-    return dict(commit=commit, code_sha256=digest.hexdigest())
+    return dict(commit=commit or "unavailable in this checkout", code_sha256=digest.hexdigest())
 
 
 def report_header(title, module):

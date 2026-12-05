@@ -206,6 +206,11 @@ def fit(dataset, *, device="cpu", members=5, kind="grid", width=192, depth=3, ep
                 landmarks=landmarks, distance_threshold=torch.cat(distances).quantile(0.95),
                 spread_threshold=torch.cat(spreads).quantile(0.95),
                 split_counts={key: len(value) for key, value in dataset.split.items()},
+                split_policy=dataset.split_policy,
+                split_layout_counts={key: {
+                    str(layout): int(count) for layout, count in
+                    zip(*np.unique(dataset.layouts[rows], return_counts=True))
+                } for key, rows in dataset.split.items()},
                 held_out={key: dataset.hashes[value].tolist() for key, value in dataset.split.items() if key != "train"},
                 training=dict(objective=objective, batch_size=batch_size, learning_rate=learning_rate,
                               epochs=epochs, max_minutes=max_minutes, cache_cuda=cache_cuda, patience=patience),
@@ -229,6 +234,8 @@ def main(argv=None):
     parser.add_argument("--initial", type=Path, help="Fine-tune this checkpoint at the specified learning rate")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--recipe", choices=("production",), help="use the measured five-member 3090 recipe")
+    parser.add_argument("--split-policy", choices=("ood-holdouts", "all-layouts"),
+                        default="ood-holdouts", help="all-layouts applies stable random splits to every family")
     parser.add_argument("--kind", choices=("grid", "field"), default="grid")
     parser.add_argument("--members", type=int, help="default: five for grid, one for field")
     parser.add_argument("--epochs", type=int)
@@ -258,7 +265,7 @@ def main(argv=None):
         settings.update(PRODUCTION_RECIPE)
     settings.update({key: getattr(options, key) for key in PRODUCTION_RECIPE
                      if getattr(options, key) is not None})
-    data = load_data(options.data, extra_train=options.extra_train)
+    data = load_data(options.data, extra_train=options.extra_train, split_policy=options.split_policy)
     members = default_members if options.members is None else options.members
     checkpoint = fit(data, device=options.device, members=members, kind=kind,
                      seed=options.seed, initial=initial, **settings)

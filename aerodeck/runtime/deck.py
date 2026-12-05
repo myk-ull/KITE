@@ -66,6 +66,8 @@ class Deck:
         self.deflection_max = deflection_max
         self.actuators = {} if actuator is None else actuator
         self.uncertainty = {key: aero[key] for key in ("std", "spread", "distance", "ood") if key in aero}
+        self.trusted = torch.zeros_like(self.mass, dtype=torch.bool)
+        self.trust_flags = {}
         self.out_of_grid = torch.zeros_like(self.mass, dtype=torch.bool)
         self.valid = self._validity()
         self.validity = {"numerical": self.valid, "balance_ok": self.balance_ok}
@@ -135,10 +137,13 @@ class Deck:
             return {key: (value[rows] if torch.is_tensor(value) and key not in same and value.ndim
                           else value) for key, value in fields.items() if key != "std"}
 
-        return Deck(select(self._aero), select(self._mass), select(self.power, ("V", "throttle")),
+        deck = Deck(select(self._aero), select(self._mass), select(self.power, ("V", "throttle")),
                     self.deflection_max[rows], select(self.alpha_dot), select(self.actuators),
                     thrust_axis=self.thrust_axis[rows], thrust_origin=self.thrust_origin[rows],
                     torque_direction=self.torque_direction[rows])
+        deck.trusted = self.trusted[rows]
+        deck.trust_flags = select(self.trust_flags)
+        return deck
 
     def broadcast(self, value, query_ndim):
         return value.reshape(len(self), *(1,) * (query_ndim - 1), *value.shape[1:])
