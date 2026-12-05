@@ -1,0 +1,14 @@
+{
+  "world": {
+    "flat_ground": true
+  },
+  "start": {
+    "tello_stage": true,
+    "range_min_m": 40.0,
+    "range_max_m": 85.0,
+    "height_agl_m": 82.5
+  },
+  "logging": {
+    "hz": 100
+  }
+}

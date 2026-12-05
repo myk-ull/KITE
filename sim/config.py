@@ -6,12 +6,16 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from contracts.api import RoomConfig, room_to_game
-from fixedwing.api import LOAD_MAX, LOAD_MIN, PilotConfig, PoolConfig
+from fixedwing.api import LOAD_MAX, LOAD_MIN, SPEED_MAX, PilotConfig, PoolConfig
 from quadcopter.api import StubQuadConfig
 
 # Stage 0 room height (external/cfsim/docs/deploy.md §2.4) minus the top
 # margin in external/cfsim/deploy/safety.py RoomConfig.fence_for.
 SIM_ROOM_CEILING_M = 2.5 - 0.5
+GRAVITY = 9.80665  # BIPM conventional standard gravity, also used by aerodeck.
+TELLO_PATH_FLOOR_ROOM_M = 1.3  # P2, plan-tasks §2 and the Tello player's MIN_PATH_HEIGHT_M.
+# Upper end of the project design span range, plan-aerodeck §15 O1.
+MAX_DESIGN_HALF_SPAN_M = 6.0 / 2
 
 # Bitcraze Crazyflie 2.1+ datasheet §8 reports 92 mm motor-to-motor.
 # https://www.bitcraze.io/documentation/hardware/crazyflie_2_1_plus/crazyflie_2_1_plus-datasheet.pdf
@@ -56,6 +60,7 @@ class Start:
     quad_outer_game_m: float | None = None
     # OPEN: no source. Optional unsigned angular range from the fixed-wing start bearing.
     quad_relative_bearing_deg: tuple[float, float] | None = None
+    tello_stage: bool = False  # Job AC: indoor launch and marker geometry for Tello playback.
 
 
 @dataclass(frozen=True)
@@ -106,7 +111,30 @@ class SimConfig:
     @property
     def marker_ceiling_m(self):
         # Plan-sim §8.4: room fence top ×50 less the estimated quad position margin.
-        return room_to_game(self.world.room.max_z_m) - QUAD_MARKER_ESTIMATE_MARGIN_M
+        reserve = QUAD_MARKER_ESTIMATE_MARGIN_M
+        if self.start.tello_stage:
+            # Keep the entire reach sphere below the simulated fence top.
+            reserve = max(reserve, self.rules.reach_m)
+        return room_to_game(self.world.room.max_z_m) - reserve
+
+    @property
+    def marker_floor_m(self):
+        floor = room_to_game(self.world.room.min_z_m)
+        if self.start.tello_stage:
+            # Job AC: the bottom of the reach sphere must respect the player floor.
+            floor = max(floor, room_to_game(TELLO_PATH_FLOOR_ROOM_M) + self.rules.reach_m)
+        return floor
+
+    @property
+    def quad_launch_ceiling_room_m(self):
+        ceiling = self.world.room.max_z_m
+        if self.start.tello_stage:
+            ceiling = min(ceiling, RoomConfig().max_z_m)  # P2 launch band only.
+        return ceiling
+
+    def limit_turn_radius_m(self, speed):
+        # Plan-sim §8.4: a coordinated level turn at the S7 structural limit.
+        return speed**2 / (GRAVITY * math.sqrt(self.rules.max_load**2 - 1))
 
     def __post_init__(self):
         if self.clock != Clock() or self.quad.dt != self.clock.dt:
@@ -115,13 +143,6 @@ class SimConfig:
         if not (room.half_width_m > 0 and 0 < room.min_z_m < room.max_z_m):
             raise ValueError("room box and quad band are invalid")
         rules, start = self.rules, self.start
-        lower_bound = math.sqrt(2) * room_to_game(room.half_width_m) + rules.tag_m
-        if not (
-            lower_bound < start.range_min_m <= start.range_max_m < math.inf
-            and 0 < start.height_agl_m < math.inf
-            and 0 <= start.heading_spread_deg <= 180
-        ):
-            raise ValueError("start geometry must be finite and start beyond the box diagonal plus tag radius")
         if not (
             0 < rules.reach_m
             and 0 < rules.tag_m
@@ -130,10 +151,32 @@ class SimConfig:
             and rules.max_load > 1
         ):
             raise ValueError("invalid physical rule settings")
+        if not (
+            0 < start.range_min_m <= start.range_max_m < math.inf
+            and 0 < start.height_agl_m < math.inf
+            and 0 <= start.heading_spread_deg <= 180
+        ):
+            raise ValueError("start geometry must be finite and ordered")
+        contact = MAX_DESIGN_HALF_SPAN_M + QUAD_COLLISION_RADIUS_M
+        half_width = room_to_game(room.half_width_m)
+        if start.tello_stage:
+            if not self.world.flat_ground or not rules.reach_in_3d:
+                raise ValueError("Tello stage starts need flat ground and a reach sphere")
+            if room.half_width_m > RoomConfig().half_width_m or room.max_z_m > SIM_ROOM_CEILING_M:
+                raise ValueError("Tello stage room must fit the player fence and sim fence top")
+            if not rules.reach_m < start.range_min_m <= half_width - self.limit_turn_radius_m(SPEED_MAX):
+                raise ValueError("stage launch annulus must fit outside reach with a limit-turn radius to the fence")
+            quad_top = self.quad_launch_ceiling_room_m
+            if quad_top < room.min_z_m or not (
+                max(room_to_game(TELLO_PATH_FLOOR_ROOM_M), room_to_game(quad_top) + contact)
+                < start.height_agl_m < room_to_game(room.max_z_m)
+            ):
+                raise ValueError("stage launch needs altitude clearance over the player floor and both collision spheres")
+        elif start.range_min_m <= math.sqrt(2) * half_width + contact:
+            raise ValueError("start must be beyond the box diagonal plus the combined collision radii")
         if not math.isfinite(self.world.marker_z_m):
             raise ValueError("fixed marker height must be finite")
-        marker_floor = room_to_game(room.min_z_m)
-        if rules.reach_in_3d and marker_floor >= self.marker_ceiling_m:
+        if rules.reach_in_3d and self.marker_floor_m >= self.marker_ceiling_m:
             raise ValueError("sampled marker height band must fit below the quad's reserved fence top")
         inner, outer = self.quad_start_bounds_m
         no_go = rules.start_nogo_m if rules.enforce_quad_nogo else 0
