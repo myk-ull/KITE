@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from deploy.runner import load_flight
-from ui.live import (MAX_TARGET_ACCEL, MAX_TARGET_SPEED, MOVING_SEP_MARGIN, STREAM_SILENCE_S, LiveTarget, Predictor,
+from ui.live import (PATH_SLANT, MAX_TARGET_ACCEL, MAX_TARGET_SPEED, MOVING_SEP_MARGIN, STREAM_SILENCE_S, LiveTarget, Predictor,
                      build_path, check_moving_separation, check_path, path_params_problems, target_box)
 
 BRAKE_S = MAX_TARGET_SPEED / MAX_TARGET_ACCEL                  # 0.33 s: 0.5 m/s -> 0 at 1.5 m/s^2
@@ -124,10 +124,10 @@ def test_marker_velocity_ramps_never_steps():
 
 
 # ------------------------------------------------------------------------------------------------ units: paths
-@pytest.mark.parametrize("kind", ["line", "circle", "figure8"])
+@pytest.mark.parametrize("kind", ["line", "circle", "figure8", "figure8_slant"])
 def test_build_path_speed_lead_in_and_ends(kind):
     start = np.array([0.0, 0.0, 0.4])
-    size = 1.6 if kind == "figure8" else 1.0                   # figure-8: its tips need size >= 9.6 v^2 / 1.5
+    size = 1.6 if kind.startswith("figure8") else 1.0                   # figure-8: its tips need size >= 9.6 v^2 / 1.5
     p = build_path(kind, [0.5, 0.2, 1.0], size, 0.4, 2, start=start)
     P, V, dt = p["P"], p["V"], p["dt"]
     assert np.allclose(P[0], start) and np.all(V[0] == 0) and np.linalg.norm(V[-1]) < 1e-9
@@ -140,6 +140,8 @@ def test_build_path_speed_lead_in_and_ends(kind):
         assert np.allclose(body[:, 1:], [0.2, 1.0]) and np.isclose(body[:, 0].min(), 0.0) and np.isclose(body[:, 0].max(), 1.0)
     else:
         assert np.isclose(np.ptp(body[:, 0]), 1.6, atol=1e-3) and np.isclose(np.ptp(body[:, 1]), 0.8, atol=1e-3)
+        dz = body[:, 2] - 1.0                                   # figure8: flat; slanted: z - 1 = 0.5 (x - 0.5)
+        assert np.allclose(dz, PATH_SLANT * (body[:, 0] - 0.5) if kind == "figure8_slant" else 0.0, atol=1e-3)
     assert np.linalg.norm(np.diff(V, axis=0), axis=1).max() / dt <= MAX_TARGET_ACCEL * 1.02     # within the envelope
     for bad in (dict(speed=0.6), dict(kind="spiral"), dict(repeats=0), dict(size=10.0), dict(axis="w"),
                 dict(repeats=True)):
@@ -192,7 +194,7 @@ def test_path_params_checked_before_building():
     assert any("takes 4879 s" in q for q in path_params_problems("figure8", 4.0, 0.05, 20))
     assert path_params_problems("circle", 1.0, 0.4, 10 ** 30) and path_params_problems("circle", float("nan"), 0.4, 1)
     assert path_params_problems("circle", 10 ** 400, 0.4, 1) and path_params_problems("circle", 1.0, True, 1)
-    for kind, size, speed in (("line", 0.4, 0.5), ("circle", 0.4, 0.5), ("figure8", 1.6, 0.5)):
+    for kind, size, speed in (("line", 0.4, 0.5), ("circle", 0.4, 0.5), ("figure8", 1.6, 0.5), ("figure8_slant", 1.6, 0.5)):
         b = build_path(kind, [0, 0, 1], size, speed, 1, start=[0.4, 0.3, 0.8])
         acc = np.linalg.norm(np.diff(b["V"], axis=0), axis=1).max() / b["dt"]
         assert acc <= MAX_TARGET_ACCEL * 1.02 and check_path(b, 0, [-9, -9, 0], [9, 9, 9]) == [], (kind, acc)
@@ -235,7 +237,7 @@ def test_config_reports_policy_task_and_speed_cap(tsrv):
     mc, cl, _ = tsrv
     c = cl.call("/api/config")[1]
     assert c["policy"] == "expert-track" and c["policy_task"] == "track" and c["policy_velocity_aware"] is True
-    assert c["max_target_speed"] == 0.5 and c["path_kinds"] == ["line", "circle", "figure8"]
+    assert c["max_target_speed"] == 0.5 and c["path_kinds"] == ["line", "circle", "figure8", "figure8_slant"]
     assert c["path_lead_in_s"] == 2.0 and c["stream_silence_s"] == 0.5
     assert c["max_target_accel"] == 1.5 and c["moving_separation_margin"] == 0.3 and c["moving_modes_blocked"] is None
     assert c["max_target_speed_source"] == "UI cap" and c["flight_warn_s"] == 60

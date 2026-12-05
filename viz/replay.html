@@ -142,6 +142,7 @@
         <div><span class="dot" style="background:#3ddc84"></span>marker it chases</div>
         <div><span class="dot" style="background:#c792ea"></span>sim drone's own estimate</div>
         <div><span class="dot" style="background:#ff9f43"></span>real drone's estimate (from the log)</div>
+        <div id="legendOther" style="display:none"><span class="dot" style="background:#ff7a59"></span>Tello (white) and its path</div>
       </div>
     </div>
 
@@ -179,7 +180,7 @@ function lineSeg(pts, color, opacity = 1) {
   const g = new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(...p)));
   return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity }));
 }
-function buildStatic(room) {
+function buildStatic(room, marks) {
   [gGrid, gMark, gAxes, gFence, gPath].forEach((g) => g.clear());
   const [x0, x1] = room.x, [y0, y1] = room.y;
   const minor = [], major = [];
@@ -187,7 +188,8 @@ function buildStatic(room) {
   for (let y = Math.ceil(y0 * 2) / 2; y <= y1 + 1e-9; y += 0.5) (Math.abs(y % 1) < 1e-9 ? major : minor).push([x0, y, 0], [x1, y, 0]);
   gGrid.add(lineSeg(minor, 0x8a91a0, 0.25), lineSeg(major, 0xb8bfcc, 0.55));
   const s = 0.12;                                                          // takeoff mark: an X plus a forward tick
-  gMark.add(lineSeg([[-s, -s, 0.002], [s, s, 0.002], [-s, s, 0.002], [s, -s, 0.002], [0, 0, 0.002], [0.25, 0, 0.002]], 0xffd166));
+  for (const [mx, my] of (marks && marks.length ? marks : [[0, 0]]))
+    gMark.add(lineSeg([[-s, -s], [s, s], [-s, s], [s, -s], [0, 0], [0.25, 0]].map(([x, y]) => [mx + x, my + y, 0.002]), 0xffd166));
   const ax = (to, c) => gAxes.add(new THREE.ArrowHelper(new THREE.Vector3(...to), new THREE.Vector3(0, 0, 0.003), 0.6, c, 0.1, 0.05));
   ax([1, 0, 0], 0xff5555); ax([0, 1, 0], 0x55ff55); ax([0, 0, 1], 0x5599ff);
   const m = room.margin_xy ?? 0.5, h = room.height - (room.margin_z ?? 0.5);
@@ -221,28 +223,51 @@ const ball = (c, r) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18
 const markerBall = ball(0x3ddc84, 0.03), estBall = ball(0xc792ea, 0.022), realBall = ball(0xff9f43, 0.022);
 const ring = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.11, 40), new THREE.MeshBasicMaterial({ color: 0x3ddc84, side: THREE.DoubleSide, transparent: true, opacity: 0.6 }));
 markerBall.add(ring);
+// ---------------------------------------------------------------- second drone (Tello: 98 x 92.5 x 41 mm, 76 mm props)
+const tello = new THREE.Group(); scene.add(tello); tello.visible = false;
+tello.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.03), new THREE.MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.5 })));
+const tProps = [];
+for (const k of [0, 1, 2, 3]) {
+  const ang = Math.PI / 4 + k * Math.PI / 2, r = 0.034;
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(r * 2, 0.01, 0.008), new THREE.MeshStandardMaterial({ color: 0xcccccc }));
+  arm.rotation.z = ang; tello.add(arm);
+  const guard = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0015, 6, 24), new THREE.MeshStandardMaterial({ color: 0xbbbbbb }));
+  guard.position.set(r * Math.cos(ang), r * Math.sin(ang), 0.012); tello.add(guard);
+  const pr = new THREE.Mesh(new THREE.CircleGeometry(0.019, 24), new THREE.MeshStandardMaterial({ color: 0xffd0a0, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+  pr.position.copy(guard.position); tello.add(pr); tProps.push(pr);
+}
+const tShadow = new THREE.Mesh(new THREE.CircleGeometry(0.06, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 }));
+scene.add(tShadow); tShadow.visible = false;
 function trailLine(color) {
   const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color }));
   l.frustumCulled = false; scene.add(l); return l;
 }
+const tTrail = trailLine(0xff7a59);
 const simTrail = trailLine(0x4ea1ff), estTrail = trailLine(0xc792ea), realTrail = trailLine(0xff9f43);
 
 // ---------------------------------------------------------------- data
 let D = null, N = 0, T = [], idx = 0, playing = false, tNow = 0, lastWall = 0;
 const arr = (rows) => { const a = new Float32Array(rows.length * 3); rows.forEach((r, i) => { for (let k = 0; k < 3; k++) a[3 * i + k] = r && r[k] != null ? r[k] : NaN; }); return a; };
 function setTrailData(line, A) { line.geometry.setAttribute("position", new THREE.BufferAttribute(A, 3)); }
-let POS, EST, REAL, MK;
+let POS, EST, REAL, MK, OTH = null;
 async function load(name) {
   D = await (await fetch(`replays/${encodeURIComponent(name)}.json?${Date.now()}`)).json();
   T = D.t; N = T.length; POS = arr(D.pos); EST = arr(D.est); REAL = arr(D.real_est); MK = arr(D.marker);
   setTrailData(simTrail, POS); setTrailData(estTrail, EST); setTrailData(realTrail, REAL);
-  buildStatic(D.room);
+  buildStatic(D.room, D.marks);
   gPath.clear();
+  OTH = D.others && D.others.length ? arr(D.others[0].pos) : null;
+  tello.visible = tShadow.visible = !!OTH; tTrail.visible = false;
+  if (OTH) setTrailData(tTrail, OTH);
   const pts = D.path.filter((p) => p && p[0] != null).map((p) => new THREE.Vector3(...p));
   if (pts.length > 1) gPath.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
       new THREE.LineDashedMaterial({ color: 0x3ddc84, dashSize: 0.06, gapSize: 0.04 })).computeLineDistances());
+  const op = D.others && D.others[0] && D.others[0].path ? D.others[0].path.filter((p) => p && p[0] != null).map((p) => new THREE.Vector3(...p)) : [];
+  if (op.length > 1) gPath.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(op),
+      new THREE.LineDashedMaterial({ color: 0xff7a59, dashSize: 0.06, gapSize: 0.04 })).computeLineDistances());
+  $("legendOther").style.display = OTH ? "" : "none";
   const ev = D.events.map((e) => `${e.t.toFixed(1)} s ${e.action}`).join(" · ");
-  $("meta").textContent = `${D.name} · policy ${D.policy.split("/").slice(-2).join("/")} · seed ${D.seed} · ${T[N - 1].toFixed(1)} s. ${ev}`;
+  $("meta").textContent = `${D.name} · policy ${D.policy.split("/").slice(-2).join("/")} · seed ${D.seed} · ${T[N - 1].toFixed(1)} s${D.closest_m != null ? ` · closest ${D.closest_m.toFixed(2)} m` : ""}. ${ev}`;
   $("scrub").max = N - 1;
   tNow = T[0]; seek(tNow);
   if (!localStorage.getItem("cfReplayCam")) setView("phone"); else applyCam(JSON.parse(localStorage.getItem("cfReplayCam")));
@@ -273,6 +298,12 @@ function seek(t) {
   if (markerBall.visible) markerBall.position.set(MK[3 * i], MK[3 * i + 1], MK[3 * i + 2]);
   estBall.visible = $("sEst").checked && finite3(EST, i); if (estBall.visible) estBall.position.set(EST[3 * i], EST[3 * i + 1], EST[3 * i + 2]);
   realBall.visible = $("sReal").checked && finite3(REAL, i); if (realBall.visible) realBall.position.set(REAL[3 * i], REAL[3 * i + 1], REAL[3 * i + 2]);
+  if (OTH) {
+    const ok = finite3(OTH, i); tello.visible = ok; tShadow.visible = ok && $("sShadow").checked;
+    if (ok) { tello.position.set(OTH[3 * i], OTH[3 * i + 1], OTH[3 * i + 2]); tello.scale.setScalar(sc);
+      tShadow.position.set(OTH[3 * i], OTH[3 * i + 1], 0.001); tShadow.scale.setScalar(sc * Math.max(0.4, 1 - OTH[3 * i + 2] * 0.3)); }
+    drawTrail(tTrail, OTH, i, $("sTrail").checked);
+  }
   drawTrail(simTrail, POS, i, $("sTrail").checked); drawTrail(estTrail, EST, i, $("sEst").checked); drawTrail(realTrail, REAL, i, $("sReal").checked);
   gGrid.visible = $("sGrid").checked; gMark.visible = $("sMark").checked; gAxes.visible = $("sAxes").checked;
   gFence.visible = $("sFence").checked; gPath.visible = $("sPath").checked;
@@ -419,6 +450,7 @@ function tick(now) {
     seek(tNow);
   } else lastWall = now;
   if (D && D.motors[idx] > 0) props.forEach((p) => p.rotateZ(0.9));
+  if (OTH && OTH[3 * idx + 2] > 0.02) tProps.forEach((p) => p.rotateZ(0.9));
   renderer.render(scene, camera);
 }
 
