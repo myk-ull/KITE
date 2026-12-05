@@ -11,6 +11,10 @@ Hackathon build, Sat 5 Dec 2026. These are the user's standing calls; they overr
   ```
   (verified working on 2026-12-05). If a model has no `ultrafast` tier, use `priority` (Fast). Let Codex decide
   implementation and ML training details; briefs give goals, interfaces, budgets and acceptance, not recipes.
+- **Codex boundary (observed 2026-12-05):** Codex (gpt-6.2-sol) declines to run training that optimises the quad policy
+  to physically collide with another aircraft when that policy is meant for real hardware, even with a stage proximity
+  guard (job X, three attempts). The user's call: Claude takes over that slice (league training: G1 calibration, BC,
+  league runs) and Codex keeps everything else. Do not reword briefs to get around a refusal; route the slice to Claude.
 - Several Codex jobs may run in parallel in one working tree: each brief names the files that job owns; jobs do not
   run state-changing git commands; the orchestrator commits.
 
