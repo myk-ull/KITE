@@ -311,6 +311,38 @@ spiral time to double. Thresholds are taken directly from the standard's tables,
 Plus continuous descriptors for optimisers and dashboards: static margin, maximum lift-to-drag ratio, stall speed,
 maximum level speed, best climb rate, sustained turn rate at a reference speed, endurance at best-endurance speed.
 
+### 9.1 Tier-1 envelope (v0.3, 2026-12-05; replaces the trim and step-test parts of Tier 1)
+Written with the aerodeck spec session after `validate/reports/step_test_density.md` showed site rejections came
+from an upper trim probe placed at a polar-estimated zero-excess-thrust speed (a numerical knife edge). All
+quantities come from the design's own deck at **its map's density** (§8.5); no polar estimates.
+1. **Trim continuation.** From a low speed, trim 1-g wings-level flight (α, pitch control, throttle; β = 0) by
+   continuation upward in V, warm-starting each step. Stop at the first of: (a) throttle reaches 1.0 (thrust-limited);
+   (b) a pitch control reaches its deflection limit (control-limited); (c) α leaves the deck's attached-flow range;
+   (d) no equilibrium. Continue downward from the start the same way.
+2. **Stall speed V_S** = lowest speed reached downward, stopped by α at CLmax, a pitch-control limit or no
+   equilibrium; record which.
+3. **Operational envelope** (MIL-F-8785C §3.1.8.1 and Table I, Flight Phase Category B; the factor is quoted from
+   the standard's text in the commit that implements it, not assumed): V_omin = factor × V_S; V_omax = maximum level
+   speed at maximum thrust = where upward continuation stops at (a).
+4. **Tier-1 trim criterion:** upward continuation from V_omin reaches V_omax by stop (a), every control within range
+   along the way, V_omin < V_omax. Stops (b), (c), (d) first = control- or aero-limited: fail, reason recorded.
+5. **Probe speeds** for linearisation, controllability, the actuator check and LQR: V_omin, the geometric mean of the
+   ends, and an interior point below V_omax (every probe is an interior continuation point, trimmed by construction).
+   Spacing of the top probe below V_omax: OPEN until the sim defines the fixed-wing's command increments.
+
+### 9.2 Trim residual limits
+Probes are interior equilibria, so the residual is numerical: Newton converges to force ≤ 1e-5 of weight and moments
+≤ 1e-5 of W·c (W·b lateral) in float32; non-convergence is a solver failure, reported, never a pass. The fixed
+0.50 % / 0.30 % limits are removed. (Optional physical bound later: servo deadband × control power and ESC throttle
+resolution × dT/dthrottle, from catalogue datasheets.)
+
+### 9.3 Closed-loop check
+Tier 1 keeps only the sourced part: a 30 s nonlinear closed-loop flight (reference RK4, the design's own LQR) from each
+probe stays inside the trusted table domain and below α at CLmax. The six step-test tolerances (no published source,
+`step_test_density.md`) are reported as diagnostics only. A step test with a sourced step size and settling bound
+returns when the sim defines the fixed-wing's command interface limits and a sensor model (it has neither today: A10,
+and the fixed-wing sees exact state). Handling quality stays Tier 2 (MIL-F-8785C modal requirements).
+
 ## 10. Validity domain and known limitations
 - **Reynolds number**: NeuralFoil and XFoil become less reliable below about 50k; small tails and slow flight
   approach this. Records flag surfaces below it.
