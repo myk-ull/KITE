@@ -16,9 +16,10 @@ from .trim import linearize, trim
 from .trust import TrustRegion, checkpoint_digest, sample_trusted
 
 
-def derive(deck, *, trim_speeds=None, rho=RHO0, with_controller=False, with_step_test=False,
+def derive(deck, *, trim_speeds=None, rho=None, with_controller=False, with_step_test=False,
            tier1_covered_envelope=False):
     """Derive runtime quantities, with an opt-in grid-limited Tier 1 for profiles."""
+    rho = getattr(deck, "rho", RHO0) if rho is None else rho
     speeds, deck.descriptors = envelope(deck, rho, tier1_covered_envelope=tier1_covered_envelope)
     if trim_speeds is not None:
         speeds = torch.as_tensor(trim_speeds, dtype=deck.static.dtype, device=deck.static.device)
@@ -130,7 +131,8 @@ class DeckBuilder:
 
     @torch.no_grad()
     def build(self, raw, with_controller=False, *, with_step_test=False, trim_speeds=None,
-              derive_quantities=True, table_std=False, rho=RHO0):
+              derive_quantities=True, table_std=False, rho=None):
+        """Build at a site density in kg/m³, defaulting to standard sea level."""
         raw = self._raw_batch(raw)
         aero = self._predict(raw, table_std=table_std)
         return self._assemble(raw, aero, trim_speeds, rho, with_controller, with_step_test,
@@ -138,7 +140,7 @@ class DeckBuilder:
 
     @torch.no_grad()
     def build_from_tables(self, raw, aero, with_controller=False, *, with_step_test=False,
-                          trim_speeds=None, derive_quantities=True, rho=RHO0):
+                          trim_speeds=None, derive_quantities=True, rho=None):
         """Build an identical runtime deck from truth arrays or external A.4 tables."""
         raw = self._raw_batch(raw)
         aero = {key: torch.as_tensor(aero[key], device=self.device,
@@ -165,6 +167,7 @@ class DeckBuilder:
         x_np = torch.where(balance_np, x_np, aero["refs"][:, 3])
         mass = mass_module.mass_properties(raw, x_np, cat)
         mass["balance_ok"] = mass["balance_ok"] & balance_np
+        rho = RHO0 if rho is None else rho
         power = powertrain.tables(raw, cat, rho=rho)
         if "energy_wh" not in power:
             capacity = cat.select(raw, "cell", "cells", "capacity_ah")
@@ -186,6 +189,7 @@ class DeckBuilder:
         origin = torch.stack((torch.where(pusher, -fuselage, zero), zero, offset), -1)
         deck = Deck(aero, mass, power, limit_rad, alpha_dot(raw, aero["refs"]), actuators,
                     thrust_axis=axis, thrust_origin=origin, torque_direction=-power["rotation"])
+        deck.rho = rho
         deck._raw = raw
         deck._provenance.update(source=source, schema_version=schema.SCHEMA_VERSION)
         if source.startswith("surrogate-"):

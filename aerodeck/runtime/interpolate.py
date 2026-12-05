@@ -1,8 +1,24 @@
 """Batched rectilinear interpolation with explicit domain flags (section 8.1)."""
 
+import os
+import warnings
 from itertools import product
+from threading import Lock
 
 import torch
+
+_triton_failed = False
+_triton_failure_lock = Lock()
+
+
+def _disable_triton(error):
+    global _triton_failed
+    with _triton_failure_lock:
+        if _triton_failed:
+            return
+        _triton_failed = True
+    warnings.warn(f"Aerodeck Triton lookup failed, using PyTorch lookup: {error}",
+                  RuntimeWarning, stacklevel=3)
 
 
 class Interpolator:
@@ -10,7 +26,8 @@ class Interpolator:
         self.axes = tuple(torch.as_tensor(axis, dtype=dtype, device=device).contiguous() for axis in axes)
         self.strides = tuple(_strides(self.axes))
         self._accelerated = None
-        if batched and self.axes[0].is_cuda and dtype == torch.float32:
+        if (batched and self.axes[0].is_cuda and dtype == torch.float32
+                and not _triton_failed and os.environ.get("AERODECK_NO_TRITON") != "1"):
             try:
                 from .interpolate_cuda import interpolate
                 self._accelerated = interpolate
@@ -27,10 +44,14 @@ class Interpolator:
         every channel in the last dimension. The CUDA kernel uses their
         position instead of reading explicit indices.
         """
-        if ordered and self._accelerated is not None and not (
+        if ordered and self._accelerated is not None and not _triton_failed and not (
             torch.is_grad_enabled() and (table.requires_grad or any(query.requires_grad for query in queries))
         ):
-            return self._accelerated(table, self.axes, queries, channel_index is not None)
+            try:
+                return self._accelerated(table, self.axes, queries, channel_index is not None)
+            except Exception as error:  # noqa: BLE001 - backend exception types vary across Triton versions.
+                # Triton compiles lazily, including when a new query shape is seen.
+                _disable_triton(error)
         base = 0
         weights = 1
         index_shape = batch_index.shape
