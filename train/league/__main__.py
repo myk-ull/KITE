@@ -161,7 +161,7 @@ def league(args, cfg, resources, brains, started, offset):
     policies = [LeaguePolicy(brains[0], pilot), LeaguePolicy(brains[1])]
     optimizers, batches = [], []
     for i, policy in enumerate(policies):
-        ppo_cfg = replace(PPOConfig(), epochs=args.ppo_epochs, minibatches=args.minibatches)
+        ppo_cfg = replace(PPOConfig(), epochs=args.ppo_epochs, minibatches=args.minibatches, target_kl=args.target_kl)
         parameters = [{"params": policy.brain.parameters()}]
         if policy.pilot is not None:
             parameters.append({"params": policy.pilot.parameters(), "lr": cfg.residual_lr})
@@ -271,6 +271,9 @@ def main():
                         help="start the league even if the BC brains miss G3 (experiment, user 2026-12-05)")
     parser.add_argument("--ppo-epochs", type=int, default=PPOConfig.epochs)
     parser.add_argument("--minibatches", type=int, default=PPOConfig.minibatches)
+    parser.add_argument("--target-kl", type=float, default=0.01, help="PPO early stop (Spinning Up default 0.01)")
+    parser.add_argument("--min-exploration", type=float, default=0.1,
+                        help="floor on the BC-derived exploration std in latent units (OPEN)")
     for name, value in asdict(Settings()).items():
         parser.add_argument("--" + name.replace("_", "-"), type=type(value), default=value)
     args = parser.parse_args()
@@ -312,6 +315,7 @@ def main():
     if noise is not None and args.phase != "bc":
         with torch.no_grad():
             for side, brain in zip(SIDES, brains, strict=True):
+                noise[side] = max(noise[side], args.min_exploration)
                 brain.log_std.fill_(log(noise[side]))
         print(f"League exploration std from BC error: {noise}", flush=True)
     if (gate["passed"] or args.skip_g3) and args.phase != "bc":

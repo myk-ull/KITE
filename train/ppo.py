@@ -41,6 +41,9 @@ class PPOConfig:
     entropy_weight: float = 0.0
     max_grad_norm: float = 0.5
     normalize_returns: bool = False
+    # Early stop an update once the approximate KL to the rollout policy exceeds 1.5 x this (OpenAI Spinning Up PPO,
+    # default target_kl 0.01). None keeps the fixed epoch count (phase A behaviour).
+    target_kl: float | None = None
 
     def __post_init__(self):
         if not (0 < self.gamma <= 1 and 0 <= self.gae_lambda <= 1):
@@ -172,7 +175,10 @@ class PPO:
         advantage = centered / _mean(centered.square(), valid).sqrt().clamp_min(torch.finfo(centered.dtype).eps)
         stats = torch.zeros(5, device=advantage.device)
         n = advantage.shape[1]
+        steps, stop = 0, False
         for _ in range(cfg.epochs):
+            if stop:
+                break
             lane_order = torch.randperm(n, device=advantage.device)
             for indices in lane_order.tensor_split(min(cfg.minibatches, n)):
                 obs = _select(rollout.observations, indices, 1)
@@ -185,6 +191,12 @@ class PPO:
                 new_log_prob, entropy, value = self._evaluate(obs, actions, state, starts)
                 log_ratio = new_log_prob - rollout.old_log_prob.index_select(1, indices)
                 ratio = log_ratio.exp()
+                if cfg.target_kl is not None and steps > 0:
+                    with torch.no_grad():
+                        drift = float(_mean((ratio - 1) - log_ratio, include))
+                    if drift > 1.5 * cfg.target_kl:
+                        stop = True
+                        break
                 clipped = ratio.clamp(1 - cfg.clip, 1 + cfg.clip)
                 actor = -_mean(torch.minimum(ratio * weights, clipped * weights), include)
                 critic = 0.5 * _mean((value - target).square(), include)
@@ -197,8 +209,11 @@ class PPO:
                 with torch.no_grad():
                     kl = _mean((ratio - 1) - log_ratio, include)
                     stats += torch.stack((actor, critic, entropy, kl, grad))
-        return dict(zip(
+                steps += 1
+        result = dict(zip(
             ("policy_loss", "value_loss", "entropy", "approx_kl", "grad_norm"),
-            stats / (cfg.epochs * min(cfg.minibatches, n)),
+            stats / max(steps, 1),
             strict=True,
         ))
+        result["optimizer_steps"] = torch.tensor(float(steps), device=advantage.device)
+        return result
