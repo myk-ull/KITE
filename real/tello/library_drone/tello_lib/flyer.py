@@ -83,6 +83,8 @@ class TelloFlyer:
         self._command_log: deque[str] = deque(maxlen=LOG_LIMIT)
         self._last_rc = ""
         self._last_sdk = 0.0
+        self._commands_paused = False
+        self.command_observer: Callable[[float, str, str | None, float | None], None] | None = None
         self._thread = threading.Thread(target=self._loop, name="tello-flyer", daemon=True)
         self._thread.start()
 
@@ -133,6 +135,26 @@ class TelloFlyer:
             output_log=output_log,
             command_log=command_log,
         )
+
+    def latest_state(self) -> tuple[float | None, str, dict[str, Any]]:
+        """Arrival time (monotonic seconds), raw state line, and parsed fields.
+
+        The arrival time is stamped in the state hook when the UDP datagram arrives.
+        """
+        with self._lock:
+            drone = self._drone
+            connected = self._connected
+        if drone is None or not connected:
+            return None, "", {}
+        try:
+            own = drone.get_own_udp_object()
+        except Exception:
+            return None, "", {}
+        arrived = own.get("state_arrived_mono_s")
+        raw = str(own.get("state_raw") or "")
+        source = own.get("state") or {}
+        fields = {key: value for key, value in dict(source).items() if not str(key).startswith("_")}
+        return (float(arrived) if arrived is not None else None), raw, fields
 
     def message(self) -> str:
         with self._lock:
@@ -446,6 +468,39 @@ class TelloFlyer:
             if remaining > 0:
                 time.sleep(remaining)
 
+    def pause_commands(self, paused: bool) -> None:
+        """Stop stick commands and the idle SDK query. Used to measure command loss."""
+        with self._lock:
+            self._commands_paused = bool(paused)
+            if paused:
+                self._sticks_live = False
+                self._channels = (0, 0, 0, 0)
+            else:
+                drone = self._drone
+                if drone is not None and drone.is_flying and not self._busy:
+                    self._sticks_live = True
+
+    def send_once(self, command: str, timeout: int | None = None) -> str:
+        """Send one SDK command and return the reply text. Does not retry.
+
+        A retry of a relative ``go`` would move the aircraft a second time.
+        ``timeout`` is seconds. The default is djitellopy's ``RESPONSE_TIMEOUT``.
+        """
+        wait = int(Tello.RESPONSE_TIMEOUT if timeout is None else timeout)
+        with self._lock:
+            if self._commands_paused:
+                raise RuntimeError("Commands are paused.")
+            drone = self._drone
+            if drone is None or not self._connected:
+                raise RuntimeError("Not connected.")
+            self._busy = True
+        try:
+            with self._io:
+                return str(drone.send_command_with_return(command, timeout=wait))
+        finally:
+            with self._lock:
+                self._busy = False
+
     def shutdown(self) -> None:
         """Stop the stick thread and disconnect."""
         try:
@@ -469,7 +524,7 @@ class TelloFlyer:
         """Send SDK 'command' while sitting on the ground so takeoff still works."""
         now = time.perf_counter()
         with self._lock:
-            if self._busy or not self._connected or self._connecting or self._sticks_live:
+            if self._commands_paused or self._busy or not self._connected or self._connecting or self._sticks_live:
                 return
             drone = self._drone
             if drone is None or drone.is_flying:
@@ -483,9 +538,8 @@ class TelloFlyer:
             with self._lock:
                 if self._busy or self._drone is not drone or not self._connected:
                     return
-            send = getattr(drone, "_library_send_with_return", None) or drone.send_command_with_return
             try:
-                response = send("command", timeout=2)
+                response = drone.send_command_with_return("command", timeout=2)
             except Exception as ex:
                 self._record_output(f"SDK keepalive: {ex}")
                 return
@@ -508,20 +562,24 @@ class TelloFlyer:
         drone._library_send_with_return = original_return  # type: ignore[attr-defined]
 
         def send_command_with_return(command: str, timeout: int = Tello.RESPONSE_TIMEOUT) -> str:
+            sent = time.monotonic()
             self._record_command(f"> {command}")
             try:
                 response = original_return(command, timeout=timeout)
             except Exception as ex:
                 self._record_command(f"< {ex}")
                 self._record_output(f"{command}: {ex}")
+                self._observe(sent, command, str(ex), time.monotonic())
                 raise
             text = str(response)
             self._record_command(f"< {text}")
             if "ok" not in text.lower() and not text.isdigit():
                 self._record_output(f"{command}: {text}")
+            self._observe(sent, command, text, time.monotonic())
             return response
 
         def send_command_without_return(command: str) -> None:
+            sent = time.monotonic()
             if command.startswith("rc "):
                 with self._lock:
                     changed = command != self._last_rc
@@ -530,10 +588,20 @@ class TelloFlyer:
                     self._record_command(f"> {command}")
             else:
                 self._record_command(f"> {command}")
+            self._observe(sent, command, None, None)
             return original_blind(command)
 
         drone.send_command_with_return = send_command_with_return  # type: ignore[method-assign]
         drone.send_command_without_return = send_command_without_return  # type: ignore[method-assign]
+
+    def _observe(self, sent: float, command: str, reply: str | None, replied: float | None) -> None:
+        observer = self.command_observer
+        if observer is None:
+            return
+        try:
+            observer(sent, command, reply, replied)
+        except Exception:
+            pass
 
     def _record_command(self, text: str) -> None:
         with self._lock:
@@ -545,7 +613,7 @@ class TelloFlyer:
 
     def _send_stick(self) -> None:
         with self._lock:
-            if not self._sticks_live or self._busy:
+            if self._commands_paused or not self._sticks_live or self._busy:
                 return
             drone = self._drone
             channels = self._channels
