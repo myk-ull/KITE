@@ -161,7 +161,8 @@ def league(args, cfg, resources, brains, started, offset):
     policies = [LeaguePolicy(brains[0], pilot), LeaguePolicy(brains[1])]
     optimizers, batches = [], []
     for i, policy in enumerate(policies):
-        ppo_cfg = replace(PPOConfig(), epochs=args.ppo_epochs, minibatches=args.minibatches, target_kl=args.target_kl)
+        ppo_cfg = replace(PPOConfig(), epochs=args.ppo_epochs, minibatches=args.minibatches, target_kl=args.target_kl,
+                          learning_rate=args.learning_rate)
         parameters = [{"params": policy.brain.parameters()}]
         if policy.pilot is not None:
             parameters.append({"params": policy.pilot.parameters(), "lr": cfg.residual_lr})
@@ -272,7 +273,9 @@ def main():
     parser.add_argument("--ppo-epochs", type=int, default=PPOConfig.epochs)
     parser.add_argument("--minibatches", type=int, default=PPOConfig.minibatches)
     parser.add_argument("--target-kl", type=float, default=0.01, help="PPO early stop (Spinning Up default 0.01)")
-    parser.add_argument("--min-exploration", type=float, default=0.1,
+    parser.add_argument("--learning-rate", type=float, default=5e-5,
+                        help="league PPO learning rate: fine-tuning a BC policy (OPEN; PPO default 3e-4 overshoots)")
+    parser.add_argument("--min-exploration", type=float, default=0.0,
                         help="floor on the BC-derived exploration std in latent units (OPEN)")
     for name, value in asdict(Settings()).items():
         parser.add_argument("--" + name.replace("_", "-"), type=type(value), default=value)
