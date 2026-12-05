@@ -43,6 +43,23 @@ Run this folder with a Python that has `djitellopy` and `torch` (`contracts/fram
 
 Keys during a flight: `h` hold, `l` land, `e` emergency. `e` is the only key that cuts the motors. The aircraft falls.
 
+## Paths from the sim
+
+The six starter JSON files are complete fixed-wing flights from the flat stage scenario. Their positions and
+velocities are game ENU truth sampled at 10 Hz, with the actual terminal sample included. The index gives the
+duration, room height and speed, simulated outcome, and method A segment preview for each file. [Path index](trajectories/README.md)
+
+From this folder, check the steady reach `flat-0-59-0.json` with the installed player and current `room.json`.
+The same command works for the other files by changing the trajectory name.
+
+```powershell
+python player.py --trajectory trajectories/flat-0-59-0.json --method A --dry-run
+```
+
+The measured ceiling, clearance, and axis map are OPEN. After those values are filled in, rerun the check on
+the path you intend to use. The example axis map compiled the two steady reaches into one `go` segment each.
+The close passes and longer turns passed the current file checks and failed that example segment preview.
+
 ## Checks
 
 ### C1. State stream
@@ -115,7 +132,7 @@ The line is 2 m at 0.36 m/s and 1.3 m. It starts at the takeoff mark and uses th
 
 ### C7. Curved path
 
-Not flown yet. The file comes from `sim/scenario.py`.
+Not flown yet. Use a file from the [sim path index](trajectories/README.md).
 
 ```powershell
 python checks/c7_curve.py --trajectory PATH --method A
