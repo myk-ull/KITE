@@ -272,8 +272,9 @@ def main():
                         help="start the league even if the BC brains miss G3 (experiment, user 2026-12-05)")
     parser.add_argument("--ppo-epochs", type=int, default=PPOConfig.epochs)
     parser.add_argument("--minibatches", type=int, default=PPOConfig.minibatches)
-    parser.add_argument("--target-kl", type=float, default=0.01, help="PPO early stop (Spinning Up default 0.01)")
-    parser.add_argument("--learning-rate", type=float, default=5e-5,
+    parser.add_argument("--target-kl", type=float, default=0.03,
+                        help="PPO early stop; 0.01 (Spinning Up default) allowed only 1 step per update for these precise BC policies")
+    parser.add_argument("--learning-rate", type=float, default=1e-4,
                         help="league PPO learning rate: fine-tuning a BC policy (OPEN; PPO default 3e-4 overshoots)")
     parser.add_argument("--min-exploration", type=float, default=0.0,
                         help="floor on the BC-derived exploration std in latent units (OPEN)")
