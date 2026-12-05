@@ -131,7 +131,11 @@ def _install_state_hook() -> None:
                 text = data.decode("ASCII")
             except UnicodeDecodeError:
                 continue
-            tello_mod.drones[address]["state"] = Tello.parse_state(text)
+            own = tello_mod.drones[address]
+            own["state"] = Tello.parse_state(text)
+            # Laptop monotonic clock at datagram arrival (handoff TelloTrack.t).
+            own["state_arrived_mono_s"] = time.monotonic()
+            own["state_raw"] = text.strip()
 
     Tello.udp_state_receiver = staticmethod(udp_state_receiver)  # type: ignore[method-assign]
     Tello._library_drone_state_hook = True  # type: ignore[attr-defined]

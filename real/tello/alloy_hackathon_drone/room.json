@@ -1,0 +1,18 @@
+{
+  "takeoff_mark_m": null,
+  "crazyflie_mark_m": null,
+  "ceiling_m": null,
+  "ceiling_clearance_m": null,
+  "clearance_reason": "",
+  "low_battery_pct": null,
+  "low_battery_reason": "",
+  "command_lag_s": null,
+  "stale_link_s": null,
+  "lead_in_s": null,
+  "plan_error_limit_m": null,
+  "rc_m_per_s_per_stick": null,
+  "vgx_units_per_m": null,
+  "vgy_units_per_m": null,
+  "vgz_units_per_m": null,
+  "axis": null
+}
