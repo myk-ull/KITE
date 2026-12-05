@@ -423,7 +423,7 @@ in a comment. Values below are the P2 proposals in game units; a P2 change is a 
 | Event | Condition | Source |
 |---|---|---|
 | `reached` | fixed-wing horizontal distance to the marker ≤ 7.5 m (and fixed-wing alive) | P2 (0.15 m room) |
-| `tagged` | horizontal distance quad–fixed-wing ≤ 25 m at any height difference (vertical cylinder) | P2 (0.5 m room); Stage 0 reasons for the cylinder |
+| `tagged` | **3D collision (user decision, 13:30): each vehicle is a sphere (fixed-wing: half its span; quad: Crazyflie 2.1+ radius with props × 50); hit when the spheres touch, judged on truth.** Replaces the 25 m horizontal cylinder; the height bands are removed so the quad can climb to the fixed-wing; the no-go ring stays | user; Crazyflie datasheet; design span |
 | `timeout` | t ≥ t_max | 8.4 |
 | `fw_ground` | contact (8.3) | terrain |
 | `fw_structural` | n outside [−1.52, +3.8] | 6.3 |
