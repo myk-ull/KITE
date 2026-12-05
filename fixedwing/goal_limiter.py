@@ -4,7 +4,7 @@ import torch
 
 from aerodeck.runtime.deck import GRAVITY
 
-from .limits import BETA_MAX
+from .limits import BETA_MAX, LOAD_MIN
 from .pilot import interpolate, schedule
 
 
@@ -17,7 +17,8 @@ def _unit(vector, fallback):
     return torch.where(length > 0, vector / torch.where(length > 0, length, 1), fallback)
 
 
-def limit_goal(slots, flight, goal, previous, dt, *, load_fraction, max_load, pilot_cfg):
+def limit_goal(slots, flight, goal, previous, dt, *, load_fraction, max_load, pilot_cfg,
+               min_load=LOAD_MIN):
     """Limit a batched ENU reference relative to the preceding flown Goal."""
     min_speed = slots.operational_speed_min
     max_speed = slots.operational_speed_max
@@ -76,7 +77,7 @@ def limit_goal(slots, flight, goal, previous, dt, *, load_fraction, max_load, pi
     error = _angle(course - track_course)
     target_course = track_course + error.clamp(-course_margin, course_margin)
     step = _angle(target_course - previous_course)
-    course = previous_course + step.clamp(-turn_step, turn_step)
+    course_step = step.clamp(-turn_step, turn_step)
 
     # At the current airspeed the trim drag is balanced by trim thrust.
     # The propulsive work available above and below trim gives the change
@@ -87,7 +88,8 @@ def limit_goal(slots, flight, goal, previous, dt, *, load_fraction, max_load, pi
     projection = (deck.thrust_axis * _unit(trim_velocity, deck.thrust_axis)).sum(-1).clamp_min(0)
     decel = (thrust[:, 1] - thrust[:, 0]).clamp_min(0) * projection / deck.mass
     accel = (thrust[:, 2] - thrust[:, 1]).clamp_min(0) * projection / deck.mass
-    last_speed = previous[:, 3:].norm(dim=-1).clamp(min_speed, max_speed)
+    previous_speed = previous[:, 3:].norm(dim=-1)
+    last_speed = previous_speed.clamp(min_speed, max_speed)
     target_speed = requested.norm(dim=-1).clamp(min_speed, max_speed)
     next_speed = last_speed + (target_speed - last_speed).clamp(-decel * dt, accel * dt)
 
@@ -102,6 +104,31 @@ def limit_goal(slots, flight, goal, previous, dt, *, load_fraction, max_load, pi
     # last speed to carry the slewed vertical component.
     next_speed = next_speed.maximum(climb.abs())
     horizontal = (next_speed.square() - climb.square()).clamp_min(0).sqrt()
-    velocity = torch.stack((horizontal * course.cos(), horizontal * course.sin(), climb), -1)
+    last_gamma = torch.atan2(last_climb, previous[:, 3:5].norm(dim=-1))
+    requested_gamma = torch.atan2(climb, horizontal)
+    mean_speed = (previous_speed + next_speed) / 2
+    radians_per_g = GRAVITY * dt / mean_speed
+
+    # Flight-path normal load is cos(gamma) + V * d(gamma)/dt / g.
+    # A vertical-speed slew alone no longer bounds this load as the path
+    # steepens. Use the smaller gravity projection along the candidate
+    # arc for the descent bound, and 1 g for the pull-up bound.
+    gravity_floor = last_gamma.cos().minimum(requested_gamma.cos())
+    down_reserve = load_fraction * (available_load - 1).clamp_max(1 - min_load)
+    down_margin = (gravity_floor - 1 + down_reserve).clamp_min(0)
+    gamma_step = (requested_gamma - last_gamma).clamp(-down_margin * radians_per_g, reserve * radians_per_g)
+    gamma = last_gamma + gamma_step
+
+    # Course and flight-path changes share the available normal lift. The
+    # axes are orthogonal in the velocity frame. Use the part of the load
+    # budget left after the vertical change to steer the guarded course.
+    cos_gamma = ((last_gamma + gamma) / 2).cos().clamp_min(0)
+    vertical_load = cos_gamma + gamma_step / radians_per_g
+    joint_limit = torch.where(vertical_load < 0, (down_reserve - 1).clamp_min(0), 1 + reserve)
+    lateral_load = (joint_limit.square() - vertical_load.square()).clamp_min(0).sqrt()
+    joint_turn_step = radians_per_g * lateral_load / torch.where(cos_gamma > 0, cos_gamma, 1)
+    course = previous_course + course_step.clamp(-joint_turn_step, joint_turn_step)
+    horizontal = next_speed * gamma.cos().clamp_min(0)
+    velocity = torch.stack((horizontal * course.cos(), horizontal * course.sin(), next_speed * gamma.sin()), -1)
     lead_time = lead / torch.where(raw_speed > 0, raw_speed, 1)
     return torch.cat((flight.pos + velocity * lead_time[:, None], velocity), -1)
