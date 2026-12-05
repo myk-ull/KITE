@@ -283,31 +283,69 @@ L 399.5136 339.8112
    </g>
    <g id="line2d_15">
     <path d="M 128.171955 285.717788 
-L 152.120908 286.141233 
-L 176.069862 285.259019 
-L 200.018816 294.527692 
-L 223.967769 297.051034 
-L 247.916723 272.378626 
-L 271.865677 259.905638 
-L 295.814631 271.715806 
-L 319.763584 293.754399 
-L 343.712538 270.213178 
-L 367.661492 257.884569 
-L 391.610445 258.376663 
+L 136.953238 286.141233 
+L 145.734521 285.259019 
+L 154.515804 294.527692 
+L 163.297087 297.051034 
+L 172.07837 272.378626 
+L 180.859653 259.905638 
+L 189.640936 271.715806 
+L 198.422219 293.754399 
+L 207.203502 270.213178 
+L 215.984785 257.884569 
+L 224.766068 258.376663 
+L 233.547351 263.274139 
+L 242.328634 257.557351 
+L 251.109917 262.4272 
+L 259.8912 270.091906 
+L 268.672483 288.200824 
+L 277.453766 259.786767 
+L 286.235049 260.714084 
+L 295.016332 255.863494 
+L 303.797615 269.424949 
+L 312.578898 260.556885 
+L 321.360181 269.808954 
+L 330.141464 254.593095 
+L 338.922747 264.0893 
+L 347.70403 278.868694 
+L 356.485313 270.81949 
+L 365.266596 259.321767 
+L 374.047879 253.055237 
+L 382.829162 260.803914 
+L 391.610445 259.674665 
 " clip-path="url(#p6b1a363410)" style="fill: none; stroke: #4aa3ff; stroke-width: 2.6; stroke-linecap: square"/>
    </g>
    <g id="line2d_16">
     <path d="M 128.171955 280.170391 
-L 152.120908 280.170391 
-L 176.069862 280.170391 
-L 200.018816 280.170391 
-L 223.967769 280.170391 
-L 247.916723 280.466808 
-L 271.865677 280.466808 
-L 295.814631 280.466808 
-L 319.763584 280.466808 
-L 343.712538 280.466808 
-L 367.661492 280.466808 
+L 136.953238 280.170391 
+L 145.734521 280.170391 
+L 154.515804 280.170391 
+L 163.297087 280.170391 
+L 172.07837 280.466808 
+L 180.859653 280.466808 
+L 189.640936 280.466808 
+L 198.422219 280.466808 
+L 207.203502 280.466808 
+L 215.984785 280.466808 
+L 224.766068 280.466808 
+L 233.547351 280.466808 
+L 242.328634 280.466808 
+L 251.109917 280.466808 
+L 259.8912 280.466808 
+L 268.672483 280.466808 
+L 277.453766 280.466808 
+L 286.235049 280.466808 
+L 295.016332 280.466808 
+L 303.797615 280.466808 
+L 312.578898 280.466808 
+L 321.360181 280.466808 
+L 330.141464 280.466808 
+L 338.922747 280.466808 
+L 347.70403 280.466808 
+L 356.485313 280.466808 
+L 365.266596 280.466808 
+L 374.047879 280.466808 
+L 382.829162 280.466808 
 L 391.610445 280.466808 
 " clip-path="url(#p6b1a363410)" style="fill: none; stroke-dasharray: 10.4,5.2; stroke-dashoffset: 0; stroke: #8a8f98; stroke-width: 2.6"/>
    </g>
@@ -334,8 +372,14 @@ z
     </g>
    </g>
    <g id="text_6">
-    <!-- 3 -->
-    <g style="fill: #8a8f98" transform="translate(169.389237 362.286454) scale(0.21 -0.21)">
+    <!-- 7 -->
+    <g style="fill: #8a8f98" transform="translate(174.179028 362.286454) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-1a"/>
+    </g>
+   </g>
+   <g id="text_7">
+    <!-- 13 -->
+    <g style="fill: #8a8f98" transform="translate(220.186101 362.286454) scale(0.21 -0.21)">
      <defs>
       <path id="DejaVuSans-16" d="M 2597 2516 
 Q 3050 2419 3304 2112 
@@ -370,18 +414,89 @@ Q 3006 2619 2597 2516
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#DejaVuSans-16"/>
-    </g>
-   </g>
-   <g id="text_7">
-    <!-- 5 -->
-    <g style="fill: #8a8f98" transform="translate(217.287144 362.286454) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-18"/>
+     <use xlink:href="#DejaVuSans-14"/>
+     <use xlink:href="#DejaVuSans-16" transform="translate(63.625 0)"/>
     </g>
    </g>
    <g id="text_8">
-    <!-- 8 -->
-    <g style="fill: #8a8f98" transform="translate(289.134006 362.286454) scale(0.21 -0.21)">
+    <!-- 19 -->
+    <g style="fill: #8a8f98" transform="translate(272.873799 362.286454) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-14"/>
+     <use xlink:href="#DejaVuSans-1c" transform="translate(63.625 0)"/>
+    </g>
+   </g>
+   <g id="text_9">
+    <!-- 25 -->
+    <g style="fill: #8a8f98" transform="translate(325.561497 362.286454) scale(0.21 -0.21)">
+     <defs>
+      <path id="DejaVuSans-15" d="M 1228 531 
+L 3431 531 
+L 3431 0 
+L 469 0 
+L 469 531 
+Q 828 903 1448 1529 
+Q 2069 2156 2228 2338 
+Q 2531 2678 2651 2914 
+Q 2772 3150 2772 3378 
+Q 2772 3750 2511 3984 
+Q 2250 4219 1831 4219 
+Q 1534 4219 1204 4116 
+Q 875 4013 500 3803 
+L 500 4441 
+Q 881 4594 1212 4672 
+Q 1544 4750 1819 4750 
+Q 2544 4750 2975 4387 
+Q 3406 4025 3406 3419 
+Q 3406 3131 3298 2873 
+Q 3191 2616 2906 2266 
+Q 2828 2175 2409 1742 
+Q 1991 1309 1228 531 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#DejaVuSans-15"/>
+     <use xlink:href="#DejaVuSans-18" transform="translate(63.625 0)"/>
+    </g>
+   </g>
+   <g id="text_10">
+    <!-- 31 -->
+    <g style="fill: #8a8f98" transform="translate(378.249195 362.286454) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-16"/>
+     <use xlink:href="#DejaVuSans-14" transform="translate(63.625 0)"/>
+    </g>
+   </g>
+   <g id="text_11">
+    <!-- 672 -->
+    <g style="fill: #4aa3ff" transform="translate(133.627033 411.492726) rotate(-90) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-19"/>
+     <use xlink:href="#DejaVuSans-1a" transform="translate(63.625 0)"/>
+     <use xlink:href="#DejaVuSans-15" transform="translate(127.25 0)"/>
+    </g>
+   </g>
+   <g id="text_12">
+    <!-- 1,104 -->
+    <g style="fill: #4aa3ff" transform="translate(159.970882 431.528039) rotate(-90) scale(0.21 -0.21)">
+     <defs>
+      <path id="DejaVuSans-f" d="M 750 794 
+L 1409 794 
+L 1409 256 
+L 897 -744 
+L 494 -744 
+L 750 256 
+L 750 794 
+z
+" transform="scale(0.015625)"/>
+     </defs>
+     <use xlink:href="#DejaVuSans-14"/>
+     <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
+     <use xlink:href="#DejaVuSans-14" transform="translate(95.40625 0)"/>
+     <use xlink:href="#DejaVuSans-13" transform="translate(159.03125 0)"/>
+     <use xlink:href="#DejaVuSans-17" transform="translate(222.65625 0)"/>
+    </g>
+   </g>
+   <g id="text_13">
+    <!-- 1,008 -->
+    <g style="fill: #4aa3ff" transform="translate(177.533448 431.528039) rotate(-90) scale(0.21 -0.21)">
      <defs>
       <path id="DejaVuSans-1b" d="M 2034 2216 
 Q 1584 2216 1326 1975 
@@ -423,71 +538,6 @@ Q 1172 3844 1172 3481
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#DejaVuSans-1b"/>
-    </g>
-   </g>
-   <g id="text_9">
-    <!-- 10 -->
-    <g style="fill: #8a8f98" transform="translate(330.351288 362.286454) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-14"/>
-     <use xlink:href="#DejaVuSans-13" transform="translate(63.625 0)"/>
-    </g>
-   </g>
-   <g id="text_10">
-    <!-- 12 -->
-    <g style="fill: #8a8f98" transform="translate(378.249195 362.286454) scale(0.21 -0.21)">
-     <defs>
-      <path id="DejaVuSans-15" d="M 1228 531 
-L 3431 531 
-L 3431 0 
-L 469 0 
-L 469 531 
-Q 828 903 1448 1529 
-Q 2069 2156 2228 2338 
-Q 2531 2678 2651 2914 
-Q 2772 3150 2772 3378 
-Q 2772 3750 2511 3984 
-Q 2250 4219 1831 4219 
-Q 1534 4219 1204 4116 
-Q 875 4013 500 3803 
-L 500 4441 
-Q 881 4594 1212 4672 
-Q 1544 4750 1819 4750 
-Q 2544 4750 2975 4387 
-Q 3406 4025 3406 3419 
-Q 3406 3131 3298 2873 
-Q 3191 2616 2906 2266 
-Q 2828 2175 2409 1742 
-Q 1991 1309 1228 531 
-z
-" transform="scale(0.015625)"/>
-     </defs>
-     <use xlink:href="#DejaVuSans-14"/>
-     <use xlink:href="#DejaVuSans-15" transform="translate(63.625 0)"/>
-    </g>
-   </g>
-   <g id="text_11">
-    <!-- 672 -->
-    <g style="fill: #4aa3ff" transform="translate(133.627033 411.492726) rotate(-90) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-19"/>
-     <use xlink:href="#DejaVuSans-1a" transform="translate(63.625 0)"/>
-     <use xlink:href="#DejaVuSans-15" transform="translate(127.25 0)"/>
-    </g>
-   </g>
-   <g id="text_12">
-    <!-- 1,008 -->
-    <g style="fill: #4aa3ff" transform="translate(157.575987 431.528039) rotate(-90) scale(0.21 -0.21)">
-     <defs>
-      <path id="DejaVuSans-f" d="M 750 794 
-L 1409 794 
-L 1409 256 
-L 897 -744 
-L 494 -744 
-L 750 256 
-L 750 794 
-z
-" transform="scale(0.015625)"/>
-     </defs>
      <use xlink:href="#DejaVuSans-14"/>
      <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
      <use xlink:href="#DejaVuSans-13" transform="translate(95.40625 0)"/>
@@ -495,17 +545,9 @@ z
      <use xlink:href="#DejaVuSans-1b" transform="translate(222.65625 0)"/>
     </g>
    </g>
-   <g id="text_13">
-    <!-- 864 -->
-    <g style="fill: #4aa3ff" transform="translate(181.52494 411.492726) rotate(-90) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-1b"/>
-     <use xlink:href="#DejaVuSans-19" transform="translate(63.625 0)"/>
-     <use xlink:href="#DejaVuSans-17" transform="translate(127.25 0)"/>
-    </g>
-   </g>
    <g id="text_14">
     <!-- 1,104 -->
-    <g style="fill: #4aa3ff" transform="translate(205.473894 431.528039) rotate(-90) scale(0.21 -0.21)">
+    <g style="fill: #4aa3ff" transform="translate(203.877297 431.528039) rotate(-90) scale(0.21 -0.21)">
      <use xlink:href="#DejaVuSans-14"/>
      <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
      <use xlink:href="#DejaVuSans-14" transform="translate(95.40625 0)"/>
@@ -514,16 +556,18 @@ z
     </g>
    </g>
    <g id="text_15">
-    <!-- 912 -->
-    <g style="fill: #4aa3ff" transform="translate(229.422848 411.492726) rotate(-90) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-1c"/>
-     <use xlink:href="#DejaVuSans-14" transform="translate(63.625 0)"/>
-     <use xlink:href="#DejaVuSans-15" transform="translate(127.25 0)"/>
+    <!-- 1,104 -->
+    <g style="fill: #4aa3ff" transform="translate(230.221146 431.528039) rotate(-90) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-14"/>
+     <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
+     <use xlink:href="#DejaVuSans-14" transform="translate(95.40625 0)"/>
+     <use xlink:href="#DejaVuSans-13" transform="translate(159.03125 0)"/>
+     <use xlink:href="#DejaVuSans-17" transform="translate(222.65625 0)"/>
     </g>
    </g>
    <g id="text_16">
     <!-- 1,008 -->
-    <g style="fill: #4aa3ff" transform="translate(253.371801 431.528039) rotate(-90) scale(0.21 -0.21)">
+    <g style="fill: #4aa3ff" transform="translate(256.564995 431.528039) rotate(-90) scale(0.21 -0.21)">
      <use xlink:href="#DejaVuSans-14"/>
      <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
      <use xlink:href="#DejaVuSans-13" transform="translate(95.40625 0)"/>
@@ -533,7 +577,7 @@ z
    </g>
    <g id="text_17">
     <!-- 1,056 -->
-    <g style="fill: #4aa3ff" transform="translate(277.320755 431.528039) rotate(-90) scale(0.21 -0.21)">
+    <g style="fill: #4aa3ff" transform="translate(274.127561 431.528039) rotate(-90) scale(0.21 -0.21)">
      <use xlink:href="#DejaVuSans-14"/>
      <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
      <use xlink:href="#DejaVuSans-13" transform="translate(95.40625 0)"/>
@@ -542,53 +586,49 @@ z
     </g>
    </g>
    <g id="text_18">
-    <!-- 1,104 -->
-    <g style="fill: #4aa3ff" transform="translate(301.269709 431.528039) rotate(-90) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-14"/>
-     <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
-     <use xlink:href="#DejaVuSans-14" transform="translate(95.40625 0)"/>
-     <use xlink:href="#DejaVuSans-13" transform="translate(159.03125 0)"/>
-     <use xlink:href="#DejaVuSans-17" transform="translate(222.65625 0)"/>
+    <!-- 960 -->
+    <g style="fill: #4aa3ff" transform="translate(300.47141 411.492726) rotate(-90) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-1c"/>
+     <use xlink:href="#DejaVuSans-19" transform="translate(63.625 0)"/>
+     <use xlink:href="#DejaVuSans-13" transform="translate(127.25 0)"/>
     </g>
    </g>
    <g id="text_19">
-    <!-- 1,104 -->
-    <g style="fill: #4aa3ff" transform="translate(325.218662 431.528039) rotate(-90) scale(0.21 -0.21)">
+    <!-- 1,056 -->
+    <g style="fill: #4aa3ff" transform="translate(326.815259 431.528039) rotate(-90) scale(0.21 -0.21)">
      <use xlink:href="#DejaVuSans-14"/>
      <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
-     <use xlink:href="#DejaVuSans-14" transform="translate(95.40625 0)"/>
-     <use xlink:href="#DejaVuSans-13" transform="translate(159.03125 0)"/>
-     <use xlink:href="#DejaVuSans-17" transform="translate(222.65625 0)"/>
+     <use xlink:href="#DejaVuSans-13" transform="translate(95.40625 0)"/>
+     <use xlink:href="#DejaVuSans-18" transform="translate(159.03125 0)"/>
+     <use xlink:href="#DejaVuSans-19" transform="translate(222.65625 0)"/>
     </g>
    </g>
    <g id="text_20">
-    <!-- 1,056 -->
-    <g style="fill: #4aa3ff" transform="translate(349.167616 431.528039) rotate(-90) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-14"/>
-     <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
-     <use xlink:href="#DejaVuSans-13" transform="translate(95.40625 0)"/>
-     <use xlink:href="#DejaVuSans-18" transform="translate(159.03125 0)"/>
-     <use xlink:href="#DejaVuSans-19" transform="translate(222.65625 0)"/>
-    </g>
-   </g>
-   <g id="text_21">
-    <!-- 1,056 -->
-    <g style="fill: #4aa3ff" transform="translate(373.11657 431.528039) rotate(-90) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-14"/>
-     <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
-     <use xlink:href="#DejaVuSans-13" transform="translate(95.40625 0)"/>
-     <use xlink:href="#DejaVuSans-18" transform="translate(159.03125 0)"/>
-     <use xlink:href="#DejaVuSans-19" transform="translate(222.65625 0)"/>
-    </g>
-   </g>
-   <g id="text_22">
     <!-- 1,104 -->
-    <g style="fill: #4aa3ff" transform="translate(397.065523 431.528039) rotate(-90) scale(0.21 -0.21)">
+    <g style="fill: #4aa3ff" transform="translate(353.159108 431.528039) rotate(-90) scale(0.21 -0.21)">
      <use xlink:href="#DejaVuSans-14"/>
      <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
      <use xlink:href="#DejaVuSans-14" transform="translate(95.40625 0)"/>
      <use xlink:href="#DejaVuSans-13" transform="translate(159.03125 0)"/>
      <use xlink:href="#DejaVuSans-17" transform="translate(222.65625 0)"/>
+    </g>
+   </g>
+   <g id="text_21">
+    <!-- 864 -->
+    <g style="fill: #4aa3ff" transform="translate(370.721674 411.492726) rotate(-90) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-1b"/>
+     <use xlink:href="#DejaVuSans-19" transform="translate(63.625 0)"/>
+     <use xlink:href="#DejaVuSans-17" transform="translate(127.25 0)"/>
+    </g>
+   </g>
+   <g id="text_22">
+    <!-- 1,008 -->
+    <g style="fill: #4aa3ff" transform="translate(397.065523 431.528039) rotate(-90) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-14"/>
+     <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
+     <use xlink:href="#DejaVuSans-13" transform="translate(95.40625 0)"/>
+     <use xlink:href="#DejaVuSans-13" transform="translate(159.03125 0)"/>
+     <use xlink:href="#DejaVuSans-1b" transform="translate(222.65625 0)"/>
     </g>
    </g>
    <g id="text_23">
@@ -1023,60 +1063,155 @@ z
    </g>
    <g id="point-1"><title>mps-all · Population mean · generation 2 · fitness=0.6915 · n=1,008</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="152.120908" y="286.141233" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="136.953238" y="286.141233" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
    <g id="point-2"><title>mps-all · Population mean · generation 3 · fitness=0.6956 · n=864</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="176.069862" y="285.259019" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="145.734521" y="285.259019" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
    <g id="point-3"><title>mps-all · Population mean · generation 4 · fitness=0.6522 · n=1,104</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="200.018816" y="294.527692" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="154.515804" y="294.527692" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
    <g id="point-4"><title>mps-all · Population mean · generation 5 · fitness=0.6404 · n=912</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="223.967769" y="297.051034" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="163.297087" y="297.051034" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
    <g id="point-5"><title>mps-all · Population mean · generation 6 · fitness=0.7560 · n=1,008</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="247.916723" y="272.378626" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="172.07837" y="272.378626" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
    <g id="point-6"><title>mps-all · Population mean · generation 7 · fitness=0.8144 · n=1,056</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="271.865677" y="259.905638" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="180.859653" y="259.905638" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
    <g id="point-7"><title>mps-all · Population mean · generation 8 · fitness=0.7591 · n=1,104</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="295.814631" y="271.715806" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="189.640936" y="271.715806" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
    <g id="point-8"><title>mps-all · Population mean · generation 9 · fitness=0.6558 · n=1,104</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="319.763584" y="293.754399" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="198.422219" y="293.754399" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
    <g id="point-9"><title>mps-all · Population mean · generation 10 · fitness=0.7661 · n=1,056</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="343.712538" y="270.213178" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="207.203502" y="270.213178" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
    <g id="point-10"><title>mps-all · Population mean · generation 11 · fitness=0.8239 · n=1,056</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="367.661492" y="257.884569" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="215.984785" y="257.884569" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
    <g id="point-11"><title>mps-all · Population mean · generation 12 · fitness=0.8216 · n=1,104</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="391.610445" y="258.376663" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="224.766068" y="258.376663" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-12"><title>mps-all · Bank mean · generation 1 · fitness=0.7194 · n=720</title>
+   <g id="point-12"><title>mps-all · Population mean · generation 13 · fitness=0.7986 · n=1,152</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="233.547351" y="263.274139" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-13"><title>mps-all · Population mean · generation 14 · fitness=0.8254 · n=1,008</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="242.328634" y="257.557351" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-14"><title>mps-all · Population mean · generation 15 · fitness=0.8026 · n=1,008</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="251.109917" y="262.4272" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-15"><title>mps-all · Population mean · generation 16 · fitness=0.7667 · n=960</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="259.8912" y="270.091906" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-16"><title>mps-all · Population mean · generation 17 · fitness=0.6818 · n=1,056</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="268.672483" y="288.200824" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-17"><title>mps-all · Population mean · generation 18 · fitness=0.8150 · n=816</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="277.453766" y="259.786767" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-18"><title>mps-all · Population mean · generation 19 · fitness=0.8106 · n=1,056</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="286.235049" y="260.714084" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-19"><title>mps-all · Population mean · generation 20 · fitness=0.8333 · n=960</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="295.016332" y="255.863494" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-20"><title>mps-all · Population mean · generation 21 · fitness=0.7698 · n=960</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="303.797615" y="269.424949" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-21"><title>mps-all · Population mean · generation 22 · fitness=0.8113 · n=864</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="312.578898" y="260.556885" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-22"><title>mps-all · Population mean · generation 23 · fitness=0.7680 · n=1,056</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="321.360181" y="269.808954" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-23"><title>mps-all · Population mean · generation 24 · fitness=0.8393 · n=1,008</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="330.141464" y="254.593095" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-24"><title>mps-all · Population mean · generation 25 · fitness=0.7948 · n=960</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="338.922747" y="264.0893" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-25"><title>mps-all · Population mean · generation 26 · fitness=0.7255 · n=1,104</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="347.70403" y="278.868694" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-26"><title>mps-all · Population mean · generation 27 · fitness=0.7633 · n=1,056</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="356.485313" y="270.81949" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-27"><title>mps-all · Population mean · generation 28 · fitness=0.8171 · n=864</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="365.266596" y="259.321767" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-28"><title>mps-all · Population mean · generation 29 · fitness=0.8465 · n=912</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="374.047879" y="253.055237" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-29"><title>mps-all · Population mean · generation 30 · fitness=0.8102 · n=864</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="382.829162" y="260.803914" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-30"><title>mps-all · Population mean · generation 31 · fitness=0.8155 · n=1,008</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="391.610445" y="259.674665" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-31"><title>mps-all · Bank mean · generation 1 · fitness=0.7194 · n=720</title>
     <defs>
      <path id="m519cc7c0bc" d="M -3.5 3.5 
 L 3.5 3.5 
@@ -1089,57 +1224,152 @@ z
      <use xlink:href="#m519cc7c0bc" x="128.171955" y="280.170391" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-13"><title>mps-all · Bank mean · generation 2 · fitness=0.7194 · n=720</title>
+   <g id="point-32"><title>mps-all · Bank mean · generation 2 · fitness=0.7194 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="152.120908" y="280.170391" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="136.953238" y="280.170391" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-14"><title>mps-all · Bank mean · generation 3 · fitness=0.7194 · n=720</title>
+   <g id="point-33"><title>mps-all · Bank mean · generation 3 · fitness=0.7194 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="176.069862" y="280.170391" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="145.734521" y="280.170391" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-15"><title>mps-all · Bank mean · generation 4 · fitness=0.7194 · n=720</title>
+   <g id="point-34"><title>mps-all · Bank mean · generation 4 · fitness=0.7194 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="200.018816" y="280.170391" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="154.515804" y="280.170391" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-16"><title>mps-all · Bank mean · generation 5 · fitness=0.7194 · n=720</title>
+   <g id="point-35"><title>mps-all · Bank mean · generation 5 · fitness=0.7194 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="223.967769" y="280.170391" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="163.297087" y="280.170391" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-17"><title>mps-all · Bank mean · generation 6 · fitness=0.7181 · n=720</title>
+   <g id="point-36"><title>mps-all · Bank mean · generation 6 · fitness=0.7181 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="247.916723" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="172.07837" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-18"><title>mps-all · Bank mean · generation 7 · fitness=0.7181 · n=720</title>
+   <g id="point-37"><title>mps-all · Bank mean · generation 7 · fitness=0.7181 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="271.865677" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="180.859653" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-19"><title>mps-all · Bank mean · generation 8 · fitness=0.7181 · n=720</title>
+   <g id="point-38"><title>mps-all · Bank mean · generation 8 · fitness=0.7181 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="295.814631" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="189.640936" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-20"><title>mps-all · Bank mean · generation 9 · fitness=0.7181 · n=720</title>
+   <g id="point-39"><title>mps-all · Bank mean · generation 9 · fitness=0.7181 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="319.763584" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="198.422219" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-21"><title>mps-all · Bank mean · generation 10 · fitness=0.7181 · n=720</title>
+   <g id="point-40"><title>mps-all · Bank mean · generation 10 · fitness=0.7181 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="343.712538" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="207.203502" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-22"><title>mps-all · Bank mean · generation 11 · fitness=0.7181 · n=720</title>
+   <g id="point-41"><title>mps-all · Bank mean · generation 11 · fitness=0.7181 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="367.661492" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="215.984785" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-23"><title>mps-all · Bank mean · generation 12 · fitness=0.7181 · n=720</title>
+   <g id="point-42"><title>mps-all · Bank mean · generation 12 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="224.766068" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-43"><title>mps-all · Bank mean · generation 13 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="233.547351" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-44"><title>mps-all · Bank mean · generation 14 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="242.328634" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-45"><title>mps-all · Bank mean · generation 15 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="251.109917" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-46"><title>mps-all · Bank mean · generation 16 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="259.8912" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-47"><title>mps-all · Bank mean · generation 17 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="268.672483" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-48"><title>mps-all · Bank mean · generation 18 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="277.453766" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-49"><title>mps-all · Bank mean · generation 19 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="286.235049" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-50"><title>mps-all · Bank mean · generation 20 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="295.016332" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-51"><title>mps-all · Bank mean · generation 21 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="303.797615" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-52"><title>mps-all · Bank mean · generation 22 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="312.578898" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-53"><title>mps-all · Bank mean · generation 23 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="321.360181" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-54"><title>mps-all · Bank mean · generation 24 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="330.141464" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-55"><title>mps-all · Bank mean · generation 25 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="338.922747" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-56"><title>mps-all · Bank mean · generation 26 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="347.70403" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-57"><title>mps-all · Bank mean · generation 27 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="356.485313" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-58"><title>mps-all · Bank mean · generation 28 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="365.266596" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-59"><title>mps-all · Bank mean · generation 29 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="374.047879" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-60"><title>mps-all · Bank mean · generation 30 · fitness=0.7181 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="382.829162" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-61"><title>mps-all · Bank mean · generation 31 · fitness=0.7181 · n=720</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="391.610445" y="280.466808" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
@@ -1215,31 +1445,69 @@ L 709.1712 339.8112
    </g>
    <g id="line2d_31">
     <path d="M 437.829555 302.179975 
-L 461.778508 294.151785 
-L 485.727462 292.669652 
-L 509.676416 290.264453 
-L 533.625369 290.274642 
-L 557.574323 289.69467 
-L 581.523277 289.396612 
-L 605.472231 289.952414 
-L 629.421184 289.69467 
-L 653.370138 289.211366 
-L 677.319092 288.840835 
-L 701.268045 289.581909 
+L 446.610838 294.151785 
+L 455.392121 292.669652 
+L 464.173404 290.264453 
+L 472.954687 290.274642 
+L 481.73597 289.69467 
+L 490.517253 289.396612 
+L 499.298536 289.952414 
+L 508.079819 289.69467 
+L 516.861102 289.211366 
+L 525.642385 288.840835 
+L 534.423668 289.581909 
+L 543.204951 288.534751 
+L 551.986234 288.534738 
+L 560.767517 288.470305 
+L 569.5488 288.148102 
+L 578.330083 288.258561 
+L 587.111366 287.796615 
+L 595.892649 287.954765 
+L 604.673932 289.396638 
+L 613.455215 287.56813 
+L 622.236498 286.247096 
+L 631.017781 284.950233 
+L 639.799064 285.775521 
+L 648.580347 284.764962 
+L 657.36163 283.945907 
+L 666.142913 283.812182 
+L 674.924196 284.764962 
+L 683.705479 284.562873 
+L 692.486762 284.950233 
+L 701.268045 284.360758 
 " clip-path="url(#pd0bd8d3835)" style="fill: none; stroke: #4aa3ff; stroke-width: 2.6; stroke-linecap: square"/>
    </g>
    <g id="line2d_32">
     <path d="M 437.829555 299.141625 
-L 461.778508 299.141625 
-L 485.727462 299.141625 
-L 509.676416 299.141625 
-L 533.625369 299.141625 
-L 557.574323 299.141625 
-L 581.523277 299.141625 
-L 605.472231 299.141625 
-L 629.421184 299.141625 
-L 653.370138 299.141625 
-L 677.319092 299.141625 
+L 446.610838 299.141625 
+L 455.392121 299.141625 
+L 464.173404 299.141625 
+L 472.954687 299.141625 
+L 481.73597 299.141625 
+L 490.517253 299.141625 
+L 499.298536 299.141625 
+L 508.079819 299.141625 
+L 516.861102 299.141625 
+L 525.642385 299.141625 
+L 534.423668 299.141625 
+L 543.204951 299.141625 
+L 551.986234 299.141625 
+L 560.767517 299.141625 
+L 569.5488 299.141625 
+L 578.330083 299.141625 
+L 587.111366 299.141625 
+L 595.892649 299.141625 
+L 604.673932 299.141625 
+L 613.455215 299.141625 
+L 622.236498 299.141625 
+L 631.017781 299.141625 
+L 639.799064 299.141625 
+L 648.580347 299.141625 
+L 657.36163 299.141625 
+L 666.142913 299.141625 
+L 674.924196 299.141625 
+L 683.705479 299.141625 
+L 692.486762 299.141625 
 L 701.268045 299.141625 
 " clip-path="url(#pd0bd8d3835)" style="fill: none; stroke-dasharray: 10.4,5.2; stroke-dashoffset: 0; stroke: #8a8f98; stroke-width: 2.6"/>
    </g>
@@ -1250,35 +1518,37 @@ L 701.268045 299.141625
     </g>
    </g>
    <g id="text_26">
-    <!-- 3 -->
-    <g style="fill: #8a8f98" transform="translate(479.046837 362.286454) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-16"/>
+    <!-- 7 -->
+    <g style="fill: #8a8f98" transform="translate(483.836628 362.286454) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-1a"/>
     </g>
    </g>
    <g id="text_27">
-    <!-- 5 -->
-    <g style="fill: #8a8f98" transform="translate(526.944744 362.286454) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-18"/>
+    <!-- 13 -->
+    <g style="fill: #8a8f98" transform="translate(529.843701 362.286454) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-14"/>
+     <use xlink:href="#DejaVuSans-16" transform="translate(63.625 0)"/>
     </g>
    </g>
    <g id="text_28">
-    <!-- 8 -->
-    <g style="fill: #8a8f98" transform="translate(598.791606 362.286454) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-1b"/>
+    <!-- 19 -->
+    <g style="fill: #8a8f98" transform="translate(582.531399 362.286454) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-14"/>
+     <use xlink:href="#DejaVuSans-1c" transform="translate(63.625 0)"/>
     </g>
    </g>
    <g id="text_29">
-    <!-- 10 -->
-    <g style="fill: #8a8f98" transform="translate(640.008888 362.286454) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-14"/>
-     <use xlink:href="#DejaVuSans-13" transform="translate(63.625 0)"/>
+    <!-- 25 -->
+    <g style="fill: #8a8f98" transform="translate(635.219097 362.286454) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-15"/>
+     <use xlink:href="#DejaVuSans-18" transform="translate(63.625 0)"/>
     </g>
    </g>
    <g id="text_30">
-    <!-- 12 -->
+    <!-- 31 -->
     <g style="fill: #8a8f98" transform="translate(687.906795 362.286454) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-14"/>
-     <use xlink:href="#DejaVuSans-15" transform="translate(63.625 0)"/>
+     <use xlink:href="#DejaVuSans-16"/>
+     <use xlink:href="#DejaVuSans-14" transform="translate(63.625 0)"/>
     </g>
    </g>
    <g id="text_31">
@@ -1290,52 +1560,36 @@ L 701.268045 299.141625
     </g>
    </g>
    <g id="text_32">
-    <!-- 864 -->
-    <g style="fill: #4aa3ff" transform="translate(467.233587 411.492726) rotate(-90) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-1b"/>
-     <use xlink:href="#DejaVuSans-19" transform="translate(63.625 0)"/>
-     <use xlink:href="#DejaVuSans-17" transform="translate(127.25 0)"/>
-    </g>
-   </g>
-   <g id="text_33">
-    <!-- 864 -->
-    <g style="fill: #4aa3ff" transform="translate(491.18254 411.492726) rotate(-90) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-1b"/>
-     <use xlink:href="#DejaVuSans-19" transform="translate(63.625 0)"/>
-     <use xlink:href="#DejaVuSans-17" transform="translate(127.25 0)"/>
-    </g>
-   </g>
-   <g id="text_34">
     <!-- 912 -->
-    <g style="fill: #4aa3ff" transform="translate(515.131494 411.492726) rotate(-90) scale(0.21 -0.21)">
+    <g style="fill: #4aa3ff" transform="translate(469.628482 411.492726) rotate(-90) scale(0.21 -0.21)">
      <use xlink:href="#DejaVuSans-1c"/>
      <use xlink:href="#DejaVuSans-14" transform="translate(63.625 0)"/>
      <use xlink:href="#DejaVuSans-15" transform="translate(127.25 0)"/>
     </g>
    </g>
+   <g id="text_33">
+    <!-- 1,104 -->
+    <g style="fill: #4aa3ff" transform="translate(487.191048 431.528039) rotate(-90) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-14"/>
+     <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
+     <use xlink:href="#DejaVuSans-14" transform="translate(95.40625 0)"/>
+     <use xlink:href="#DejaVuSans-13" transform="translate(159.03125 0)"/>
+     <use xlink:href="#DejaVuSans-17" transform="translate(222.65625 0)"/>
+    </g>
+   </g>
+   <g id="text_34">
+    <!-- 1,104 -->
+    <g style="fill: #4aa3ff" transform="translate(513.534897 431.528039) rotate(-90) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-14"/>
+     <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
+     <use xlink:href="#DejaVuSans-14" transform="translate(95.40625 0)"/>
+     <use xlink:href="#DejaVuSans-13" transform="translate(159.03125 0)"/>
+     <use xlink:href="#DejaVuSans-17" transform="translate(222.65625 0)"/>
+    </g>
+   </g>
    <g id="text_35">
-    <!-- 1,104 -->
-    <g style="fill: #4aa3ff" transform="translate(539.080448 431.528039) rotate(-90) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-14"/>
-     <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
-     <use xlink:href="#DejaVuSans-14" transform="translate(95.40625 0)"/>
-     <use xlink:href="#DejaVuSans-13" transform="translate(159.03125 0)"/>
-     <use xlink:href="#DejaVuSans-17" transform="translate(222.65625 0)"/>
-    </g>
-   </g>
-   <g id="text_36">
-    <!-- 1,104 -->
-    <g style="fill: #4aa3ff" transform="translate(563.029401 431.528039) rotate(-90) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-14"/>
-     <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
-     <use xlink:href="#DejaVuSans-14" transform="translate(95.40625 0)"/>
-     <use xlink:href="#DejaVuSans-13" transform="translate(159.03125 0)"/>
-     <use xlink:href="#DejaVuSans-17" transform="translate(222.65625 0)"/>
-    </g>
-   </g>
-   <g id="text_37">
     <!-- 1,152 -->
-    <g style="fill: #4aa3ff" transform="translate(586.978355 431.528039) rotate(-90) scale(0.21 -0.21)">
+    <g style="fill: #4aa3ff" transform="translate(539.878746 431.528039) rotate(-90) scale(0.21 -0.21)">
      <use xlink:href="#DejaVuSans-14"/>
      <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
      <use xlink:href="#DejaVuSans-14" transform="translate(95.40625 0)"/>
@@ -1343,9 +1597,29 @@ L 701.268045 299.141625
      <use xlink:href="#DejaVuSans-15" transform="translate(222.65625 0)"/>
     </g>
    </g>
+   <g id="text_36">
+    <!-- 1,008 -->
+    <g style="fill: #4aa3ff" transform="translate(566.222595 431.528039) rotate(-90) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-14"/>
+     <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
+     <use xlink:href="#DejaVuSans-13" transform="translate(95.40625 0)"/>
+     <use xlink:href="#DejaVuSans-13" transform="translate(159.03125 0)"/>
+     <use xlink:href="#DejaVuSans-1b" transform="translate(222.65625 0)"/>
+    </g>
+   </g>
+   <g id="text_37">
+    <!-- 1,008 -->
+    <g style="fill: #4aa3ff" transform="translate(583.785161 431.528039) rotate(-90) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-14"/>
+     <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
+     <use xlink:href="#DejaVuSans-13" transform="translate(95.40625 0)"/>
+     <use xlink:href="#DejaVuSans-13" transform="translate(159.03125 0)"/>
+     <use xlink:href="#DejaVuSans-1b" transform="translate(222.65625 0)"/>
+    </g>
+   </g>
    <g id="text_38">
     <!-- 1,152 -->
-    <g style="fill: #4aa3ff" transform="translate(610.927309 431.528039) rotate(-90) scale(0.21 -0.21)">
+    <g style="fill: #4aa3ff" transform="translate(610.12901 431.528039) rotate(-90) scale(0.21 -0.21)">
      <use xlink:href="#DejaVuSans-14"/>
      <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
      <use xlink:href="#DejaVuSans-14" transform="translate(95.40625 0)"/>
@@ -1354,43 +1628,41 @@ L 701.268045 299.141625
     </g>
    </g>
    <g id="text_39">
-    <!-- 1,104 -->
-    <g style="fill: #4aa3ff" transform="translate(634.876262 431.528039) rotate(-90) scale(0.21 -0.21)">
+    <!-- 1,152 -->
+    <g style="fill: #4aa3ff" transform="translate(636.472859 431.528039) rotate(-90) scale(0.21 -0.21)">
      <use xlink:href="#DejaVuSans-14"/>
      <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
      <use xlink:href="#DejaVuSans-14" transform="translate(95.40625 0)"/>
-     <use xlink:href="#DejaVuSans-13" transform="translate(159.03125 0)"/>
-     <use xlink:href="#DejaVuSans-17" transform="translate(222.65625 0)"/>
+     <use xlink:href="#DejaVuSans-18" transform="translate(159.03125 0)"/>
+     <use xlink:href="#DejaVuSans-15" transform="translate(222.65625 0)"/>
     </g>
    </g>
    <g id="text_40">
-    <!-- 1,152 -->
-    <g style="fill: #4aa3ff" transform="translate(658.825216 431.528039) rotate(-90) scale(0.21 -0.21)">
-     <use xlink:href="#DejaVuSans-14"/>
-     <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
-     <use xlink:href="#DejaVuSans-14" transform="translate(95.40625 0)"/>
-     <use xlink:href="#DejaVuSans-18" transform="translate(159.03125 0)"/>
-     <use xlink:href="#DejaVuSans-15" transform="translate(222.65625 0)"/>
+    <!-- 912 -->
+    <g style="fill: #4aa3ff" transform="translate(662.816708 411.492726) rotate(-90) scale(0.21 -0.21)">
+     <use xlink:href="#DejaVuSans-1c"/>
+     <use xlink:href="#DejaVuSans-14" transform="translate(63.625 0)"/>
+     <use xlink:href="#DejaVuSans-15" transform="translate(127.25 0)"/>
     </g>
    </g>
    <g id="text_41">
-    <!-- 1,152 -->
-    <g style="fill: #4aa3ff" transform="translate(682.77417 431.528039) rotate(-90) scale(0.21 -0.21)">
+    <!-- 1,056 -->
+    <g style="fill: #4aa3ff" transform="translate(680.379274 431.528039) rotate(-90) scale(0.21 -0.21)">
      <use xlink:href="#DejaVuSans-14"/>
      <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
-     <use xlink:href="#DejaVuSans-14" transform="translate(95.40625 0)"/>
+     <use xlink:href="#DejaVuSans-13" transform="translate(95.40625 0)"/>
      <use xlink:href="#DejaVuSans-18" transform="translate(159.03125 0)"/>
-     <use xlink:href="#DejaVuSans-15" transform="translate(222.65625 0)"/>
+     <use xlink:href="#DejaVuSans-19" transform="translate(222.65625 0)"/>
     </g>
    </g>
    <g id="text_42">
-    <!-- 1,152 -->
+    <!-- 1,056 -->
     <g style="fill: #4aa3ff" transform="translate(706.723123 431.528039) rotate(-90) scale(0.21 -0.21)">
      <use xlink:href="#DejaVuSans-14"/>
      <use xlink:href="#DejaVuSans-f" transform="translate(63.625 0)"/>
-     <use xlink:href="#DejaVuSans-14" transform="translate(95.40625 0)"/>
+     <use xlink:href="#DejaVuSans-13" transform="translate(95.40625 0)"/>
      <use xlink:href="#DejaVuSans-18" transform="translate(159.03125 0)"/>
-     <use xlink:href="#DejaVuSans-15" transform="translate(222.65625 0)"/>
+     <use xlink:href="#DejaVuSans-19" transform="translate(222.65625 0)"/>
     </g>
    </g>
    <g id="text_43">
@@ -1496,122 +1768,312 @@ z
      <use xlink:href="#DejaVuSans-Bold-56" transform="translate(622.265625 0)"/>
     </g>
    </g>
-   <g id="point-24"><title>mps-tailless · Population mean · generation 1 · fitness=0.6163 · n=576</title>
+   <g id="point-62"><title>mps-tailless · Population mean · generation 1 · fitness=0.6163 · n=576</title>
     <g>
      <use xlink:href="#m04ec6453ff" x="437.829555" y="302.179975" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-25"><title>mps-tailless · Population mean · generation 2 · fitness=0.6539 · n=864</title>
+   <g id="point-63"><title>mps-tailless · Population mean · generation 2 · fitness=0.6539 · n=864</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="461.778508" y="294.151785" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="446.610838" y="294.151785" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-26"><title>mps-tailless · Population mean · generation 3 · fitness=0.6609 · n=864</title>
+   <g id="point-64"><title>mps-tailless · Population mean · generation 3 · fitness=0.6609 · n=864</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="485.727462" y="292.669652" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="455.392121" y="292.669652" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-27"><title>mps-tailless · Population mean · generation 4 · fitness=0.6721 · n=912</title>
+   <g id="point-65"><title>mps-tailless · Population mean · generation 4 · fitness=0.6721 · n=912</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="509.676416" y="290.264453" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="464.173404" y="290.264453" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-28"><title>mps-tailless · Population mean · generation 5 · fitness=0.6721 · n=1,104</title>
+   <g id="point-66"><title>mps-tailless · Population mean · generation 5 · fitness=0.6721 · n=1,104</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="533.625369" y="290.274642" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="472.954687" y="290.274642" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-29"><title>mps-tailless · Population mean · generation 6 · fitness=0.6748 · n=1,104</title>
+   <g id="point-67"><title>mps-tailless · Population mean · generation 6 · fitness=0.6748 · n=1,104</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="557.574323" y="289.69467" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="481.73597" y="289.69467" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-30"><title>mps-tailless · Population mean · generation 7 · fitness=0.6762 · n=1,152</title>
+   <g id="point-68"><title>mps-tailless · Population mean · generation 7 · fitness=0.6762 · n=1,152</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="581.523277" y="289.396612" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="490.517253" y="289.396612" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-31"><title>mps-tailless · Population mean · generation 8 · fitness=0.6736 · n=1,152</title>
+   <g id="point-69"><title>mps-tailless · Population mean · generation 8 · fitness=0.6736 · n=1,152</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="605.472231" y="289.952414" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="499.298536" y="289.952414" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-32"><title>mps-tailless · Population mean · generation 9 · fitness=0.6748 · n=1,104</title>
+   <g id="point-70"><title>mps-tailless · Population mean · generation 9 · fitness=0.6748 · n=1,104</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="629.421184" y="289.69467" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="508.079819" y="289.69467" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-33"><title>mps-tailless · Population mean · generation 10 · fitness=0.6771 · n=1,152</title>
+   <g id="point-71"><title>mps-tailless · Population mean · generation 10 · fitness=0.6771 · n=1,152</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="653.370138" y="289.211366" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="516.861102" y="289.211366" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-34"><title>mps-tailless · Population mean · generation 11 · fitness=0.6788 · n=1,152</title>
+   <g id="point-72"><title>mps-tailless · Population mean · generation 11 · fitness=0.6788 · n=1,152</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="677.319092" y="288.840835" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="525.642385" y="288.840835" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-35"><title>mps-tailless · Population mean · generation 12 · fitness=0.6753 · n=1,152</title>
+   <g id="point-73"><title>mps-tailless · Population mean · generation 12 · fitness=0.6753 · n=1,152</title>
     <g>
-     <use xlink:href="#m04ec6453ff" x="701.268045" y="289.581909" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+     <use xlink:href="#m04ec6453ff" x="534.423668" y="289.581909" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-36"><title>mps-tailless · Bank mean · generation 1 · fitness=0.6306 · n=720</title>
+   <g id="point-74"><title>mps-tailless · Population mean · generation 13 · fitness=0.6803 · n=1,104</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="543.204951" y="288.534751" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-75"><title>mps-tailless · Population mean · generation 14 · fitness=0.6803 · n=1,104</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="551.986234" y="288.534738" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-76"><title>mps-tailless · Population mean · generation 15 · fitness=0.6806 · n=1,008</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="560.767517" y="288.470305" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-77"><title>mps-tailless · Population mean · generation 16 · fitness=0.6821 · n=1,104</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="569.5488" y="288.148102" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-78"><title>mps-tailless · Population mean · generation 17 · fitness=0.6815 · n=1,008</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="578.330083" y="288.258561" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-79"><title>mps-tailless · Population mean · generation 18 · fitness=0.6837 · n=1,056</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="587.111366" y="287.796615" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-80"><title>mps-tailless · Population mean · generation 19 · fitness=0.6830 · n=1,104</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="595.892649" y="287.954765" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-81"><title>mps-tailless · Population mean · generation 20 · fitness=0.6762 · n=1,152</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="604.673932" y="289.396638" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-82"><title>mps-tailless · Population mean · generation 21 · fitness=0.6848 · n=1,104</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="613.455215" y="287.56813" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-83"><title>mps-tailless · Population mean · generation 22 · fitness=0.6910 · n=1,152</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="622.236498" y="286.247096" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-84"><title>mps-tailless · Population mean · generation 23 · fitness=0.6970 · n=1,152</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="631.017781" y="284.950233" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-85"><title>mps-tailless · Population mean · generation 24 · fitness=0.6932 · n=1,056</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="639.799064" y="285.775521" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-86"><title>mps-tailless · Population mean · generation 25 · fitness=0.6979 · n=1,056</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="648.580347" y="284.764962" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-87"><title>mps-tailless · Population mean · generation 26 · fitness=0.7018 · n=912</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="657.36163" y="283.945907" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-88"><title>mps-tailless · Population mean · generation 27 · fitness=0.7024 · n=1,008</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="666.142913" y="283.812182" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-89"><title>mps-tailless · Population mean · generation 28 · fitness=0.6979 · n=1,056</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="674.924196" y="284.764962" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-90"><title>mps-tailless · Population mean · generation 29 · fitness=0.6989 · n=1,056</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="683.705479" y="284.562873" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-91"><title>mps-tailless · Population mean · generation 30 · fitness=0.6970 · n=1,152</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="692.486762" y="284.950233" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-92"><title>mps-tailless · Population mean · generation 31 · fitness=0.6998 · n=1,056</title>
+    <g>
+     <use xlink:href="#m04ec6453ff" x="701.268045" y="284.360758" style="fill: #4aa3ff; stroke: #4aa3ff"/>
+    </g>
+   </g>
+   <g id="point-93"><title>mps-tailless · Bank mean · generation 1 · fitness=0.6306 · n=720</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="437.829555" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-37"><title>mps-tailless · Bank mean · generation 2 · fitness=0.6306 · n=720</title>
+   <g id="point-94"><title>mps-tailless · Bank mean · generation 2 · fitness=0.6306 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="461.778508" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="446.610838" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-38"><title>mps-tailless · Bank mean · generation 3 · fitness=0.6306 · n=720</title>
+   <g id="point-95"><title>mps-tailless · Bank mean · generation 3 · fitness=0.6306 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="485.727462" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="455.392121" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-39"><title>mps-tailless · Bank mean · generation 4 · fitness=0.6306 · n=720</title>
+   <g id="point-96"><title>mps-tailless · Bank mean · generation 4 · fitness=0.6306 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="509.676416" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="464.173404" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-40"><title>mps-tailless · Bank mean · generation 5 · fitness=0.6306 · n=720</title>
+   <g id="point-97"><title>mps-tailless · Bank mean · generation 5 · fitness=0.6306 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="533.625369" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="472.954687" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-41"><title>mps-tailless · Bank mean · generation 6 · fitness=0.6306 · n=720</title>
+   <g id="point-98"><title>mps-tailless · Bank mean · generation 6 · fitness=0.6306 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="557.574323" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="481.73597" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-42"><title>mps-tailless · Bank mean · generation 7 · fitness=0.6306 · n=720</title>
+   <g id="point-99"><title>mps-tailless · Bank mean · generation 7 · fitness=0.6306 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="581.523277" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="490.517253" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-43"><title>mps-tailless · Bank mean · generation 8 · fitness=0.6306 · n=720</title>
+   <g id="point-100"><title>mps-tailless · Bank mean · generation 8 · fitness=0.6306 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="605.472231" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="499.298536" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-44"><title>mps-tailless · Bank mean · generation 9 · fitness=0.6306 · n=720</title>
+   <g id="point-101"><title>mps-tailless · Bank mean · generation 9 · fitness=0.6306 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="629.421184" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="508.079819" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-45"><title>mps-tailless · Bank mean · generation 10 · fitness=0.6306 · n=720</title>
+   <g id="point-102"><title>mps-tailless · Bank mean · generation 10 · fitness=0.6306 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="653.370138" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="516.861102" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-46"><title>mps-tailless · Bank mean · generation 11 · fitness=0.6306 · n=720</title>
+   <g id="point-103"><title>mps-tailless · Bank mean · generation 11 · fitness=0.6306 · n=720</title>
     <g>
-     <use xlink:href="#m519cc7c0bc" x="677.319092" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+     <use xlink:href="#m519cc7c0bc" x="525.642385" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-47"><title>mps-tailless · Bank mean · generation 12 · fitness=0.6306 · n=720</title>
+   <g id="point-104"><title>mps-tailless · Bank mean · generation 12 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="534.423668" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-105"><title>mps-tailless · Bank mean · generation 13 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="543.204951" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-106"><title>mps-tailless · Bank mean · generation 14 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="551.986234" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-107"><title>mps-tailless · Bank mean · generation 15 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="560.767517" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-108"><title>mps-tailless · Bank mean · generation 16 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="569.5488" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-109"><title>mps-tailless · Bank mean · generation 17 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="578.330083" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-110"><title>mps-tailless · Bank mean · generation 18 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="587.111366" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-111"><title>mps-tailless · Bank mean · generation 19 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="595.892649" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-112"><title>mps-tailless · Bank mean · generation 20 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="604.673932" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-113"><title>mps-tailless · Bank mean · generation 21 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="613.455215" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-114"><title>mps-tailless · Bank mean · generation 22 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="622.236498" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-115"><title>mps-tailless · Bank mean · generation 23 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="631.017781" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-116"><title>mps-tailless · Bank mean · generation 24 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="639.799064" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-117"><title>mps-tailless · Bank mean · generation 25 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="648.580347" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-118"><title>mps-tailless · Bank mean · generation 26 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="657.36163" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-119"><title>mps-tailless · Bank mean · generation 27 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="666.142913" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-120"><title>mps-tailless · Bank mean · generation 28 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="674.924196" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-121"><title>mps-tailless · Bank mean · generation 29 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="683.705479" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-122"><title>mps-tailless · Bank mean · generation 30 · fitness=0.6306 · n=720</title>
+    <g>
+     <use xlink:href="#m519cc7c0bc" x="692.486762" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-123"><title>mps-tailless · Bank mean · generation 31 · fitness=0.6306 · n=720</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="701.268045" y="299.141625" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
@@ -1832,62 +2294,62 @@ L 1008.4864 308.664287
      <use xlink:href="#DejaVuSans-Bold-44"/>
     </g>
    </g>
-   <g id="point-48"><title>a · Population mean · generation 1 · fitness=0.5773 · n=1,280</title>
+   <g id="point-124"><title>a · Population mean · generation 1 · fitness=0.5773 · n=1,280</title>
     <g>
      <use xlink:href="#m04ec6453ff" x="749.9264" y="310.498413" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-49"><title>a · Population mean · generation 2 · fitness=0.5997 · n=1,344</title>
+   <g id="point-125"><title>a · Population mean · generation 2 · fitness=0.5997 · n=1,344</title>
     <g>
      <use xlink:href="#m04ec6453ff" x="801.6384" y="305.726495" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-50"><title>a · Population mean · generation 3 · fitness=0.6211 · n=1,792</title>
+   <g id="point-126"><title>a · Population mean · generation 3 · fitness=0.6211 · n=1,792</title>
     <g>
      <use xlink:href="#m04ec6453ff" x="853.3504" y="301.161007" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-51"><title>a · Population mean · generation 4 · fitness=0.6233 · n=1,792</title>
+   <g id="point-127"><title>a · Population mean · generation 4 · fitness=0.6233 · n=1,792</title>
     <g>
      <use xlink:href="#m04ec6453ff" x="905.0624" y="300.684615" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-52"><title>a · Population mean · generation 5 · fitness=0.6250 · n=1,856</title>
+   <g id="point-128"><title>a · Population mean · generation 5 · fitness=0.6250 · n=1,856</title>
     <g>
      <use xlink:href="#m04ec6453ff" x="956.7744" y="300.327325" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-53"><title>a · Population mean · generation 6 · fitness=0.6261 · n=1,856</title>
+   <g id="point-129"><title>a · Population mean · generation 6 · fitness=0.6261 · n=1,856</title>
     <g>
      <use xlink:href="#m04ec6453ff" x="1008.4864" y="300.097331" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-54"><title>a · Bank mean · generation 1 · fitness=0.5859 · n=1,024</title>
+   <g id="point-130"><title>a · Bank mean · generation 1 · fitness=0.5859 · n=1,024</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="749.9264" y="308.664287" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-55"><title>a · Bank mean · generation 2 · fitness=0.5859 · n=1,024</title>
+   <g id="point-131"><title>a · Bank mean · generation 2 · fitness=0.5859 · n=1,024</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="801.6384" y="308.664287" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-56"><title>a · Bank mean · generation 3 · fitness=0.5859 · n=1,024</title>
+   <g id="point-132"><title>a · Bank mean · generation 3 · fitness=0.5859 · n=1,024</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="853.3504" y="308.664287" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-57"><title>a · Bank mean · generation 4 · fitness=0.5859 · n=1,024</title>
+   <g id="point-133"><title>a · Bank mean · generation 4 · fitness=0.5859 · n=1,024</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="905.0624" y="308.664287" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-58"><title>a · Bank mean · generation 5 · fitness=0.5859 · n=1,024</title>
+   <g id="point-134"><title>a · Bank mean · generation 5 · fitness=0.5859 · n=1,024</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="956.7744" y="308.664287" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-59"><title>a · Bank mean · generation 6 · fitness=0.5859 · n=1,024</title>
+   <g id="point-135"><title>a · Bank mean · generation 6 · fitness=0.5859 · n=1,024</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="1008.4864" y="308.664287" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
@@ -2065,22 +2527,22 @@ z
      <use xlink:href="#DejaVuSans-Bold-47" transform="translate(59.28125 0)"/>
     </g>
    </g>
-   <g id="point-60"><title>cd · Population mean · generation 1 · fitness=0.6250 · n=16</title>
+   <g id="point-136"><title>cd · Population mean · generation 1 · fitness=0.6250 · n=16</title>
     <g>
      <use xlink:href="#m04ec6453ff" x="1089.133714" y="300.327319" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-61"><title>cd · Population mean · generation 2 · fitness=0.6500 · n=20</title>
+   <g id="point-137"><title>cd · Population mean · generation 2 · fitness=0.6500 · n=20</title>
     <g>
      <use xlink:href="#m04ec6453ff" x="1288.594286" y="294.991665" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-62"><title>cd · Bank mean · generation 1 · fitness=0.6250 · n=32</title>
+   <g id="point-138"><title>cd · Bank mean · generation 1 · fitness=0.6250 · n=32</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="1089.133714" y="300.327319" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-63"><title>cd · Bank mean · generation 2 · fitness=0.6250 · n=32</title>
+   <g id="point-139"><title>cd · Bank mean · generation 2 · fitness=0.6250 · n=32</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="1288.594286" y="300.327319" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
@@ -2273,22 +2735,22 @@ z
      <use xlink:href="#DejaVuSans-Bold-58" transform="translate(303.21875 0)"/>
     </g>
    </g>
-   <g id="point-64"><title>cd-cpu · Population mean · generation 1 · fitness=0.6250 · n=16</title>
+   <g id="point-140"><title>cd-cpu · Population mean · generation 1 · fitness=0.6250 · n=16</title>
     <g>
      <use xlink:href="#m04ec6453ff" x="160.160914" y="584.151319" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-65"><title>cd-cpu · Population mean · generation 2 · fitness=0.7500 · n=4</title>
+   <g id="point-141"><title>cd-cpu · Population mean · generation 2 · fitness=0.7500 · n=4</title>
     <g>
      <use xlink:href="#m04ec6453ff" x="359.621486" y="557.473021" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-66"><title>cd-cpu · Bank mean · generation 1 · fitness=0.6250 · n=32</title>
+   <g id="point-142"><title>cd-cpu · Bank mean · generation 1 · fitness=0.6250 · n=32</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="160.160914" y="584.151319" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-67"><title>cd-cpu · Bank mean · generation 2 · fitness=0.6250 · n=32</title>
+   <g id="point-143"><title>cd-cpu · Bank mean · generation 2 · fitness=0.6250 · n=32</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="359.621486" y="584.151319" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
@@ -2518,22 +2980,22 @@ z
      <use xlink:href="#DejaVuSans-Bold-50" transform="translate(738.515625 0)"/>
     </g>
    </g>
-   <g id="point-68"><title>cd-cpu-confirm · Population mean · generation 1 · fitness=0.6250 · n=16</title>
+   <g id="point-144"><title>cd-cpu-confirm · Population mean · generation 1 · fitness=0.6250 · n=16</title>
     <g>
      <use xlink:href="#m04ec6453ff" x="469.818514" y="584.151319" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-69"><title>cd-cpu-confirm · Population mean · generation 2 · fitness=0.7500 · n=4</title>
+   <g id="point-145"><title>cd-cpu-confirm · Population mean · generation 2 · fitness=0.7500 · n=4</title>
     <g>
      <use xlink:href="#m04ec6453ff" x="669.279086" y="557.473021" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-70"><title>cd-cpu-confirm · Bank mean · generation 1 · fitness=0.6250 · n=32</title>
+   <g id="point-146"><title>cd-cpu-confirm · Bank mean · generation 1 · fitness=0.6250 · n=32</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="469.818514" y="584.151319" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-71"><title>cd-cpu-confirm · Bank mean · generation 2 · fitness=0.6250 · n=32</title>
+   <g id="point-147"><title>cd-cpu-confirm · Bank mean · generation 2 · fitness=0.6250 · n=32</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="669.279086" y="584.151319" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
@@ -2700,22 +3162,22 @@ z
      <use xlink:href="#DejaVuSans-Bold-48" transform="translate(533.09375 0)"/>
     </g>
    </g>
-   <g id="point-72"><title>cdx-smoke · Population mean · generation 1 · fitness=0.9000 · n=40</title>
+   <g id="point-148"><title>cdx-smoke · Population mean · generation 1 · fitness=0.9000 · n=40</title>
     <g>
      <use xlink:href="#m04ec6453ff" x="779.476114" y="525.459069" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-73"><title>cdx-smoke · Population mean · generation 2 · fitness=0.7857 · n=56</title>
+   <g id="point-149"><title>cdx-smoke · Population mean · generation 2 · fitness=0.7857 · n=56</title>
     <g>
      <use xlink:href="#m04ec6453ff" x="978.936686" y="549.850645" style="fill: #4aa3ff; stroke: #4aa3ff"/>
     </g>
    </g>
-   <g id="point-74"><title>cdx-smoke · Bank mean · generation 1 · fitness=0.8571 · n=56</title>
+   <g id="point-150"><title>cdx-smoke · Bank mean · generation 1 · fitness=0.8571 · n=56</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="779.476114" y="534.605907" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-75"><title>cdx-smoke · Bank mean · generation 2 · fitness=0.8571 · n=56</title>
+   <g id="point-151"><title>cdx-smoke · Bank mean · generation 2 · fitness=0.8571 · n=56</title>
     <g>
      <use xlink:href="#m519cc7c0bc" x="978.936686" y="534.605907" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>

@@ -413,6 +413,12 @@ L 266.079898 255.891789
    </g>
    <g id="line2d_18">
     <path d="M 123.124891 248.218105 
+L 151.715892 248.218105 
+L 180.306893 248.218105 
+L 208.897895 248.218105 
+L 237.488896 248.218105 
+L 266.079898 248.218105 
+L 294.670899 248.218105 
 " clip-path="url(#p768ddae588)" style="fill: none; stroke-dasharray: 10.4,5.2; stroke-dashoffset: 0; stroke: #e8e6e1; stroke-width: 2.6"/>
    </g>
    <g id="text_10">
@@ -870,6 +876,36 @@ z
      <use xlink:href="#m3f30d71b58" x="123.124891" y="248.218105" style="fill: #e8e6e1; stroke: #e8e6e1; stroke-linejoin: miter"/>
     </g>
    </g>
+   <g id="point-24"><title>Fixed Antioch · Accepted optimizer steps · update 2 · 32 · n=52,346</title>
+    <g>
+     <use xlink:href="#m3f30d71b58" x="151.715892" y="248.218105" style="fill: #e8e6e1; stroke: #e8e6e1; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-25"><title>Fixed Antioch · Accepted optimizer steps · update 3 · 32 · n=51,463</title>
+    <g>
+     <use xlink:href="#m3f30d71b58" x="180.306893" y="248.218105" style="fill: #e8e6e1; stroke: #e8e6e1; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-26"><title>Fixed Antioch · Accepted optimizer steps · update 4 · 32 · n=52,259</title>
+    <g>
+     <use xlink:href="#m3f30d71b58" x="208.897895" y="248.218105" style="fill: #e8e6e1; stroke: #e8e6e1; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-27"><title>Fixed Antioch · Accepted optimizer steps · update 5 · 32 · n=53,087</title>
+    <g>
+     <use xlink:href="#m3f30d71b58" x="237.488896" y="248.218105" style="fill: #e8e6e1; stroke: #e8e6e1; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-28"><title>Fixed Antioch · Accepted optimizer steps · update 6 · 32 · n=54,176</title>
+    <g>
+     <use xlink:href="#m3f30d71b58" x="266.079898" y="248.218105" style="fill: #e8e6e1; stroke: #e8e6e1; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-29"><title>Fixed Antioch · Accepted optimizer steps · update 7 · 32 · n=53,175</title>
+    <g>
+     <use xlink:href="#m3f30d71b58" x="294.670899" y="248.218105" style="fill: #e8e6e1; stroke: #e8e6e1; stroke-linejoin: miter"/>
+    </g>
+   </g>
   </g>
   <g id="axes_2">
    <g id="patch_7">
@@ -1080,6 +1116,12 @@ L 722.271898 371.436923
    </g>
    <g id="line2d_37">
     <path d="M 579.316891 364.977248 
+L 607.907892 367.66982 
+L 636.498893 369.035052 
+L 665.089895 386.031795 
+L 693.680896 384.009694 
+L 722.271898 361.202026 
+L 750.862899 376.326908 
 " clip-path="url(#p3d334d7e2f)" style="fill: none; stroke-dasharray: 10.4,5.2; stroke-dashoffset: 0; stroke: #e8e6e1; stroke-width: 2.6"/>
    </g>
    <g id="text_20">
@@ -1346,124 +1388,154 @@ z
      <use xlink:href="#DejaVuSans-Bold-56" transform="translate(885.078125 0)"/>
     </g>
    </g>
-   <g id="point-24"><title>Old aether · residual on · Logged KL · nats · update 1 · 9.83166e-08 · n=3,368</title>
+   <g id="point-30"><title>Old aether · residual on · Logged KL · nats · update 1 · 9.83166e-08 · n=3,368</title>
     <g>
      <use xlink:href="#m2fae719016" x="579.316891" y="483.696801" style="fill: #ff5c5c; stroke: #ff5c5c"/>
     </g>
    </g>
-   <g id="point-25"><title>Old aether · residual on · Logged KL · nats · update 2 · 8.67905e-08 · n=1,727</title>
+   <g id="point-31"><title>Old aether · residual on · Logged KL · nats · update 2 · 8.67905e-08 · n=1,727</title>
     <g>
      <use xlink:href="#m2fae719016" x="607.907892" y="483.696859" style="fill: #ff5c5c; stroke: #ff5c5c"/>
     </g>
    </g>
-   <g id="point-26"><title>Old aether · residual on · Logged KL · nats · update 3 · 7.5993e-08 · n=1,287</title>
+   <g id="point-32"><title>Old aether · residual on · Logged KL · nats · update 3 · 7.5993e-08 · n=1,287</title>
     <g>
      <use xlink:href="#m2fae719016" x="636.498893" y="483.696913" style="fill: #ff5c5c; stroke: #ff5c5c"/>
     </g>
    </g>
-   <g id="point-27"><title>Old aether · residual on · Logged KL · nats · update 4 · 8.09533e-08 · n=1,049</title>
+   <g id="point-33"><title>Old aether · residual on · Logged KL · nats · update 4 · 8.09533e-08 · n=1,049</title>
     <g>
      <use xlink:href="#m2fae719016" x="665.089895" y="483.696888" style="fill: #ff5c5c; stroke: #ff5c5c"/>
     </g>
    </g>
-   <g id="point-28"><title>Old aether · residual on · Logged KL · nats · update 5 · 7.03866e-08 · n=1,057</title>
+   <g id="point-34"><title>Old aether · residual on · Logged KL · nats · update 5 · 7.03866e-08 · n=1,057</title>
     <g>
      <use xlink:href="#m2fae719016" x="693.680896" y="483.696941" style="fill: #ff5c5c; stroke: #ff5c5c"/>
     </g>
    </g>
-   <g id="point-29"><title>Old aether · residual on · Logged KL · nats · update 6 · 7.4921e-08 · n=1,261</title>
+   <g id="point-35"><title>Old aether · residual on · Logged KL · nats · update 6 · 7.4921e-08 · n=1,261</title>
     <g>
      <use xlink:href="#m2fae719016" x="722.271898" y="483.696919" style="fill: #ff5c5c; stroke: #ff5c5c"/>
     </g>
    </g>
-   <g id="point-30"><title>Old aether · residual on · Logged KL · nats · update 7 · 7.02014e-08 · n=1,213</title>
+   <g id="point-36"><title>Old aether · residual on · Logged KL · nats · update 7 · 7.02014e-08 · n=1,213</title>
     <g>
      <use xlink:href="#m2fae719016" x="750.862899" y="483.696942" style="fill: #ff5c5c; stroke: #ff5c5c"/>
     </g>
    </g>
-   <g id="point-31"><title>Old aether · residual on · Logged KL · nats · update 8 · 8.52432e-08 · n=976</title>
+   <g id="point-37"><title>Old aether · residual on · Logged KL · nats · update 8 · 8.52432e-08 · n=976</title>
     <g>
      <use xlink:href="#m2fae719016" x="779.453901" y="483.696867" style="fill: #ff5c5c; stroke: #ff5c5c"/>
     </g>
    </g>
-   <g id="point-32"><title>Old aether · residual on · Logged KL · nats · update 9 · 7.07456e-08 · n=1,038</title>
+   <g id="point-38"><title>Old aether · residual on · Logged KL · nats · update 9 · 7.07456e-08 · n=1,038</title>
     <g>
      <use xlink:href="#m2fae719016" x="808.044902" y="483.69694" style="fill: #ff5c5c; stroke: #ff5c5c"/>
     </g>
    </g>
-   <g id="point-33"><title>Old aether · residual on · Logged KL · nats · update 10 · 6.94893e-08 · n=871</title>
+   <g id="point-39"><title>Old aether · residual on · Logged KL · nats · update 10 · 6.94893e-08 · n=871</title>
     <g>
      <use xlink:href="#m2fae719016" x="836.635904" y="483.696946" style="fill: #ff5c5c; stroke: #ff5c5c"/>
     </g>
    </g>
-   <g id="point-34"><title>Old aether · residual on · Logged KL · nats · update 11 · 7.40411e-08 · n=980</title>
+   <g id="point-40"><title>Old aether · residual on · Logged KL · nats · update 11 · 7.40411e-08 · n=980</title>
     <g>
      <use xlink:href="#m2fae719016" x="865.226905" y="483.696923" style="fill: #ff5c5c; stroke: #ff5c5c"/>
     </g>
    </g>
-   <g id="point-35"><title>Old aether · residual on · Logged KL · nats · update 12 · 7.26597e-08 · n=719</title>
+   <g id="point-41"><title>Old aether · residual on · Logged KL · nats · update 12 · 7.26597e-08 · n=719</title>
     <g>
      <use xlink:href="#m2fae719016" x="893.817907" y="483.69693" style="fill: #ff5c5c; stroke: #ff5c5c"/>
     </g>
    </g>
-   <g id="point-36"><title>Old aether · residual on · Logged KL · nats · update 13 · 7.44728e-08 · n=689</title>
+   <g id="point-42"><title>Old aether · residual on · Logged KL · nats · update 13 · 7.44728e-08 · n=689</title>
     <g>
      <use xlink:href="#m2fae719016" x="922.408908" y="483.696921" style="fill: #ff5c5c; stroke: #ff5c5c"/>
     </g>
    </g>
-   <g id="point-37"><title>Old aether · residual on · Logged KL · nats · update 14 · 7.99744e-08 · n=412</title>
+   <g id="point-43"><title>Old aether · residual on · Logged KL · nats · update 14 · 7.99744e-08 · n=412</title>
     <g>
      <use xlink:href="#m2fae719016" x="950.999909" y="483.696893" style="fill: #ff5c5c; stroke: #ff5c5c"/>
     </g>
    </g>
-   <g id="point-38"><title>Old aether · residual off · Logged KL · nats · update 1 · 9.28732e-08 · n=3,395</title>
+   <g id="point-44"><title>Old aether · residual off · Logged KL · nats · update 1 · 9.28732e-08 · n=3,395</title>
     <g>
      <use xlink:href="#m4a28ac9777" x="579.316891" y="483.696828" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-39"><title>Old aether · residual off · Logged KL · nats · update 2 · 8.86891e-08 · n=2,518</title>
+   <g id="point-45"><title>Old aether · residual off · Logged KL · nats · update 2 · 8.86891e-08 · n=2,518</title>
     <g>
      <use xlink:href="#m4a28ac9777" x="607.907892" y="483.696849" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-40"><title>Old aether · residual off · Logged KL · nats · update 3 · 6.91303e-08 · n=1,384</title>
+   <g id="point-46"><title>Old aether · residual off · Logged KL · nats · update 3 · 6.91303e-08 · n=1,384</title>
     <g>
      <use xlink:href="#m4a28ac9777" x="636.498893" y="483.696948" style="fill: #8a8f98; stroke: #8a8f98; stroke-linejoin: miter"/>
     </g>
    </g>
-   <g id="point-41"><title>Fixed aether · Logged KL · nats · update 1 · 0.0227413 · n=3,395</title>
+   <g id="point-47"><title>Fixed aether · Logged KL · nats · update 1 · 0.0227413 · n=3,395</title>
     <g>
      <use xlink:href="#me569a9576b" x="579.316891" y="369.095821" style="fill: #3ccf91; stroke: #3ccf91"/>
     </g>
    </g>
-   <g id="point-42"><title>Fixed aether · Logged KL · nats · update 2 · 0.0240317 · n=3,257</title>
+   <g id="point-48"><title>Fixed aether · Logged KL · nats · update 2 · 0.0240317 · n=3,257</title>
     <g>
      <use xlink:href="#me569a9576b" x="607.907892" y="362.592996" style="fill: #3ccf91; stroke: #3ccf91"/>
     </g>
    </g>
-   <g id="point-43"><title>Fixed aether · Logged KL · nats · update 3 · 0.0221223 · n=3,115</title>
+   <g id="point-49"><title>Fixed aether · Logged KL · nats · update 3 · 0.0221223 · n=3,115</title>
     <g>
      <use xlink:href="#me569a9576b" x="636.498893" y="372.215038" style="fill: #3ccf91; stroke: #3ccf91"/>
     </g>
    </g>
-   <g id="point-44"><title>Fixed aether · Logged KL · nats · update 4 · 0.0215331 · n=3,170</title>
+   <g id="point-50"><title>Fixed aether · Logged KL · nats · update 4 · 0.0215331 · n=3,170</title>
     <g>
      <use xlink:href="#me569a9576b" x="665.089895" y="375.184315" style="fill: #3ccf91; stroke: #3ccf91"/>
     </g>
    </g>
-   <g id="point-45"><title>Fixed aether · Logged KL · nats · update 5 · 0.0254963 · n=3,319</title>
+   <g id="point-51"><title>Fixed aether · Logged KL · nats · update 5 · 0.0254963 · n=3,319</title>
     <g>
      <use xlink:href="#me569a9576b" x="693.680896" y="355.212428" style="fill: #3ccf91; stroke: #3ccf91"/>
     </g>
    </g>
-   <g id="point-46"><title>Fixed aether · Logged KL · nats · update 6 · 0.0222767 · n=3,466</title>
+   <g id="point-52"><title>Fixed aether · Logged KL · nats · update 6 · 0.0222767 · n=3,466</title>
     <g>
      <use xlink:href="#me569a9576b" x="722.271898" y="371.436923" style="fill: #3ccf91; stroke: #3ccf91"/>
     </g>
    </g>
-   <g id="point-47"><title>Fixed Antioch · Logged KL · nats · update 1 · 0.0235586 · n=53,920</title>
+   <g id="point-53"><title>Fixed Antioch · Logged KL · nats · update 1 · 0.0235586 · n=53,920</title>
     <g>
      <use xlink:href="#m3f30d71b58" x="579.316891" y="364.977248" style="fill: #e8e6e1; stroke: #e8e6e1; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-54"><title>Fixed Antioch · Logged KL · nats · update 2 · 0.0230243 · n=52,346</title>
+    <g>
+     <use xlink:href="#m3f30d71b58" x="607.907892" y="367.66982" style="fill: #e8e6e1; stroke: #e8e6e1; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-55"><title>Fixed Antioch · Logged KL · nats · update 3 · 0.0227534 · n=51,463</title>
+    <g>
+     <use xlink:href="#m3f30d71b58" x="636.498893" y="369.035052" style="fill: #e8e6e1; stroke: #e8e6e1; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-56"><title>Fixed Antioch · Logged KL · nats · update 4 · 0.0193806 · n=52,259</title>
+    <g>
+     <use xlink:href="#m3f30d71b58" x="665.089895" y="386.031795" style="fill: #e8e6e1; stroke: #e8e6e1; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-57"><title>Fixed Antioch · Logged KL · nats · update 5 · 0.0197818 · n=53,087</title>
+    <g>
+     <use xlink:href="#m3f30d71b58" x="693.680896" y="384.009694" style="fill: #e8e6e1; stroke: #e8e6e1; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-58"><title>Fixed Antioch · Logged KL · nats · update 6 · 0.0243077 · n=54,176</title>
+    <g>
+     <use xlink:href="#m3f30d71b58" x="722.271898" y="361.202026" style="fill: #e8e6e1; stroke: #e8e6e1; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="point-59"><title>Fixed Antioch · Logged KL · nats · update 7 · 0.0213064 · n=53,175</title>
+    <g>
+     <use xlink:href="#m3f30d71b58" x="750.862899" y="376.326908" style="fill: #e8e6e1; stroke: #e8e6e1; stroke-linejoin: miter"/>
     </g>
    </g>
   </g>
@@ -3210,39 +3282,69 @@ z
    </g>
   </g>
   <g id="text_90">
-   <!-- – -->
-   <g style="fill: #8a8f98" transform="translate(447.220154 687.410278) scale(0.21 -0.21)">
-    <use xlink:href="#DejaVuSans-af5"/>
+   <!-- 52,346 -->
+   <g style="fill: #e8e6e1" transform="translate(415.729998 687.410278) scale(0.21 -0.21)">
+    <use xlink:href="#DejaVuSans-18"/>
+    <use xlink:href="#DejaVuSans-15" transform="translate(63.625 0)"/>
+    <use xlink:href="#DejaVuSans-f" transform="translate(127.25 0)"/>
+    <use xlink:href="#DejaVuSans-16" transform="translate(159.03125 0)"/>
+    <use xlink:href="#DejaVuSans-17" transform="translate(222.65625 0)"/>
+    <use xlink:href="#DejaVuSans-19" transform="translate(286.28125 0)"/>
    </g>
   </g>
   <g id="text_91">
-   <!-- – -->
-   <g style="fill: #8a8f98" transform="translate(518.147908 687.410278) scale(0.21 -0.21)">
-    <use xlink:href="#DejaVuSans-af5"/>
+   <!-- 51,463 -->
+   <g style="fill: #e8e6e1" transform="translate(486.657751 687.410278) scale(0.21 -0.21)">
+    <use xlink:href="#DejaVuSans-18"/>
+    <use xlink:href="#DejaVuSans-14" transform="translate(63.625 0)"/>
+    <use xlink:href="#DejaVuSans-f" transform="translate(127.25 0)"/>
+    <use xlink:href="#DejaVuSans-17" transform="translate(159.03125 0)"/>
+    <use xlink:href="#DejaVuSans-19" transform="translate(222.65625 0)"/>
+    <use xlink:href="#DejaVuSans-16" transform="translate(286.28125 0)"/>
    </g>
   </g>
   <g id="text_92">
-   <!-- – -->
-   <g style="fill: #8a8f98" transform="translate(589.075662 687.410278) scale(0.21 -0.21)">
-    <use xlink:href="#DejaVuSans-af5"/>
+   <!-- 52,259 -->
+   <g style="fill: #e8e6e1" transform="translate(557.585505 687.410278) scale(0.21 -0.21)">
+    <use xlink:href="#DejaVuSans-18"/>
+    <use xlink:href="#DejaVuSans-15" transform="translate(63.625 0)"/>
+    <use xlink:href="#DejaVuSans-f" transform="translate(127.25 0)"/>
+    <use xlink:href="#DejaVuSans-15" transform="translate(159.03125 0)"/>
+    <use xlink:href="#DejaVuSans-18" transform="translate(222.65625 0)"/>
+    <use xlink:href="#DejaVuSans-1c" transform="translate(286.28125 0)"/>
    </g>
   </g>
   <g id="text_93">
-   <!-- – -->
-   <g style="fill: #8a8f98" transform="translate(660.003415 687.410278) scale(0.21 -0.21)">
-    <use xlink:href="#DejaVuSans-af5"/>
+   <!-- 53,087 -->
+   <g style="fill: #e8e6e1" transform="translate(628.513259 687.410278) scale(0.21 -0.21)">
+    <use xlink:href="#DejaVuSans-18"/>
+    <use xlink:href="#DejaVuSans-16" transform="translate(63.625 0)"/>
+    <use xlink:href="#DejaVuSans-f" transform="translate(127.25 0)"/>
+    <use xlink:href="#DejaVuSans-13" transform="translate(159.03125 0)"/>
+    <use xlink:href="#DejaVuSans-1b" transform="translate(222.65625 0)"/>
+    <use xlink:href="#DejaVuSans-1a" transform="translate(286.28125 0)"/>
    </g>
   </g>
   <g id="text_94">
-   <!-- – -->
-   <g style="fill: #8a8f98" transform="translate(730.931169 687.410278) scale(0.21 -0.21)">
-    <use xlink:href="#DejaVuSans-af5"/>
+   <!-- 54,176 -->
+   <g style="fill: #e8e6e1" transform="translate(699.441013 687.410278) scale(0.21 -0.21)">
+    <use xlink:href="#DejaVuSans-18"/>
+    <use xlink:href="#DejaVuSans-17" transform="translate(63.625 0)"/>
+    <use xlink:href="#DejaVuSans-f" transform="translate(127.25 0)"/>
+    <use xlink:href="#DejaVuSans-14" transform="translate(159.03125 0)"/>
+    <use xlink:href="#DejaVuSans-1a" transform="translate(222.65625 0)"/>
+    <use xlink:href="#DejaVuSans-19" transform="translate(286.28125 0)"/>
    </g>
   </g>
   <g id="text_95">
-   <!-- – -->
-   <g style="fill: #8a8f98" transform="translate(801.858923 687.410278) scale(0.21 -0.21)">
-    <use xlink:href="#DejaVuSans-af5"/>
+   <!-- 53,175 -->
+   <g style="fill: #e8e6e1" transform="translate(770.368767 687.410278) scale(0.21 -0.21)">
+    <use xlink:href="#DejaVuSans-18"/>
+    <use xlink:href="#DejaVuSans-16" transform="translate(63.625 0)"/>
+    <use xlink:href="#DejaVuSans-f" transform="translate(127.25 0)"/>
+    <use xlink:href="#DejaVuSans-14" transform="translate(159.03125 0)"/>
+    <use xlink:href="#DejaVuSans-1a" transform="translate(222.65625 0)"/>
+    <use xlink:href="#DejaVuSans-18" transform="translate(286.28125 0)"/>
    </g>
   </g>
   <g id="text_96">

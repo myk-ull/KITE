@@ -17,7 +17,7 @@ Saturday 5 December 2026, Sydney time. The slide spans the requested 08:00–18:
 
 ## Run observations
 
-- On the airframe search panel, the evolved design reached in 87.5% of episodes versus 81.2% for the best bank baseline. The reported games used surrogate decks and the starts used for selection. [co-design head-to-head](../../../../runs/codesign-mps-all/report.md#final-head-to-head)
+- On the airframe search panel, the evolved design reached in 89.6% of episodes versus 81.2% for the best bank baseline. The reported games used surrogate decks and the starts used for selection. [co-design head-to-head](../../../../runs/codesign-mps-all/report.md#final-head-to-head)
 - The separate airframe-policy run recorded 1 completed update with geometry selection in the training loop. [airframe run log](../../../../runs/pres-data/aether-league-af/training.log) · [airframe policy](../../../../train/league/airframe.py) · [league metric writer](../../../../train/league/__main__.py#L193-L220)
 - League throughput went from 6.4k transitions/s on aether’s RTX 3090 (median of the archived trace) to 11.9k at 4,096 and 51.6k at 16,384 lanes per map on Antioch (first update in each run). The first two 32,768-lane quad-only updates logged 92.5–103.2k transitions/s. Subsequent quad-only updates logged 62.8–63.8k. [aether residual-on metrics](../../../../train/results/2026-12-05/league_aether/metrics.jsonl#L64-L77) · [Antioch metrics](../../../../runs/pres-data/antioch.jsonl#L51-L59) · [run 5 configuration](../../../../runs/league-antioch5/run_config.json) · [run 6 configuration](../../../../runs/league-antioch6/run_config.json) · [run 7 configuration](../../../../runs/league-antioch7/run_config.json)
 
