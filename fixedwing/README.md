@@ -80,7 +80,8 @@ uv run --no-sync python -m aerodeck.validate.confirm --pack-bank \
 
 Pass the packed path as `bank=` or publish it at the map's truth bank path. The loader warns about
 confirmed rows missing tables and uses the rows with embedded tables. The simulator builds the
-controller and checks Tier 1 with the step test, LQR, validity, battery fit, balance, and the RK4 margin.
+controller and checks Tier 1, LQR, validity, battery fit, balance, and the RK4 margin. The step response
+is reported as a diagnostic under [aerodeck §9.3](../docs/plan-aerodeck.md#93-closed-loop-check).
 The current trust thresholds, layout allow-list, and geometry gate apply at load. An older trust digest
 produces a warning. `bank_trust_hash` and `trust_hash` record the bank and active digests respectively.
 

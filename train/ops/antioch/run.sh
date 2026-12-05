@@ -53,7 +53,8 @@ fi
 log=benchmark.log
 status=0
 run_remote "$log" bash "$remote" benchmark || status=$?
-if rg -qi 'Triton lookup failed|triton[./](compiler|runtime|backends)' "$out/$log"; then
+if [[ ${AIRLEAGUE_BENCH_TORCH:-0} == 1 ]] ||
+    rg -qi 'Triton lookup failed|triton[./](compiler|runtime|backends)' "$out/$log"; then
     log=benchmark-torch.log
     status=0
     run_remote "$log" env AERODECK_NO_TRITON=1 bash "$remote" benchmark || status=$?

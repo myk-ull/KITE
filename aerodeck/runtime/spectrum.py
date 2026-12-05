@@ -1,6 +1,7 @@
 """Small-matrix modal spectra with a verified parallel CUDA path."""
 
 import math
+import os
 
 import torch
 
@@ -66,7 +67,7 @@ def eigvals(matrix):
     device = matrix.device
     if device.type == "cpu":
         return torch.linalg.eigvals(matrix)
-    if device.type != "cuda" or matrix.shape[-1] not in (4, 8):
+    if device.type != "cuda" or matrix.shape[-1] not in (4, 8) or os.environ.get("AERODECK_NO_TRITON") == "1":
         return torch.linalg.eigvals(matrix.cpu()).to(device)
     try:
         from .spectrum_cuda import polynomial_roots

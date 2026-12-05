@@ -16,28 +16,25 @@ from aerodeck.grammar import FIELD_INDEX, RAW_FIELDS, design_hash, layout_family
 from aerodeck.runtime import DeckBuilder
 from aerodeck.surrogate.loss import derived
 from aerodeck.truth.sanity import flag_bits
+from aerodeck.validate.confirm import DEFAULT_CACHE, _cache_path, _cache_records, _table_batch
 
 from .build import (
-    DEFAULT_CHECKPOINT, DEFAULT_TRUST_REGION, DECK_GATES, DT_S, RK4_LIMIT,
-    gate_flags, load_builder, sha256, write_bank,
+    DEFAULT_CHECKPOINT, DEFAULT_TRUST_REGION, DECK_GATES, DIAGNOSTIC_FIELDS, DT_S,
+    GATE_VERSION, RK4_LIMIT, flight_diagnostics, gate_flags, load_builder, sha256,
+    stop_counts, write_bank,
 )
 
 GATES = ("trusted", *DECK_GATES)
 DERIVATIVES = ("Cm_alpha", "Cn_beta", "Cl_beta")
 MODES = ("overall", "short_period", "dutch_roll", "roll", "spiral", "coupled_roll_spiral")
 TABLES = ("static", "rates", "controls", "mask", "refs")
-AUDIT_VERSION = 1  # Bump if the meaning or format of the per-row results changes.
-# Job D used a source-file digest before scheduling and per-row compatibility were versioned separately.
-LEGACY_WORKFLOW_SHA256 = "68a8d5fb923ed57c2d8c293b1d9a329a4dee0e14802a9ed40a93d8ec8c0e970f"
+AUDIT_VERSION = 2  # v0.3 gates and diagnostics. Use new shards with the shared table cache.
 
 
-def generate(row):
-    from aerodeck.truth.generator import generate as generate_tables
-
-    try:
-        return generate_tables(row), ""
-    except (ArithmeticError, RuntimeError, ValueError) as exc:
-        return None, f"{type(exc).__name__}: {exc}"
+def cached_batch(raw, cache, pool):
+    hashes = design_hash(raw.numpy())
+    records, hits = _cache_records(raw, hashes, cache, pool)
+    return [records[key] for key in hashes], torch.tensor([hits[key] for key in hashes], dtype=torch.bool)
 
 
 def aero_signs(aero):
@@ -45,31 +42,42 @@ def aero_signs(aero):
     return torch.stack([quantities[key] for key in DERIVATIVES], dim=-1)
 
 
-def evaluate(raw, generated, rho, builder, truth_builder, surrogate_flags, surrogate_trust):
+def evaluate(raw, records, cache_hits, rho, builder, truth_builder, surrogate_flags, surrogate_trust):
     count = len(raw)
     truth_flags = torch.zeros((count, len(DECK_GATES)), dtype=torch.bool)
     tier2 = {}
     speeds = None
+    tables = {}
+    diagnostics = {
+        "up_stop": torch.zeros(count, dtype=torch.int8), "down_stop": torch.zeros(count, dtype=torch.int8),
+    }
     paired_signs = torch.zeros((count, len(schema.V_MS), len(DERIVATIVES)), dtype=torch.bool)
     sign_ok = torch.zeros_like(paired_signs)
     generator_flags = torch.full((count,), flag_bits(dict.fromkeys(
         ("finite", "symmetry", "aileron_sign", "elevator_sign", "lift_slope", "smoothness"), False
     ) | {"generator_error": True}), dtype=torch.int16)
     usable = []
-    for i, (record, _) in enumerate(generated):
-        if record is not None:
+    for i, record in enumerate(records):
+        if "flags" in record:
             generator_flags[i] = flag_bits(record["flags"])
             if record["flags"]["finite"]:
                 usable.append(i)
     if usable:
         raw_usable = raw[usable]
-        aero = {key: np.stack([generated[i][0][key] for i in usable]) for key in TABLES}
+        aero = {key: torch.stack([records[i]["tables"][key] for i in usable]) for key in TABLES}
         truth = truth_builder.build_from_tables(
             raw_usable, aero, rho=rho, with_controller=True, with_step_test=True,
         )
         truth_flags[usable] = gate_flags(truth)[:, 1:].cpu()  # Trust is the surrogate's gate.
         speeds = torch.full((count, truth.trim.speed.shape[1]), torch.nan)
         speeds[usable] = truth.trim.speed.cpu()
+        for key, field in flight_diagnostics(truth).items():
+            fill = torch.nan if field.is_floating_point() else 0
+            diagnostics[key] = torch.full((count, *field.shape[1:]), fill, dtype=field.dtype)
+            diagnostics[key][usable] = field
+        passing = (truth_flags.all(1) & surrogate_flags.all(1) & surrogate_trust)[usable]
+        if bool(passing.any()):
+            tables = {key: field[passing] for key, field in aero.items()}
         levels = {"overall": truth.labels["tier2"], **truth.labels["tier2_modes"]}
         for mode in MODES:
             tier2[mode] = torch.zeros_like(speeds, dtype=torch.int8)
@@ -85,7 +93,8 @@ def evaluate(raw, generated, rho, builder, truth_builder, surrogate_flags, surro
         "truth_flags": truth_flags, "surrogate_flags": surrogate_flags,
         "surrogate_trust": surrogate_trust, "truth_tier2_modes": tier2,
         "truth_trim_speed_m_s": speeds, "paired_signs": paired_signs, "sign_ok": sign_ok,
-        "generator_flags": generator_flags, "errors": [error for _, error in generated],
+        "generator_flags": generator_flags, "errors": [record.get("error", "") for record in records],
+        "truth_diagnostics": diagnostics, "passing_tables": tables, "cache_hits": cache_hits,
         "no_fin": raw[:, FIELD_INDEX["fin_count"]] == 0,
         "no_vertical_surface": (raw[:, FIELD_INDEX["fin_count"]] == 0)
         & torch.tensor([family != "v-tail" for family in families], dtype=torch.bool),
@@ -109,7 +118,9 @@ def report_rows(data, rows):
         "truth_gate_passes": dict(zip(DECK_GATES, truth_flags.sum(0).tolist(), strict=True)),
         "sign_matches": dict(zip(DERIVATIVES, data["sign_ok"][rows].sum((0, 1)).tolist(), strict=True)),
         "sign_pairs": dict(zip(DERIVATIVES, data["paired_signs"][rows].sum((0, 1)).tolist(), strict=True)),
-        "generator_errors": dict(errors),
+        "generator_errors": dict(errors), "cache_hits": int(data["cache_hits"][rows].sum()),
+        "up_stop": stop_counts(data["truth_diagnostics"]["up_stop"][rows]),
+        "down_stop": stop_counts(data["truth_diagnostics"]["down_stop"][rows]),
     }
 
 
@@ -157,6 +168,20 @@ def merge(parts):
                 (len(part["truth_flags"]), next(p[mode] for p in values if mode in p).shape[1]), dtype=torch.int8
             ) for part, value in zip(parts, values, strict=True)] for mode in MODES if any(mode in v for v in values)}
             result[key] = {mode: torch.cat(chunks) for mode, chunks in modes.items()}
+        elif key == "truth_diagnostics":
+            result[key] = {}
+            for field in DIAGNOSTIC_FIELDS:
+                known = next((value[field] for value in values if field in value), None)
+                if known is None:
+                    continue
+                fill = torch.nan if known.is_floating_point() else 0
+                result[key][field] = torch.cat([
+                    value[field] if field in value else torch.full(
+                        (len(part["truth_flags"]), *known.shape[1:]), fill, dtype=known.dtype)
+                    for part, value in zip(parts, values, strict=True)
+                ])
+        elif key == "passing_tables":
+            result[key] = _table_batch([value for value in values if value])
         elif key == "truth_trim_speed_m_s":
             known = next((value for value in values if value is not None), None)
             result[key] = None if known is None else torch.cat([
@@ -180,6 +205,8 @@ def save_confirmed(path, bank, data, order, summary, input_digest):
     result = dict(bank)
     for key in ("design_hash", "layout_family"):
         result[key] = [bank[key][i] for i in rows]
+    # Shards hold tables in acceptance order; the published artifact follows source order.
+    table_index = accepted.long().cumsum(0)[take] - 1
     result.update(
         raw=bank["raw"][rows],
         gate_flags={key: value[rows] for key, value in bank["gate_flags"].items()},
@@ -187,6 +214,9 @@ def save_confirmed(path, bank, data, order, summary, input_digest):
         truth_trim_speed_m_s=data["truth_trim_speed_m_s"][take],
         truth_tier2_modes={key: value[take] for key, value in data["truth_tier2_modes"].items()},
         truth_generator_flags=data["generator_flags"][take],
+        diagnostics={key: value[rows] for key, value in bank.get("diagnostics", {}).items()},
+        truth_diagnostics={key: value[take] for key, value in data["truth_diagnostics"].items()},
+        truth_tables={key: value[table_index] for key, value in data["passing_tables"].items()},
         rows_checked=len(order),
         complete=len(order) == len(bank["raw"]),
         truth={"source_sha256": input_digest, "generator_version": schema.GENERATOR_VERSION,
@@ -208,11 +238,6 @@ def load_progress(work, bank_identity, source_size):
     shards = sorted(work.glob("rows-*.pt"))
     if manifest.exists():
         previous = json.loads(manifest.read_text())
-        if previous.get("workflow_sha256") == LEGACY_WORKFLOW_SHA256:
-            del previous["workflow_sha256"]
-            for key in ("sampling_seed", "sample_per_family", "batch_size"):
-                previous.pop(key, None)
-            previous["audit_version"] = 1
         if previous != identity:
             raise ValueError(f"{manifest} describes incompatible per-row results")
     elif shards:
@@ -238,6 +263,7 @@ def publish(path, work, bank, parts, rows, input_digest):
     data = merge(parts)
     summary = summarize(data, [bank["layout_family"][i] for i in rows], range(len(rows)))
     kept = save_confirmed(path, bank, data, rows, summary, input_digest)
+    write_summary(work / "progress.json", summary)
     if len(rows) == len(bank["raw"]):
         write_summary(work / "full.json", summary)
         if not kept:
@@ -245,13 +271,13 @@ def publish(path, work, bank, parts, rows, input_digest):
     return kept
 
 
-def confirm(args, builder, truth_builder, checkpoint_digest, trust_digest, pool):
+def confirm(args, builder, truth_builder, checkpoint_digest, trust_digest, cache, pool):
     bank = torch.load(args.bank, map_location="cpu", weights_only=True)
     input_digest = sha256(args.bank)
     if (tuple(bank["raw_fields"]) != tuple(RAW_FIELDS) or bank["checkpoint_sha256"] != checkpoint_digest
             or bank["trust_region_sha256"] != trust_digest or bank["dt_s"] != DT_S
-            or bank["rk4_limit"] != RK4_LIMIT):
-        raise ValueError("Bank schema, checkpoint, trust region or clock differs from this run")
+            or bank["rk4_limit"] != RK4_LIMIT or bank.get("gate_version") != GATE_VERSION):
+        raise ValueError("Bank schema, checkpoint, trust region, gate version or clock differs from this run")
     families = bank["layout_family"]
     raw = bank["raw"]
     source_flags = torch.stack([bank["gate_flags"][gate] for gate in GATES], dim=1)
@@ -277,8 +303,8 @@ def confirm(args, builder, truth_builder, checkpoint_digest, trust_digest, pool)
             rows = pending[start:start + args.batch_size]
             shard = args.work / f"rows-{len(checked):08d}.pt"
             batch = raw[rows]
-            generated = pool.map(generate, batch.numpy(), chunksize=1)
-            data = evaluate(batch, generated, bank["rho"], builder, truth_builder,
+            records, cache_hits = cached_batch(batch, cache, pool)
+            data = evaluate(batch, records, cache_hits, bank["rho"], builder, truth_builder,
                             source_flags[rows, 1:], source_flags[rows, 0])
             write_bank({"rows": rows, "data": data}, shard)
             checked.extend(rows)
@@ -293,15 +319,18 @@ def confirm(args, builder, truth_builder, checkpoint_digest, trust_digest, pool)
             print(f"{done:,}/{total:,} designs checked{kept} in {perf_counter() - started:.1f}s",
                   flush=True)
 
-    check_rows(picked)
+    if args.out is None:
+        check_rows(picked)
+    else:
+        # Gate round-robin from the first shard, and cover the deterministic sample
+        # during that same pass for the audit report.
+        check_rows(round_robin_order(families, args.seed, args.defer_layout))
     positions = {row: i for i, row in enumerate(checked)}
     write_summary(args.work / "sample.json",
                   summarize(merge(parts), [families[i] for i in checked], [positions[i] for i in picked]))
-    if args.out is not None:
-        check_rows(round_robin_order(families, args.seed, args.defer_layout))
 
 
-def gallery(args, builder, truth_builder, pool):
+def gallery(args, builder, truth_builder, cache, pool):
     import pyarrow.parquet as pq
 
     profile = pq.ParquetFile(args.gallery_profile)
@@ -312,17 +341,17 @@ def gallery(args, builder, truth_builder, pool):
                  payload_x=float(metadata[b"fresh_payload_x_m"]))
     if design_hash(raw) != ["160aa490c23afc40"]:
         raise ValueError("Fresh Sobol row does not match the gallery's Highest endurance design hash")
-    generated = pool.map(generate, raw)
+    records, cache_hits = cached_batch(torch.from_numpy(raw), cache, pool)
     predicted = builder.build(raw, rho=args.gallery_rho, with_controller=True, with_step_test=True)
     flags = gate_flags(predicted).cpu()
-    data = evaluate(torch.from_numpy(raw), generated, args.gallery_rho, builder, truth_builder,
+    data = evaluate(torch.from_numpy(raw), records, cache_hits, args.gallery_rho, builder, truth_builder,
                     flags[:, 1:], flags[:, 0])
     report = {
         "design_hash": "160aa490c23afc40", "rho": args.gallery_rho,
         "surrogate": dict(zip(GATES, flags[0].tolist(), strict=True)),
         "truth": dict(zip(DECK_GATES, data["truth_flags"][0].tolist(), strict=True)),
         "fin_count": int(raw[0, FIELD_INDEX["fin_count"]]),
-        "generator_flags": generated[0][0]["flags"] if generated[0][0] is not None else generated[0][1],
+        "generator_flags": records[0].get("flags", records[0].get("error")),
     }
     args.work.mkdir(parents=True, exist_ok=True)
     write_summary(args.work / "gallery.json", report)
@@ -340,6 +369,7 @@ def main():
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--checkpoint", type=Path, default=DEFAULT_CHECKPOINT)
     parser.add_argument("--trust-region", type=Path, default=DEFAULT_TRUST_REGION)
+    parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE)
     parser.add_argument("--workers", type=int, default=32, help="Truth workers, matching aether's 32 cores")
     parser.add_argument("--seed", type=int, default=0, help="Reproducible audit selection")
     parser.add_argument("--sample-per-family", type=int, default=50, help="Job D random audit size per layout")
@@ -353,14 +383,15 @@ def main():
         parser.error("Gallery mode requires --gallery-rho and does not take --out")
     if args.out is not None and args.out.resolve() == args.bank.resolve():
         parser.error("--out must differ from the source --bank")
+    cache = _cache_path(args.cache_dir)
     # Workers only call the CPU generator. Start them before initializing CUDA.
     with get_context("spawn").Pool(args.workers) as pool:
         builder, checkpoint_digest, trust_digest = load_builder(args)
         truth_builder = DeckBuilder(None, device=builder.device)
         if args.bank is not None:
-            confirm(args, builder, truth_builder, checkpoint_digest, trust_digest, pool)
+            confirm(args, builder, truth_builder, checkpoint_digest, trust_digest, cache, pool)
         else:
-            gallery(args, builder, truth_builder, pool)
+            gallery(args, builder, truth_builder, cache, pool)
 
 
 if __name__ == "__main__":

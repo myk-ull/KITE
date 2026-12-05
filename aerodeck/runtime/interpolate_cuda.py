@@ -37,7 +37,8 @@ def _sample(table, axis0, axis1, axis2, query0, query1, query2, result, flags,
     alive = q < nquery
     design = q // per_design
     grouped = design * channels + q % channels
-    table_start = grouped * d0 * d1 * d2 * nc + coeff
+    # The resident table can exceed 2**31 elements in a large simulator batch.
+    table_start = grouped.to(tl.int64) * d0 * d1 * d2 * nc + coeff
 
     index0, fraction0, bad0 = _bracket(axis0, tl.load(query0 + q, alive, 0), d0, steps0)
     index1, fraction1, bad1 = _bracket(axis1, tl.load(query1 + q, alive, 0), d1, steps1)

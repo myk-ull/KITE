@@ -1,5 +1,70 @@
 # Fixed-wing bank truth check
 
+## Continuation gate
+
+MIL-F-8785C §3.1.7, Table I gives **“1.4 Vₛ”** in the Category B **Descent (D)** row under minimum
+operating airspeed. The simulator uses that row for its project stall multiplier. Category B
+Cruise uses `V_range` and Category B Loiter uses `0.85 V_end`. Section 3.1.8.1 defines maximum
+service speed. Airleague's `V_omax` comes from the full-thrust continuation endpoint per
+plan-aerodeck §9.1. [MIL-F-8785C Revision C, Table I](https://www.abbottaerospace.com/downloads/mil-f-8785c-flying-qualities-of-piloted-airplanes/?ind=1506521340699&wpdmdl=39986#page=7) · [DLA record](https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=7180)
+
+The envelope uses zero-sideslip, wings-level longitudinal continuation. The probes are warm-started
+from that branch and checked against all six normalized force and moment residuals. The full probe
+trim lets the lateral controls, bank and sideslip balance the lateral residuals and propeller
+reaction torque. The attached-flow cutoff uses the table's neutral-control, zero-sideslip CL peak
+at the queried speed. The 30 s RK4 check holds each probe's trim reference with the deck's LQR. The
+legacy step telemetry is computed separately.
+
+The powertrain can deliver its maximum thrust across several neighboring throttle commands because
+the catalogue bounds limit current, voltage or RPM. Trim solves for delivered thrust and maps it
+to a hardware throttle command at each speed. Full thrust evaluates at command 1.0. This retains
+a Newton derivative at the flat parts of the throttle map.
+
+**OPEN** Top probe spacing defaults to 10% of the distance from `V_omax` to the geometric
+midpoint until the sim defines command increments. Continuation granularity also awaits calibration.
+`EnvelopeConfig` uses 25 initial samples over the shared speed grid and 10 bisections per
+transition. The choice of Category B phase for a generic operating envelope is also open. This
+implementation uses the Descent row.
+
+<!-- job-m-results-start -->
+The surrogate comparison re-gates each map's existing rows at its stored density. The truth columns show joint passes over checked rows. Legacy and new truth snapshots cover different subsets, so their rates describe their respective audited cohorts. Both new audits finished and published their complete banks.
+
+| Layout | Site surrogate before → after | Site truth before → after | Sea-level surrogate before → after | Sea-level truth before → after |
+| --- | ---: | ---: | ---: | ---: |
+| canard | 523 → 0 | 0/50 → 0/0 | 547 → 0 | 0/50 → 0/0 |
+| conventional | 2,744 → 2 | 94/2,088 → 0/2 | 9,145 → 102 | 36/50 → 2/102 |
+| tailless | 5,023 → 1,372 | 1,125/2,225 → 45/1,372 | 8,499 → 1,465 | 350/1,448 → 14/1,465 |
+| tandem | 550 → 395 | 8/550 → 66/395 | 7,966 → 409 | 33/88 → 21/409 |
+| twin-fin | 1,172 → 84 | 0/1,172 → 0/84 | 4,151 → 622 | 18/50 → 124/622 |
+| v-tail | 6,967 → 0 | 0/359 → 0/0 | 11,209 → 0 | 90/2,198 → 0/0 |
+| **Total** | **16,979 → 1,853** | **1,227/6,444 → 111/1,853** | **41,517 → 2,598** | **527/3,884 → 161/2,598** |
+
+The site surrogate re-gate took 183.5 s on the Mac CPU. The sea-level surrogate re-gate took 253.0 s on aether's RTX 3090.
+The retained surrogate rows include one site design and eight sea-level designs that failed the legacy step diagnostics.
+
+The site truth audit completed in 520.6 s. Rebuilding one confirmed tandem and one confirmed tailless row on the Mac CPU preserved both Tier 1 passes. The largest normalized probe force and moment residuals in that replay were each approximately 1.2e-7. The current simulator loader admitted 105 of the 111 site rows on the Mac. Six tandem rows failed its CPU Tier 1 recheck. Three hit an upward no-equilibrium stop on the Mac and three failed to converge at one probe. The one-lane demo ended at 5.06 s.
+
+| Stop reason | Site surrogate up / down | Site truth up / down | Sea-level surrogate up / down | Sea-level truth up / down |
+| --- | ---: | ---: | ---: | ---: |
+| Thrust | 8,270 / 2,577 | 1,558 / 4 | 27,742 / 16,571 | 2,467 / 352 |
+| Pitch control | 331 / 650 | 17 / 58 | 722 / 886 | 14 / 30 |
+| Attached flow | 8 / 26 | 0 / 10 | 23 / 106 | 0 / 18 |
+| No equilibrium found | 712 / 1,936 | 278 / 402 | 1,082 / 2,468 | 117 / 533 |
+| Table edge | 0 / 4,132 | 0 / 1,379 | 192 / 9,730 | 0 / 1,665 |
+| Unevaluated | 7,658 / 7,658 | 0 / 0 | 11,756 / 11,756 | 0 / 0 |
+
+Unevaluated surrogate rows failed layout, trust or geometry screening before trim. A lower thrust stop or a table edge leaves the stall speed unmeasured. Stops at the upper table edge leave the thrust endpoint unmeasured.
+
+Job H's aether run was stopped after 6,444 site checks. Its decision shards were preserved. They had no coefficient tables. Job M seeded the shared aether cache with 436 matching records from the Mac and reused tables saved by the initial Job M run. The two density audits share that cache and generate only cache misses.
+
+Site reused 314 cache records in the snapshot cohort.
+Sea level reused 192 cache records in the snapshot cohort.
+
+[Bank commands and pull instructions](README.md#truth-confirmation-on-aether)
+<!-- job-m-results-end -->
+
+## Historical measurements under the previous gate
+
 The bank draws from a trust-screened, adaptive search that expands around promising rows in each layout.
 The random held-out profile estimates baseline truth Tier 1 pass rates across random designs. It found
 0% for tailless and 0.5% for V-tail. The bank audit measures the share of
@@ -115,6 +180,5 @@ averaging 4.47 newly checked rows per second after reusing the initial 812.
 | **Total** | **16,979** | **3,116** | **416** |
 
 The Mac CPU loader restored the aerodynamic tables and admitted all 416 rows under the current trust
-and geometry gates. The snapshot has `complete: false`. Aether is still checking the remaining rows
-and publishing newer snapshots. [Pull instructions](README.md#truth-confirmation)
+and geometry gates. The snapshot has `complete: false`. This snapshot predates the Job M re-gate. [Current pull instructions](README.md#truth-confirmation-on-aether)
 <!-- bank-truth-full-end -->

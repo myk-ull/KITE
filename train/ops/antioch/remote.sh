@@ -51,7 +51,9 @@ PY
             set -- 16384 65536 262144 327680 393216 458752 524288 589824 655360 720896 786432
         fi
         echo "Site bank: $bank. AERODECK_NO_TRITON=${AERODECK_NO_TRITON:-0}. N: $*"
-        sha256sum "$bank" sim/bench.py fixedwing/pool.py aerodeck/runtime/{deck,interpolate,spectrum}.py
+        sha256sum "$bank" "$terrain" "$trust" sim/bench.py fixedwing/pool.py \
+            aerodeck/analytic/mass.py aerodeck/grammar/geometry.py \
+            aerodeck/runtime/{builder,deck,interpolate,interpolate_cuda,labels,spectrum,trust}.py
         python -u - "$bank" <<'PY'
 import sys
 
@@ -60,8 +62,16 @@ import torch
 bank = torch.load(sys.argv[1], map_location="cpu", weights_only=True)
 print(f"Bank source density {bank['rho']:g} kg/m³, rows before re-gating {len(bank['raw']):,}")
 PY
-        exec python -u -m sim.bench --device cuda --bank "$bank" --checkpoint "$checkpoint" \
-            --trust-region "$trust" --n "$@"
+        set -- --n "$@"
+        if [[ $bank == fixedwing/bank/bank_v0.pt ]]; then
+            # This runbook benchmarks the surrogate site bank under the §8.5 experiment opt-in.
+            config_file=$(mktemp)
+            trap 'rm -f "$config_file"' EXIT
+            printf '%s\n' '{"pool": {"allow_surrogate_decks": true}}' > "$config_file"
+            set -- --config "$config_file" "$@"
+        fi
+        python -u -m sim.bench --device cuda --bank "$bank" --checkpoint "$checkpoint" \
+            --trust-region "$trust" "$@"
         ;;
     *)
         echo "Usage: bash $0 prepare | benchmark [N ...]" >&2

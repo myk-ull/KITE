@@ -8,7 +8,7 @@ RUN uv venv --python 3.12 /opt/airleague \
 
 # Triton compiles its CUDA driver helper and launchers on first use.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends gcc libc6-dev \
+    && apt-get install -y --no-install-recommends gcc libc6-dev python3.12-dev \
     && rm -rf /var/lib/apt/lists/*
 
 ENV ANTIOCH_PROJECT_DIR=/workspace/project

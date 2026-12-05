@@ -1,107 +1,112 @@
-# Fixed-wing design bank
+# Fixed-wing design banks
 
-The Blue Mountains build for `bank_v0.pt` targets **1.1705 kg/m³**, the rounded ISA density at the shipped
-datum of **471.31 m**. `bank_v0_sealevel.pt` is built at **1.225 kg/m³** for flat terrain. By default the
-simulator loads `bank_v0_truth.pt` for Blue Mountains and `bank_v0_sealevel_truth.pt` for flat terrain.
-See the [terrain manifest](../../sim/terrain/blue_mountains.json), [SIM §6](../../docs/plan-sim.md#6-the-fixed-wing-requirement-2),
-and [truth audit](truth_check.md).
+The simulator selects a bank at the map datum's ISA density. The Blue Mountains datum is 471.31 m.
+The flat map uses sea-level density. [Terrain manifest](../../sim/terrain/blue_mountains.json) · [Simulator spec](../../docs/plan-sim.md#6-the-fixed-wing-requirement-2)
 
-## Surrogate banks
+| Map | Density (kg/m³) | Surrogate bank | Truth bank |
+| --- | ---: | --- | --- |
+| Blue Mountains | 1.1705 | `bank_v0.pt` | `bank_v0_truth.pt` |
+| Flat | 1.225 | `bank_v0_sealevel.pt` | `bank_v0_sealevel_truth.pt` |
 
-The builder draws the grammar seed bank and samples batches from the local and global phases. It also uses
-geometry-checked local perturbations around promising rows from each layout. Every accepted row passes
-calibrated surrogate trust, Tier 1 with the closed-loop step test, LQR, numerical validity, battery fit,
-balance, and the SIM §5 RK4 criterion `max(abs(eigenvalues)) * 0.01 <= 2.785`.
+`aerodeck-9.1-9.3` is the gate version. The surrogate bank applies geometry and the current trust
+region. Both decks must pass continuation-based Tier 1, LQR, numerical validity, battery fit,
+balance and the SIM §5 RK4 check. Tier 1 uses the three operating-envelope probes and a 30 s
+closed-loop reference flight from each probe. Legacy step-response measurements are in
+`diagnostics` and `truth_diagnostics`. [Gate specification](../../docs/plan-aerodeck.md#91-tier-1-envelope-v03-2026-12-05-replaces-the-trim-and-step-test-parts-of-tier-1) · [Measured counts and configuration](truth_check.md)
 
-Run from the repo root after `uv sync --extra aero --extra data --extra dev` and
-[checkpoint assembly](../../aerodeck/checkpoints/README.md).
+## Re-gate existing banks
 
-```bash
-uv run python -m fixedwing.bank.build --device cuda --rho 1.1705 --out fixedwing/bank/bank_v0.pt
-uv run python -m fixedwing.bank.build --device cuda --rho 1.225 --out fixedwing/bank/bank_v0_sealevel.pt
-uv run python -m fixedwing.bank.build --device cuda --rho 1.1705 --out fixedwing/bank/bank_v0.pt \
-  --fill-layouts-from fixedwing/bank/bank_v0_sealevel.pt
+From the repo root, install the extras with `uv sync --extra aero --extra data --extra dev` and
+assemble the [deployed checkpoint](../../aerodeck/checkpoints/README.md). Keep the original file
+as the `--regate-from` source and write the result to a separate path. Job M archived the original
+local files under `runs/job-m/legacy-*`. They are also in commit `f79233d`. The re-gate walks the original
+rows at their stored density and uses the active trust region, which permits conventional, tandem,
+twin-fin and tailless layouts.
+
+```sh
+OMP_NUM_THREADS=4 uv run python -m fixedwing.bank.build --device cpu --rho 1.1705 \
+  --batch-size 2048 --regate-from runs/job-m/legacy-bank_v0.pt --out runs/job-m/bank_v0.pt
+uv run python -m fixedwing.bank.build --device cuda --rho 1.225 \
+  --batch-size 4096 --regate-from runs/job-m/legacy-bank_v0_sealevel.pt --out runs/job-m/bank_v0_sealevel.pt
 ```
 
-The sampling budget is 600 seconds per density, checked between rounds. The optional pass for a missing layout
-re-gates donor designs at the receiving bank's density. Each file stores the sampling budget, realized
-counts, gate rates, input digests and ordered raw design fields.
+For a fresh candidate bank, omit `--regate-from`. The sampler draws the grammar seeds and local
+and global proposals. It also tries geometry-checked perturbations around promising members of
+each layout.
 
-<!-- bank-truth-counts-start -->
-| Layout | Blue Mountains | Sea level |
-| --- | ---: | ---: |
-| canard | 523 | 547 |
-| conventional | 2,744 | 9,145 |
-| tailless | 5,023 | 8,499 |
-| tandem | 550 | 7,966 |
-| twin-fin | 1,172 | 4,151 |
-| v-tail | 6,967 | 11,209 |
-| **Total** | **16,979** | **41,517** |
-<!-- bank-truth-counts-end -->
+## Truth confirmation on aether
 
-## Truth confirmation
+The Job M run uses `~/airleague-job-d` with source banks and audit state in `runs/job-m`.
+It shares one design-hash table cache across both maps. Cache entries and locks are scoped to
+the schema and truth generator versions. Keep the cache when restarting. Each density needs a
+separate `--work` directory. Job D's shards remain archived because they contain the old gate decisions.
+The sea-level job used fewer workers while the site audit ran. It resumed with 28 workers
+after the site finished and kept its lower CPU scheduling priority.
 
-On aether, use `PYTHONPATH="$PWD" ~/aerodeck-venv/bin/python` in place of `uv run python` and append
-`--checkpoint "$HOME/cfsim-aerodeck/data/bulk1/deploy-all.pt"` to the build and truth commands. Set one BLAS
-thread per truth worker before starting the job.
-
-Truth confirmation uses the trust-region JSON from the source bank's build. The shipped Job D
-source banks and the running aether job use the earlier all-layout region. The commands below
-extract that version from git. For a fresh bank built with the current region, omit
-`--trust-region` to use the current file.
-
-```bash
-mkdir -p runs/bank-truth
-git show b43b0a9:aerodeck/validate/reports/production_v2/trust_region.json > runs/bank-truth/job-d-trust.json
-export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
-uv run python -m fixedwing.bank.truth --device cuda --workers 32 \
-  --bank fixedwing/bank/bank_v0.pt --out fixedwing/bank/bank_v0_truth.pt --work runs/bank-truth/site \
-  --trust-region runs/bank-truth/job-d-trust.json --defer-layout canard --defer-layout v-tail
-uv run python -m fixedwing.bank.truth --device cuda --workers 32 \
-  --bank fixedwing/bank/bank_v0_sealevel.pt --out fixedwing/bank/bank_v0_sealevel_truth.pt --work runs/bank-truth/sea \
-  --trust-region runs/bank-truth/job-d-trust.json
+```sh
+cd ~/airleague-job-d
+export PYTHONPATH="$PWD" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+checkpoint="$HOME/cfsim-aerodeck/data/bulk1/deploy-all.pt"
+nohup ~/aerodeck-venv/bin/python -m fixedwing.bank.truth --device cuda --workers 24 \
+  --bank runs/job-m/bank_v0.pt --out runs/job-m/bank_v0_truth.pt --work runs/job-m/site-audit \
+  --checkpoint "$checkpoint" --trust-region runs/job-m/trust_region.json \
+  > runs/job-m/site-truth.log 2>&1 </dev/null &
+nohup nice -n 10 ~/aerodeck-venv/bin/python -m fixedwing.bank.truth --device cuda --workers 16 \
+  --bank runs/job-m/bank_v0_sealevel.pt --out runs/job-m/bank_v0_sealevel_truth.pt --work runs/job-m/sea-audit \
+  --checkpoint "$checkpoint" --trust-region runs/job-m/trust_region.json \
+  > runs/job-m/sea-truth.log 2>&1 </dev/null &
 ```
 
-Each command runs its deterministic family sample first and writes `sample.json` in the work directory.
-Omit `--out` to run just that sample. Full confirmation shuffles each layout with seed 0 by default and
-visits the layouts round-robin, skipping rows already checked. Each `--defer-layout` moves that layout's
-remaining designs to a second round-robin pass. The site run defers canard and V-tail based on the
-[site and sea-level audits](truth_check.md#family-audit).
+Full confirmation shuffles each layout with seed 0 and checks them round-robin from the first
+shard. Each completed shard records its source row indices and the measured diagnostics. The
+publisher atomically replaces the current snapshot after every shard with retained rows.
+`progress.json` records per-layout counts and stop reasons, and `full.json` marks completion.
+Omit `--out` to check up to 50 deterministic sample rows per family. Give the sample-only workflow
+its own work directory when a full run is in progress. Resume an interrupted audit with the same
+source and work directory to reuse its completed shards.
 
-Each design is regenerated and checked at the bank's density. The surrogate bank supplies the trust
-decision. The command reuses completed shards from the same work directory, including Job D's shards.
-It publishes the first nonempty joint bank and atomically replaces it after each subsequent shard
-(256 checked designs by default). The per-row audit includes rejections, and `full.json` records
-family totals once every row has been checked.
+From the Mac, pull a later snapshot with the corresponding source bank. A running writer
+publishes each snapshot by atomic rename.
 
-The active site run on aether uses `~/airleague-job-d/runs/job-d/site-audit` and
-`--defer-layout canard --defer-layout v-tail`. From the repo root, pull its latest published snapshot
-and matching source bank with:
-
-```bash
-rsync -t aether:airleague-job-d/runs/job-d/bank_v0_truth.pt fixedwing/bank/bank_v0_truth.pt
-rsync --checksum aether:airleague-job-d/runs/job-d/bank_v0.pt fixedwing/bank/bank_v0.pt
+```sh
+rsync -t aether:airleague-job-d/runs/job-m/bank_v0.pt fixedwing/bank/bank_v0.pt
+rsync -t aether:airleague-job-d/runs/job-m/bank_v0_truth.pt fixedwing/bank/bank_v0_truth.pt
+rsync -t aether:airleague-job-d/runs/job-m/bank_v0_sealevel.pt fixedwing/bank/bank_v0_sealevel.pt
+rsync -t aether:airleague-job-d/runs/job-m/bank_v0_sealevel_truth.pt fixedwing/bank/bank_v0_sealevel_truth.pt
 ```
+
+## Inspect a density
+
+```sh
+uv run python -m aerodeck.validate.profiles --device cpu --rho 1.1705 --fresh 32 \
+  --checkpoint aerodeck/checkpoints/deploy-all.pt --out runs/job-m/profile-site
+uv run python -m aerodeck.validate.confirm --bank fixedwing/bank/bank_v0.pt \
+  --densities 1.1705 --workers 8 --out runs/job-m/site-selected.pt
+```
+
+The profile writes Parquet and Markdown. Confirmation writes a PyTorch artifact with per-density
+envelope diagnostics and per-probe solver and flight results.
 
 ## Artifact fields
 
 ```python
 bank = torch.load(path, map_location="cpu", weights_only=True)
-raw = bank["raw"]  # Float32 CPU tensor of shape (N, len(RAW_FIELDS)).
-rho = bank["rho"]  # kg/m³ at construction and gating.
+raw = bank["raw"]
+rho = bank["rho"]
 ```
 
-`design_hash`, `layout_family` and the Boolean tensors in `gate_flags` align with the raw rows.
-Truth artifacts also include aligned `truth_gate_flags`, `truth_generator_flags`, and
-`truth_trim_speed_m_s`. Each array in `truth_tier2_modes` maps those trim speeds to a MIL-F-8785C
-Class I, Category B level. It includes overall, short-period, Dutch-roll, roll, spiral, and coupled
-roll-spiral levels. A level of 0 means unavailable or outside Levels 1–3. The source bank digest and
-truth family totals are under `truth`. The `summary` field describes the source sampler.
-`rows_checked` counts all audited source rows, including failures. `complete` becomes true after every
-source row has been audited. The sim reads the retained raw rows from either a partial or a complete
-artifact. The [current loader](../README.md) restores regenerated tables in an offline subprocess
-on a cache miss and rechecks the rows using the active trust region and geometry rules.
+`design_hash`, `layout_family`, each `gate_flags` tensor and each `diagnostics` tensor align with
+`raw`. Envelope speeds `v_s`, `v_omin` and `v_omax` are in m/s. Stop codes are 0 for unevaluated,
+1 for thrust, 2 for pitch control, 3 for attached flow, 4 for no equilibrium and 5 for the table edge.
+An unknown speed is stored as NaN. `trim_solver_failed` and the flight and step fields align with
+the three probes.
 
-```bash
+Truth snapshots also include `truth_gate_flags`, `truth_diagnostics`, `truth_trim_speed_m_s`,
+`truth_generator_flags`, `truth_tier2_modes` and the regenerated `truth_tables`, all aligned with
+`raw`. `rows_checked` includes rejected source designs. `complete` becomes true after every source
+row has been audited. The truth bank embeds the flight tables for a partial or complete snapshot. The pool loader
+needs to use the required gate fields listed above. The `truth` field stores the source digest and per-layout counts.
+
+```sh
 uv run python -m sim.bench --device cpu --demo --n 1 --bank fixedwing/bank/bank_v0_truth.pt
 ```

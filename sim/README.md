@@ -15,20 +15,24 @@ From the repo root:
 ```bash
 uv sync --extra aero --extra data --extra dev
 cat aerodeck/checkpoints/deploy-all.pt.part-* > aerodeck/checkpoints/deploy-all.pt
-uv run python -m sim.bench --device cpu --flat --demo --n 3 --fallback-bank --log-dir runs/demo
-uv run python -m sim.bench --device cpu --fallback-bank
+uv run --no-sync python -m sim.bench --device cpu --demo --n 3 --log-dir runs/demo
+uv run --no-sync python -m sim.bench --device cpu
 ```
 
-The demo sends constant horizontal approach and pursuit Goals. The default bank path is
-`fixedwing/bank/bank_v0.pt`. `--fallback-bank` selects the portable single-design proposal so benchmark setup
-stays comparable across machines and independent of bank size. Both paths run the flight gates.
+The demo sends constant horizontal approach and pursuit Goals. The default Blue Mountains bank is
+`fixedwing/bank/bank_v0_truth.pt`. `--fallback-bank` selects the portable single-design proposal when
+`pool.allow_surrogate_decks` is enabled in `--config`. Both paths run the flight gates.
 
 On aether, from `~/airleague`:
 
 ```bash
+mkdir -p runs
+printf '%s\n' '{"pool": {"allow_surrogate_decks": true}}' > runs/sim-bench-surrogate.json
 PYTHONPATH="$PWD" ~/aerodeck-venv/bin/python -m sim.bench --device cuda --n 1024 4096 16384 \
-  --fallback-bank --checkpoint ~/cfsim-aerodeck/data/bulk1/deploy-all.pt
+  --config runs/sim-bench-surrogate.json --fallback-bank --checkpoint ~/cfsim-aerodeck/data/bulk1/deploy-all.pt
 ```
+
+Use the [Antioch runbook](../train/ops/antioch/README.md) for the Blue Mountains site-bank sweep on Blackwell.
 
 ## Public API
 
@@ -71,9 +75,11 @@ episode header and preserves the original episode times.
 
 ## Measured throughput
 
-Both hosts used PyTorch 2.15.0, the Blue Mountains terrain at a 471.31 m datum, LQR, the stub quad, the
-single-design fallback, automatic reset, and constant Goals. Timing covers 12 brain steps after three warmup
-steps, with logging disabled. The aggregate simulated rate counts only physics ticks actually advanced.
+The Mac and aether runs used PyTorch 2.15.0 and the single-design fallback. All runs used the Blue Mountains
+terrain at a 471.31 m datum, LQR, the stub quad, automatic reset, and constant Goals. Timing covers 12 brain
+steps after three warmup steps, with logging disabled. The aggregate simulated rate counts only physics
+ticks actually advanced. Both Antioch passes used the same 1,596 registered site-bank designs on PyTorch
+2.11.0+cu128. See the [Antioch runbook](../train/ops/antioch/README.md#paired-lookup-measurement).
 
 | Host | N | Env-steps/s | Simulated s/wall s | Peak CUDA allocated MiB |
 | --- | ---: | ---: | ---: | ---: |
@@ -83,6 +89,15 @@ steps, with logging disabled. The aggregate simulated rate counts only physics t
 | aether RTX 3090 | 1,024 | 6,476.1 | 647.6 | 287.6 |
 | aether RTX 3090, idle GPU with `torch.hypot` | 4,096 | 27,609.7 | 2,760.8 | 748.9 |
 | aether RTX 3090, idle GPU with `torch.hypot` | 16,384 | 110,017.1 | 11,001.2 | 2,633.3 |
+| Antioch RTX Pro 6000, Triton | 16,384 | 85,554.9 | 8,553.9 | 4,753.9 |
+| Antioch RTX Pro 6000, Triton | 65,536 | 325,070.7 | 32,501.1 | 17,973.5 |
+| Antioch RTX Pro 6000, Triton | 262,144 | 930,287.8 | 93,012.5 | 70,790.6 |
+| Antioch RTX Pro 6000, PyTorch lookup | 16,384 | 50,912.8 | 5,090.3 | 4,753.9 |
+| Antioch RTX Pro 6000, PyTorch lookup | 65,536 | 187,402.4 | 18,736.8 | 17,972.1 |
+| Antioch RTX Pro 6000, PyTorch lookup | 262,144 | 591,928.6 | 59,182.5 | 70,795.9 |
+
+Both Antioch sweeps reached a CUDA allocator OOM at 327,680 lanes. Each failed allocation requested
+36.78 GiB while the allocator held about 36.7 GiB of reserved, unallocated memory.
 
 The flat CPU demo at seed 0 recorded three tags at 6.49, 3.19, and 4.98 s. The 3.19 s episode replayed
 with the same outcome and bitwise-equal final fixed-wing position and velocity. A room-window export from a
