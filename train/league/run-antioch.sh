@@ -118,14 +118,17 @@ copy_to "$config" "$remote_out/geometry.json"
 copy_to "$g1" "$remote_out/g1_confirmation.jsonl"
 
 pilot=()
-if [[ -n "${AIRLEAGUE_PILOT_CHECKPOINT:-}" && -n "${AIRLEAGUE_PILOT_REPORTS:-}" ]]; then
+if [[ -n "${AIRLEAGUE_PILOT_CHECKPOINT:-}" ]]; then
     pilot_filename=$(basename "$AIRLEAGUE_PILOT_CHECKPOINT")
     remote mkdir -p "$remote_out/pilot/reports"
     copy_to "$AIRLEAGUE_PILOT_CHECKPOINT" "$remote_out/pilot/$pilot_filename"
-    for map in blue_mountains flat; do
-        copy_to "$AIRLEAGUE_PILOT_REPORTS/$map.json" "$remote_out/pilot/reports/$map.json"
-    done
-    pilot=(--pilot-checkpoint "$remote_out/pilot/$pilot_filename" --pilot-reports "$remote_out/pilot/reports")
+    pilot=(--pilot-checkpoint "$remote_out/pilot/$pilot_filename")
+    if [[ -n "${AIRLEAGUE_PILOT_REPORTS:-}" ]]; then
+        for map in blue_mountains flat; do
+            copy_to "$AIRLEAGUE_PILOT_REPORTS/$map.json" "$remote_out/pilot/reports/$map.json"
+        done
+        pilot+=(--pilot-reports "$remote_out/pilot/reports")
+    fi
 fi
 remote python -u -m train.league --device cuda --out "$remote_out" --config "$remote_out/geometry.json" \
     --g1-report "$remote_out/g1_confirmation.jsonl" --exchange ${pilot[@]+"${pilot[@]}"} "$@" \
