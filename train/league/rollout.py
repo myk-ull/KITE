@@ -21,6 +21,7 @@ class LeagueBatch:
         self.policy = policy
         self.opponents = opponents
         self.group_count = group_count
+        self.tally = None  # train.league.airframe.DesignTally when the airframe policy is on
         self.pilot = PilotMix(
             env.cfg, policy.pilot, reference, active=lambda: env.state.outcome == msg.ONGOING
         )
@@ -51,7 +52,10 @@ class LeagueBatch:
                 enemy_dist, _, opponent_memory[i] = opponent.brain.act(other.select(indices), opponent_memory[i])
                 other_goal.index_copy_(0, indices, enemy_dist.goal(enemy_dist.mode()))
             goals = (goal, other_goal) if self.side == 0 else (other_goal, goal)
+            rows_before = env.slots.row.clone() if self.tally is not None else None
             views, reward, done, info = env.step(*goals, shaping_scale=shaping)
+            if self.tally is not None:
+                self.tally.record(env.terrain.name, rows_before, done, info)
             reward = reward[:, self.side]
             if self.policy.pilot is not None:
                 pilot_inputs, delta, pilot_log_prob, reference_kl, magnitude = self.pilot.drain()

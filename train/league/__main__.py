@@ -174,6 +174,19 @@ def league(args, cfg, resources, brains, started, offset):
             for name, deck_pool, config in resources
         ])
 
+    airframe = None
+    if args.airframe_rl:
+        from .airframe import AirframeConfig, AirframePolicy
+        airframe = AirframePolicy(resources, AirframeConfig(population=args.airframe_population,
+                                                             sigma=args.airframe_sigma),
+                                  start_row=args.airframe_start_row, device=args.device, seed=args.seed + 7)
+        for side_batches in batches:
+            for batch in side_batches:
+                batch.tally = airframe.tally
+        print(f"Airframe policy on: {airframe.layout} from bank row {args.airframe_start_row}, "
+              f"{len(airframe.fields)} geometry fields", flush=True)
+        append_json(args.out / "airframe.jsonl", {"update": 0, **airframe.describe()})
+
     launch = perf_counter()
     update = 0
     # Widen the residual's authority when the fixed-wing learner's physical-failure rate at the current stage is no
@@ -186,6 +199,7 @@ def league(args, cfg, resources, brains, started, offset):
         fade = max(0.0, 1.0 - (wall - launch) / args.seconds)
         # A frozen side (not in --train-sides) keeps its weights and collects nothing (user, 2026-12-05: the cloned
         # fixed-wing degraded under RL; train the quad that flies on stage).
+        proposal = airframe.propose() if airframe is not None else None
         stats = [
             update_side(side_batches, optimizer, cfg.steps, fade, fade * cfg.delta_penalty, cfg.phase_a_kl)
             if side in args.train_sides else {"frozen": True, "maps": {}, "mean_reward": 0.0}
@@ -193,6 +207,11 @@ def league(args, cfg, resources, brains, started, offset):
         ]
         for result in stats:
             result.update(result.pop("optimizer", {}))
+        if airframe is not None:
+            step = airframe.update()
+            append_json(args.out / "airframe.jsonl", {"update": update, "proposal": proposal, **step,
+                                                       **airframe.describe()})
+            print(f"airframe {update}: {proposal} {step}", flush=True)
         rate = len(resources) * len(args.train_sides) * cfg.lanes * cfg.steps / (perf_counter() - wall)
         record = {
             "phase": "league", "update": update, "run_update": offset + update, "elapsed_s": perf_counter() - started,
@@ -271,6 +290,11 @@ def main():
     parser.add_argument("--exchange", action="store_true", help="atomically publish archives for periodic download")
     parser.add_argument("--train-sides", nargs="+", choices=SIDES, default=list(SIDES),
                         help="sides that learn in the league; others stay frozen at their BC weights")
+    parser.add_argument("--airframe-rl", action="store_true",
+                        help="train the fixed-wing's airframe geometry as a policy inside the league (user, 2026-12-05)")
+    parser.add_argument("--airframe-start-row", type=int, default=7, help="site truth bank row the airframe starts from")
+    parser.add_argument("--airframe-population", type=int, default=32)
+    parser.add_argument("--airframe-sigma", type=float, default=0.05)
     parser.add_argument("--residual-always", action="store_true",
                         help="train the phase-A residual jointly even if it missed its gate (user, 2026-12-05)")
     parser.add_argument("--skip-g3", action="store_true",
