@@ -155,6 +155,9 @@ class FlyWindow:
         self.emergency_button = self._button(flight, "Emergency", self._emergency, DANGER)
         self.emergency_button.pack(side="left")
 
+        self.path_button = self._button(left, "Preview flight path…", self._open_path, BUTTON)
+        self.path_button.pack(anchor="w", pady=(6, 0))
+
         manual = tk.LabelFrame(
             left,
             text="Manual",
@@ -429,6 +432,13 @@ class FlyWindow:
                 self._restore_home_wifi()
 
         self._run(disconnect)
+
+    def _open_path(self) -> None:
+        if __package__:
+            from .path_preview import open_path
+        else:
+            from path_preview import open_path
+        open_path(self.root)
 
     def _takeoff(self) -> None:
         self._run(self.flyer.takeoff)
