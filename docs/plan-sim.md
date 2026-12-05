@@ -16,6 +16,18 @@ Read with: [plan-tasks.md](plan-tasks.md) (A1–A11, P1–P6, section 4a), [plan
 `plan-intercept.md`. Ethan's two-Crazyflie game (cfsim repo, branch `origin/intercept/stage0`:
 `docs/intercept.md`, `cfsim/intercept_game.py`) is called **Stage 0** below.
 
+## 0. Build scope for v0 (user, 2026-12-05 11:30)
+
+This build is **just the simulator**: the world, the two vehicles, the API, logs and replays. Not in this build:
+rewards and shaping (section 10.4), game rules that restrict play (height bands, no-go zone, fouls: section 10.2
+rows `fw_band`, `quad_band`, `quad_nogo`, `quad_*_foul`), the freeze tests and goldens (section 13.2–13.3). The
+events module computes and reports the physical events (ground contact, structural, model exit, non-finite,
+battery) and the geometric ones (`reached`, `tagged`, `timeout`) and ends an episode on physical crashes and on
+`timeout`; whether `reached` / `tagged` end the episode is a config flag. Everything else in section 10 is written
+later as config, without changing the sim core. **No tests are written or run in this build** (user).
+
+Decided at the same time: S2 Blue Mountains, S6 end at once, S7 crash at limit load, S12 data in git (section 15).
+
 ## 1. What the sim is
 
 A batched, GPU-resident PyTorch environment. Each of N environments holds **one fixed-wing, one quad and one
@@ -598,21 +610,21 @@ If the 3090 target is missed, the levers in order: CUDA-graph capture of the 10-
 | # | Decision | Proposal | Source / reason |
 |---|---|---|---|
 | S1 | Tick rate | 100 Hz for both vehicles, brains at 10 Hz; 50 Hz fixed-wing only as a measured throughput fallback | Section 5 |
-| S2 | Location | Illawarra coastal plain under the escarpment; flat ground on day one | 8.5: flat footprint (relief < 15 m), real relief within reach, near sea level |
-| S3 | Elevation data | GA 5 m tile where it exists, else Copernicus GLO-30; flat fallback | 8.5 |
+| S2 | Location | **Decided (user, 11:30): Blue Mountains** (Katoomba / Jamison Valley area); the marker site inside it is chosen by the build tool (flattest footprint with the most relief within reach); flat ground stays as fallback | 8.5 |
+| S3 | Elevation data | Copernicus GLO-30 tile S34 E150 (public AWS open-data bucket) for v0; a GA 5 m tile later if one covers the site | 8.5 |
 | S4 | Start geometry (R0 range, h0, heading spread) | calibrated at G1 for 30–70 %; R0 > 145 m | S3 in plan-tasks (balance from start geometry only); quad box geometry |
 | S5 | t_max | the formula of 8.4 over the gated pool, no extra margin | physics of the slowest airframe |
-| S6 | Model-exit hold time | none: end the episode on the first tick outside the grid | any hold time would be invented |
-| S7 | Structural rule | crash at limit load +3.8 and at −1.52 | brief, O2, 14 CFR 23.337(a)(b). Alternative: ultimate 1.5 × limit (23.303) for the crash and limit as a logged event |
+| S6 | Model-exit hold time | **Decided (user): none**, the episode ends on the first tick outside the grid | any hold time would be invented |
+| S7 | Structural rule | **Decided (user): crash at limit load +3.8 and at −1.52** | O2, 14 CFR 23.337(a)(b) |
 | S8 | Battery voltage vs charge | nominal voltage throughout; log charge used | no discharge curve in the catalogue; aerodeck's assumption |
 | S9 | Motor lag | first-order with τ from the DC-motor model (rod inertia, estimate) | catalogue data + physics; the alternative is no lag |
 | S10 | What the fixed-wing sees of the quad; Tello-track delay | quad truth; no delay until T7 measures one | the fixed-wing brain never runs on stage; no corruption (agreed) |
 | S11 | Fixed-wing height band scope | only inside the room footprint + tag radius | it exists for stage separation (P2) |
-| S12 | Terrain files in git | allow small heightmaps (< 5 MB) in `sim/terrain/`, like cfsim's models | README rule 6 forbids data in git; frozen sims need the exact file |
+| S12 | Data in git | **Decided (user): everything needed to reproduce across dev machines goes in git**: heightmaps, terrain manifests, the deployed surrogate checkpoint (`aerodeck/checkpoints/`, done), the design bank the sim flies | overrides README rule 6 for these files |
 | S13 | Wind | off in v1.0 | aerodeck has none; adding it later is a version bump (Dryden, MIL-F-8785C, is the sourced model then) |
 | S14 | Time cost | total 0.2 per episode: c = 0.2 / t_max | `plan-intercept.md` ordering proof needs c·t_max < 0.5 |
 | S15 | Cross-device and convergence tolerance | 7.5 cm (1 % of the reach radius) on golden positions; same outcome | reach radius, P2 |
-| S16 | Powertrain density | pick a low site; else aerodeck adds `build(rho=)` | 6.6 |
+| S16 | Powertrain density | **Needed (S2 = Blue Mountains, ~1,000 m, ISA ρ ≈ 9 % low)**: aerodeck adds `DeckBuilder.build(..., rho=)` so the powertrain tables are built at the site density | 6.6 |
 | S17 | Quad fence judged on truth or estimate | truth (stricter than hardware), estimate in `outcome_est` | Stage 0 choice, keeps the exploit closed |
 | S18 | Quad model form and stub τ_v | stub τ_v from one cfsim TrackingExpert run; fitted v1 = per-axis ARX + saturation + estimate-error process | 7.3, 7.4 |
 | S19 | Gate failures at reset | raise by default; `fallback="bank"` marked per row for training | aerodeck `sample_trusted` semantics |
