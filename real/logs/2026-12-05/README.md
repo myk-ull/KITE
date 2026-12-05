@@ -4,7 +4,8 @@ Raw logs from `external/cfsim` mission control (`ui.server`, one Crazyflie 2.1 +
 `radio://0/80/2M/E7E7E7E701`). Each folder is one takeoff request: `meta.json` (settings, preflight, events,
 stats) and `flight.npz` (100 Hz telemetry: `log` columns 0–12 = x y z vx vy vz roll pitch yaw …, estimate in the
 takeoff frame; `target`; `action`; with `--log-flow`, `tel0_extra` = motion.squal, motion.shutter,
-motion.deltaX, motion.deltaY, range.zrange, pm.state, supervisor.info). Read with `numpy.load`.
+motion.deltaX, motion.deltaY, range.zrange, pm.state, supervisor.info). Read with `numpy.load`, or use the CSVs
+(column list: `../README.md`).
 
 All tracking numbers below are **by the drone's own estimate**; there is no ground truth (no mocap). The
 landing offsets were measured by hand from the takeoff mark.
@@ -20,6 +21,13 @@ landing offsets were measured by hand from the takeoff mark.
 | `20261205-123013_ui_expert-track` | expert | – | refused: battery too low |
 | `20261205-125827_ui_expert-track` | expert | 1.0 m | same path: median 5.6 cm, max 12.7 cm; drifted ~90 cm (62 fwd, 56 right) unseen during the slow landing |
 | `20261205-130804_ui_student` | MLP #2 | 1.0 m | same path: **median 5.4 cm, max 15 cm** (level with the expert); ~1.5 m unseen drift (120 fwd, 87 right), ~90 % during takeoff |
+| `20261205-132925_updown_1m_mlp2` | MLP #2 | – | refused: still on USB power (pm.state 2) and supervisor locked |
+| `20261205-133013_updown_1m_mlp2` | MLP #2 | 1.0 m | `deploy/fly.py` hover at (0, 0, 1) for 5 s, new takeoff (0.9 m in 1.8 s) and 2.5 s landing: hold median 5.6 cm; landed 40 cm back, 14 cm right (ground effect pushed it sideways in the last ~10 cm) |
+| `20261205-133940_updown_1m_cutoff` | MLP #2 | 1.0 m | same + motors cut at 8 cm (`--land-cutoff 0.08`): hold median 4.6 cm; landed 40 cm right, 0 cm fwd |
+| `20261205-140232_ui_student` | MLP #2 | 1.0 m | circle 0.6 m diameter @ 0.2 m/s: median 4.8 cm, max 11 cm (estimate); by eye the circle was only ~30 cm across |
+| `20261205-141023_ui_student` | MLP #2 | 1.0 m | circle 2 m @ 0.3 m/s ×2, fence 6×6 m: median 4.0 cm, max 13 cm; by eye ~1 m radius |
+| `20261205-141947_ui_student` | MLP #2 | 1.0 m | circle 2 m @ 0.5 m/s ×2: median 10.6 cm, max 20 cm, lag 0.16 s; **landed early by the safety layer** (radio dropout: telemetry 106 ms old > 100 ms, 7 link_slow warnings) mid-lap. Estimate says landed 109 cm right / 32 back, tape says 70 right / 40 back |
+| `20261205-142859_ui_student` | MLP #2 | 1.0 m | figure-8 3 × 1.5 m @ 0.5 m/s ×1: **median 9.8 cm, p90 15 cm, max 20 cm**; worst at the two tight ends (12.5 cm median), 6.3 cm on the straighter parts; tilt ≤ 8° |
 
 `handtests/`: no-motor Flow-deck checks (`tools.flow_handtest`, drone carried by hand: hold, 30 cm forward,
 30 cm left). `flow_handtest.json` at ~0.35 m; `_1m_a`, `_1m_b` (turned 45°) and `_1m_tape` (moved along a tape
@@ -36,5 +44,12 @@ measure) at ~0.7–1.0 m. In `_1m_tape` the moves were done one prompt early: re
    swings were the estimate, not the network; no retraining planned.
 4. **Takeoff and landing** are the weak spots: the default HL takeoff spends ~2.5 s below 0.6 m (0.4 m in 2 s,
    then hover) and the landing descends at 0.25 m/s; that is where the unseen 0.9–1.5 m drifts happened.
-   Next: `--takeoff-height 0.9 --takeoff-duration 1.8` and a faster landing.
+   **Fixed (now the cfsim default)**: takeoff 0.9 m in 1.8 s, 2.5 s landing, motors cut at 8 cm. Landing offsets
+   went from 0.9–1.5 m to ~0.4 m. Side effect: the cutoff locks the supervisor, so the drone must be power-cycled
+   (and the server restarted) after every flight.
 5. Calibrate's propeller test flags M1–M4 "vibrates too much" on every run; it never blocked a flight.
+6. **Speed**: MLP #2 tracks 0.2–0.3 m/s paths at ~4–5 cm and 0.5 m/s paths (its trained maximum) at ~10 cm
+   median, worst in tight turns. It chases the marker (current position + velocity); it never sees the path ahead.
+7. **Flow-deck scale is still open**: the hand test says ~1.9× long, the one measured landing (0.5 m/s circle)
+   ~1.4×, and the circles looked roughly right size by eye. Needs a measured flight before any correction.
+8. **Radio**: link_slow warnings on most flights from 14:10; one safety landing from a 106 ms telemetry gap.

@@ -1,0 +1,664 @@
+{
+ "name": "expert_hover",
+ "created": "2026-12-04T20:14:23.950253",
+ "ok": true,
+ "aborted": null,
+ "error": null,
+ "policy": {
+  "class": "PositionExpert",
+  "path": "runtime.expert.PositionExpert",
+  "meta": null
+ },
+ "policy_metadata": {
+  "metadata": {
+   "policy": "expert",
+   "firmware": "2026.08",
+   "cmd_hz": 100,
+   "gains": {
+    "pos_kp": [
+     2.0,
+     2.0,
+     2.0
+    ],
+    "pos_ki": [
+     0.0,
+     0.0,
+     0.5
+    ],
+    "pos_kd": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "pos_kff": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "vel_kp": [
+     25.0,
+     25.0,
+     25.0
+    ],
+    "vel_ki": [
+     1.0,
+     1.0,
+     15.0
+    ],
+    "vel_kd": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "vel_kff": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "xy_vel_max": 1.0,
+    "z_vel_max": 1.0,
+    "vel_max_overhead": 1.1,
+    "rp_limit": 20.0,
+    "rp_limit_overhead": 1.1,
+    "thrust_base": 41000.0,
+    "thrust_min": 20000.0,
+    "thrust_scale": 1000.0,
+    "i_limit": 5000.0,
+    "pos_i_limit": [
+     5000.0,
+     5000.0,
+     0.2
+    ],
+    "vel_i_limit": [
+     5000.0,
+     5000.0,
+     0.5
+    ],
+    "d_filter": true,
+    "d_cutoff": 20.0,
+    "yaw_kp": 3.0,
+    "yawrate_max": 90.0,
+    "yaw_target": 0.0,
+    "takeoff_z": 0.15
+   }
+  },
+  "source": "policy.metadata",
+  "problems": [],
+  "decision": "ok",
+  "rate_hz": 100.0,
+  "expect_firmware": "2026.08",
+  "firmware_source": "policy.metadata",
+  "task_info": {
+   "task": "fly_to",
+   "obs_version": null,
+   "velocity_aware": false,
+   "max_target_speed": null,
+   "problems": []
+  }
+ },
+ "fallback": "PositionExpert",
+ "firmware_expected": "2026.08",
+ "firmware_source": "policy.metadata",
+ "links": [
+  {
+   "name": "cf0",
+   "uri": "radio://0/80/2M/E7E7E7E701",
+   "sent": {
+    "setpoint": 502,
+    "stop": 0,
+    "notify": 2,
+    "hl_takeoff": 1,
+    "hl_land": 1,
+    "estop": 0,
+    "unlock": 1
+   },
+   "describe": {
+    "sim": false,
+    "uri": "radio://0/80/2M/E7E7E7E701",
+    "log_period_ms": 10,
+    "blocks": [
+     [
+      "obs",
+      [
+       [
+        "stateEstimateZ.x",
+        "int16_t"
+       ],
+       [
+        "stateEstimateZ.y",
+        "int16_t"
+       ],
+       [
+        "stateEstimateZ.z",
+        "int16_t"
+       ],
+       [
+        "stateEstimateZ.vx",
+        "int16_t"
+       ],
+       [
+        "stateEstimateZ.vy",
+        "int16_t"
+       ],
+       [
+        "stateEstimateZ.vz",
+        "int16_t"
+       ],
+       [
+        "stateEstimate.roll",
+        "FP16"
+       ],
+       [
+        "stateEstimate.pitch",
+        "FP16"
+       ],
+       [
+        "stateEstimate.yaw",
+        "FP16"
+       ],
+       [
+        "gyro.x",
+        "FP16"
+       ],
+       [
+        "gyro.y",
+        "FP16"
+       ],
+       [
+        "gyro.z",
+        "FP16"
+       ],
+       [
+        "pm.vbatMV",
+        "uint16_t"
+       ]
+      ]
+     ],
+     [
+      "status",
+      [
+       [
+        "pm.state",
+        "int8_t"
+       ],
+       [
+        "supervisor.info",
+        "uint16_t"
+       ]
+      ]
+     ]
+    ],
+    "link_errors": [],
+    "lost": null,
+    "dropped_after_estop": 0,
+    "sender": {
+     "sent": 503,
+     "coalesced": 3,
+     "dropped": 0,
+     "max_send_s": 0.03674895805306733,
+     "slow_sends": 1,
+     "slow_examples": [
+      [
+       0.0367,
+       "setpoint"
+      ]
+     ]
+    },
+    "latency_p95_ms": 5.341470241546631,
+    "latency_source": "p95 of 10 pings in the window"
+   }
+  }
+ ],
+ "rate_hz": 100.0,
+ "takeoff": "hl",
+ "takeoff_height": 0.3,
+ "takeoff_duration": 2.0,
+ "settle_s": 1.0,
+ "flight_time_s": 5.0,
+ "land_duration": null,
+ "room": {
+  "x": [
+   -1.5,
+   1.5
+  ],
+  "y": [
+   -1.5,
+   1.5
+  ],
+  "height": 2.0,
+  "margin_xy": 0.5,
+  "margin_z": 0.5
+ },
+ "takeoff_xy": [
+  [
+   0.0,
+   0.0
+  ]
+ ],
+ "safety": {
+  "fence_lo": [
+   [
+    -1.0,
+    -1.0,
+    -1.0
+   ]
+  ],
+  "fence_hi": [
+   [
+    1.0,
+    1.0,
+    1.5
+   ]
+  ],
+  "takeoff_xy": [
+   [
+    0.0,
+    0.0
+   ]
+  ],
+  "max_tilt_deg": 45.0,
+  "warn_tilt_deg": 35.0,
+  "warn_tilt_s": 0.1,
+  "stale_s": 0.1,
+  "stale_hold_s": 0.0,
+  "max_sample_age_s": 0.04,
+  "max_transit_growth_s": 0.03,
+  "backlog_s": 0.2,
+  "min_vbat": 3.2,
+  "vbat_debounce_s": 1.0,
+  "battery_grace_s": 2.0,
+  "max_flight_s": 120.0,
+  "min_separation_m": 0.4,
+  "land_all_on_trigger": true,
+  "ignore_tilt_below_z": -1.0
+ },
+ "targets": [
+  [
+   0.0,
+   [
+    0.0,
+    0.0,
+    0.3
+   ]
+  ]
+ ],
+ "preflight": [
+  {
+   "name": "cf0",
+   "uri": "radio://0/80/2M/E7E7E7E701",
+   "ok": true,
+   "checks": [
+    {
+     "name": "firmware_tag",
+     "ok": true,
+     "value": "2026.08",
+     "expected": "2026.08",
+     "msg": "firmware '2026.08' -> cfsim '2026.08'",
+     "severity": "error"
+    },
+    {
+     "name": "firmware_modified",
+     "ok": true,
+     "value": 0,
+     "expected": 0,
+     "msg": "",
+     "severity": "warn"
+    },
+    {
+     "name": "flow_deck",
+     "ok": true,
+     "value": 1,
+     "expected": 1,
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "estimator",
+     "ok": true,
+     "value": 2,
+     "expected": 2,
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "controller",
+     "ok": true,
+     "value": 1,
+     "expected": 1,
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "pm_state",
+     "ok": true,
+     "value": 0,
+     "expected": 0,
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "battery",
+     "ok": true,
+     "value": 4.08,
+     "expected": ">= 3.8 V",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "supervisor",
+     "ok": true,
+     "value": {
+      "can_arm": false,
+      "armed": true,
+      "auto_arm": true,
+      "can_fly": true,
+      "flying": false,
+      "tumbled": false,
+      "locked": false,
+      "crashed": false,
+      "hl_active": false,
+      "hl_traj_finished": true,
+      "hl_disabled": false,
+      "deck_fault": false
+     },
+     "expected": "not locked/crashed/tumbled",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "supervisor_can_fly",
+     "ok": true,
+     "value": true,
+     "expected": true,
+     "msg": "",
+     "severity": "warn"
+    },
+    {
+     "name": "log_rate",
+     "ok": true,
+     "value": 99.9987459083902,
+     "expected": ">= 90 Hz",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "link_latency",
+     "ok": true,
+     "value": 5.341470241546631,
+     "expected": "<= 15.0 ms",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "link_latency_good",
+     "ok": true,
+     "value": 5.341470241546631,
+     "expected": "<= 8 ms",
+     "msg": "",
+     "severity": "warn"
+    },
+    {
+     "name": "flightmode",
+     "ok": true,
+     "value": null,
+     "expected": {
+      "flightmode.althold": 0,
+      "flightmode.poshold": 0,
+      "flightmode.posSet": 0,
+      "flightmode.yawMode": 2,
+      "flightmode.stabModeRoll": 1,
+      "flightmode.stabModePitch": 1,
+      "flightmode.stabModeYaw": 0,
+      "motorPowerSet.enable": 0
+     },
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "pid_gains",
+     "ok": true,
+     "value": null,
+     "expected": "2026.08 defaults",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "tumble_check",
+     "ok": true,
+     "value": 1,
+     "expected": 1,
+     "msg": "",
+     "severity": "warn"
+    },
+    {
+     "name": "sample_age",
+     "ok": true,
+     "value": {
+      "p50": 6.864395940056056,
+      "p95": 7.100546119045248
+     },
+     "expected": "p95 <= 40 ms",
+     "msg": "",
+     "severity": "error"
+    },
+    {
+     "name": "sample_age_student",
+     "ok": true,
+     "value": 6.864395940056056,
+     "expected": "p50 <= 20 ms",
+     "msg": "",
+     "severity": "warn"
+    }
+   ],
+   "readings": {
+    "firmware_tag": "2026.08",
+    "firmware_modified": 0,
+    "deck_bcFlow2": 1,
+    "estimator": 2,
+    "controller": 1,
+    "firmware_revision": [
+     1425219108,
+     14859
+    ],
+    "flightmode": {
+     "flightmode.althold": 0,
+     "flightmode.poshold": 0,
+     "flightmode.posSet": 0,
+     "flightmode.yawMode": 2,
+     "flightmode.stabModeRoll": 1,
+     "flightmode.stabModePitch": 1,
+     "flightmode.stabModeYaw": 0,
+     "motorPowerSet.enable": 0
+    },
+    "pid": {
+     "pid_attitude.roll_kp": 6,
+     "pid_attitude.roll_ki": 3,
+     "pid_attitude.roll_kd": 0,
+     "pid_attitude.pitch_kp": 6,
+     "pid_attitude.pitch_ki": 3,
+     "pid_attitude.pitch_kd": 0,
+     "pid_attitude.yaw_kp": 6,
+     "pid_attitude.yaw_ki": 1,
+     "pid_attitude.yaw_kd": 0.3499999940395355,
+     "pid_rate.roll_kp": 250,
+     "pid_rate.roll_ki": 500,
+     "pid_rate.roll_kd": 2.5,
+     "pid_rate.pitch_kp": 250,
+     "pid_rate.pitch_ki": 500,
+     "pid_rate.pitch_kd": 2.5,
+     "pid_rate.yaw_kp": 120,
+     "pid_rate.yaw_ki": 16.700000762939453,
+     "pid_rate.yaw_kd": 0
+    },
+    "tumble_check": 1,
+    "log_rate_hz": 99.9987459083902,
+    "sample_age_ms": {
+     "p50": 6.864395940056056,
+     "p95": 7.100546119045248
+    },
+    "vbat": 4.08,
+    "pm_state": 0,
+    "supervisor_info": 526,
+    "latency_p95_ms": 5.341470241546631
+   }
+  }
+ ],
+ "events": [
+  {
+   "t": 8.98731850006152,
+   "drone": -1,
+   "kind": "info",
+   "action": "hl_takeoff",
+   "reason": "HL takeoff to 0.3 m in 2.0 s"
+  },
+  {
+   "t": 11.987320707994513,
+   "drone": -1,
+   "kind": "info",
+   "action": "policy",
+   "reason": "handover to the policy for drones [0]"
+  },
+  {
+   "t": 14.25732162501663,
+   "drone": 0,
+   "kind": "link_slow",
+   "action": "none",
+   "reason": "a send has been blocking 29 ms (> 20 ms): radio not ACKing?"
+  },
+  {
+   "t": 16.997319916030392,
+   "drone": 0,
+   "kind": "info",
+   "action": "land",
+   "reason": "end of flight (5.0 s)"
+  }
+ ],
+ "stats": {
+  "steps": 1101,
+  "rate_hz": 100.0,
+  "overruns": 0,
+  "lateness_s": {
+   "p50": 4.0978193283081055e-08,
+   "p95": 1.2491364032030106e-07,
+   "p99": 3.6659184843301773e-06,
+   "p100": 0.0005046660080552101
+  },
+  "policy_dt_s": {
+   "p50": 0.00041912507731467485,
+   "p95": 0.0006524579366669059,
+   "p99": 0.0007217079401016235,
+   "p100": 0.0009118339512497187
+  },
+  "send_dt_s": {
+   "p50": 1.779093872755766e-05,
+   "p95": 2.675002906471491e-05,
+   "p99": 6.058404687792063e-05,
+   "p100": 0.00011733302380889654
+  },
+  "send_busy_s": {
+   "p50": 0.0,
+   "p95": 0.0,
+   "p99": 0.0,
+   "p100": 0.02908229106105864
+  },
+  "telemetry_age_s_policy": {
+   "p50": 0.0023375829914584756,
+   "p95": 0.00607358303386718,
+   "p99": 0.01225108397193253,
+   "p100": 0.046073167002759874
+  },
+  "sample_age_s_policy": {
+   "p50": 0.002869000001965105,
+   "p95": 0.011488582985521134,
+   "p99": 0.0423321249941182,
+   "p100": 0.06234441599804086
+  },
+  "sample_age_ground_s_policy": {
+   "p50": -0.001046208930119974,
+   "p95": 0.00895358308230243,
+   "p99": 0.03895487507816142,
+   "p100": 0.05896716608208408
+  },
+  "period_s": {
+   "p50": 0.010000000009313226,
+   "p95": 0.01000337500590831,
+   "p99": 0.010006049569929018,
+   "p100": 0.010735166957601905
+  },
+  "telemetry_samples": [
+   1102
+  ],
+  "telemetry_interval_s": [
+   {
+    "p50": 0.009999999999990905,
+    "p95": 0.009999999999990905,
+    "p99": 0.010000000000218279,
+    "p100": 0.010000000000218279
+   }
+  ]
+ },
+ "phases": [
+  "idle",
+  "hl_takeoff",
+  "policy",
+  "hold_level",
+  "hl_land",
+  "stopped",
+  "estopped",
+  "landed",
+  "lost"
+ ],
+ "final_phase": [
+  "landed"
+ ],
+ "extra_log_vars": [
+  [
+   "pm.state",
+   "supervisor.info"
+  ]
+ ],
+ "offset_ground_s": [
+  -1363.6556332500243
+ ],
+ "kill": {
+  "dispatch_t": null,
+  "reason": null,
+  "estop_sent_t": [
+   []
+  ]
+ },
+ "clock": "MonotonicClock",
+ "versions": {
+  "python": "3.12.15",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "numpy": "2.5.5",
+  "cflib": "0.1.34"
+ },
+ "argv": [
+  "/Users/ezo/cfsim/deploy/fly.py",
+  "--uris",
+  "radio://0/80/2M/E7E7E7E701",
+  "--takeoff-xy",
+  "0",
+  "0",
+  "--room",
+  "-1.5",
+  "1.5",
+  "-1.5",
+  "1.5",
+  "2.0",
+  "--margin",
+  "0.5",
+  "--policy",
+  "expert",
+  "--targets",
+  "hover",
+  "--height",
+  "0.3",
+  "--takeoff-height",
+  "0.3",
+  "--flight-time",
+  "5"
+ ],
+ "dry_run": false
+}
