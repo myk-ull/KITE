@@ -266,7 +266,12 @@ Pilot.act(slots, state, goal) -> controls           # (N, 6) rad surfaces + (N, 
   scheduled on airspeed between the deck's trim speeds (`deck.trim`), acting on the deviation of the 8-state local
   model (u, v, w, p, q, r, φ, θ) around the scheduled trim. Owner Michael; new code (not skysim's autopilot,
   plan-tasks S3).
-- `MLPPilot` (S3b) replaces it after training, with the same interface; frozen during self-play.
+- **Residual pilot (decided 2026-12-05, user; replaces the frozen MLP pilot of P6):** surfaces + throttle =
+  `LQRPilot(goal)` + δ, with δ from a small MLP at 100 Hz (inputs: state, Goal, design). δ starts at exactly zero, so
+  it flies as the LQR on day one. It is trained by the adversarial reward inside self-play once the brains are
+  competent (after G3), with a fading penalty on |δ|, and δ = 0 is the kill switch back to a known-good pilot. Its
+  authority (how far δ may move the surfaces) starts small and is widened if time allows, toward full surface
+  control (decision A4). Sources: residual policy learning (Silver et al. 2018; Johannink et al. 2019).
 - The fixed-wing Goal has no speed cap (A10); the pilot saturates at what the airframe can fly. Non-finite Goals
   are replaced by the last finite Goal and counted (monitor).
 

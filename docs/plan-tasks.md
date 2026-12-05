@@ -37,7 +37,7 @@ Status: **DONE** · **IN PROGRESS** · **TODO** · **DECIDE** (needs a decision 
 | P2 | Rules: tag 25 m horizontal (0.5 m room), reach 7.5 m horizontal, no-go zone round the marker for the quad, height bands (Tello ≥ 1.3 m, Crazyflie ≤ 1.0 m room) | plan-sim §10 |
 | P3 | Same brain architecture both sides, 10 Hz; GRU first, transformer if the GRU learns; ablate memory, context, rate | §4 policy lane |
 | P5 | Co-design: outer loop over design vectors inside the trust region; fitness from the game; winners confirmed with truth decks | §4 train lane |
-| P6 | **Both sides are two-tier: a 10 Hz brain outputs Goals (position + velocity); a frozen low level flies them.** Self-play trains the brains only | plan-sim §9 (the sim is built on it) |
+| P6 | **Both sides are two-tier: a 10 Hz brain outputs Goals (position + velocity); a frozen low level flies them.** Self-play trains the brains only | plan-sim §9 (the sim is built on it) **Amended (user, 13:00): the fixed-wing low level is LQR + a learned residual δ (plan-sim §6.7), trained by the adversarial reward after G3; δ = 0 falls back to the LQR.** |
 | S1–S19 | Simulator decisions; user-decided: S2 terrain = Blue Mountains (GLO-30), S6 episode ends on leaving the model's grid, S7 crash at limit load +3.8 g / −1.52 g, S12 reproducible data in git | plan-sim §0, §15 |
 | Q1 | Quad model = hybrid: MLP #2 ported exactly to PyTorch + reduced 100 Hz plant fitted from cfsim + ported Flow-deck estimate model with the real scale error | plan-quad §5 (other calls Q2–Q10: plan-quad §8) |
 
