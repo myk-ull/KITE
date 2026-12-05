@@ -30,6 +30,12 @@ aircraft's own envelope), never by batch statistics (so stage and sim normalise 
 | Within-tick history | the 10 telemetry samples since the last brain tick (100 Hz → 10 Hz), not just the last | runner telemetry stream | QuadModel per tick |
 | Other (fixed-wing) | position, velocity, acceleration, heading, bank | the Tello plan (`TelloTrack` source `plan` = the sim trajectory) | sim truth |
 | Game | marker, time left, own last guarded Goal, quad box and band, no-go radius | config | config |
+**Interface (agreed with the quad session):** `policy.observe` takes the runner's own records, identical in sim and
+on stage: `telemetry (N,13)` = the runner `log` row (est x/y/z m takeoff frame, vx/vy/vz, roll/pitch/yaw deg with the
+firmware's legacy pitch sign, gyro deg/s, vbat V), `last_action (N,4)` = the runner `action` record, `sample_age (N,)` s.
+In the sim these come from `QuadOut` (`telemetry_source` = "fitted" | "stub"; FittedQuad's age is its real 10 ms
+telemetry delay, runner measured p50 8.3 / p95 10.3 ms). Conversion to the game frame happens inside `observe` via
+`contracts.frames`, once.
 Excluded until the fitted QuadModel reproduces them faithfully: raw Flow-deck flow and quality, ToF range. A feature the
 sim cannot fake well is one the brain will lean on and lose on stage.
 
