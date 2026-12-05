@@ -10,7 +10,9 @@ class PoolConfig:
 
 @dataclass(frozen=True)
 class PilotConfig:
-    # OPEN: no source. Baseline guidance time constants pending teacher calibration.
+    # OPEN: no source. Historical baseline for comparison and unmodified pools.
     position_time_s: float = 8.0
     heading_time_s: float = 3.0
     climb_time_s: float = 8.0
+    # Beard & McLain (2012), pp. 96–97, give 5–10× between successive loops.
+    bandwidth_separation: float = 5.0
