@@ -2,6 +2,7 @@
 
 from .body import FixedWing, Flight
 from .config import PilotConfig, PoolConfig
+from .goal_limiter import limit_goal
 from .limits import LOAD_MAX, LOAD_MIN, MODEL_EXIT_NAMES, SPEED_MAX
 from .pilot import LQRPilot, Pilot
 from .pool import (
@@ -39,4 +40,5 @@ __all__ = [
     "PoolConfig",
     "ResidualConfig",
     "ResidualPilot",
+    "limit_goal",
 ]

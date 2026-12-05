@@ -6,9 +6,18 @@ from pathlib import Path
 
 import torch
 
-from contracts.api import extrapolate, game_goal_to_room, game_to_room, goal_guard, room_to_game
+from contracts.api import extrapolate, game_goal_to_room, game_to_room, goal_guard, room_to_game, room_velocity_to_game
 from contracts.api import messages as msg
-from fixedwing.api import GATE_NAMES, MODEL_EXIT_NAMES, DeckPool, DeckSlots, DesignRejected, FixedWing, LQRPilot
+from fixedwing.api import (
+    GATE_NAMES,
+    MODEL_EXIT_NAMES,
+    DeckPool,
+    DeckSlots,
+    DesignRejected,
+    FixedWing,
+    LQRPilot,
+    limit_goal,
+)
 from quadcopter.api import StubQuad
 
 from .config import SimConfig
@@ -81,7 +90,7 @@ class GameEnv:
         required = required_half_width(cfg, self.timeout_tick)
         if self.terrain.half_width_m < required:
             raise ValueError(f"terrain half-width {self.terrain.half_width_m:g} m cannot cover {required:g} m")
-        self.slots = DeckSlots(self.pool, n)
+        self.slots = DeckSlots(self.pool, n, goal_load_fraction=cfg.load_reserve_fraction if cfg.goal_safety else None)
         self.fw = FixedWing(self.slots, self.device, terrain=self.terrain, density=rho, dt=cfg.clock.dt)
         # Marker sphere height band, resolved once (plan-sim §8.4).
         self._marker_band = marker_height_band(cfg, self.terrain, self.pool)
@@ -110,6 +119,7 @@ class GameEnv:
         self.state = GameState(
             env, starts - 1, zeros, marker, zeros, zeros, zeros, zeros, zeros.bool(), flags, goal, goal, goal, goal
         )
+        self._fw_raw = goal
         self.monitors = Monitors(cfg.clock, position[:, 0])
         self.events = torch.zeros((n, len(msg.EVENT_NAMES)), dtype=torch.bool, device=self.device)
         self.reward = position.new_zeros((n, 2))
@@ -227,6 +237,7 @@ class GameEnv:
         state.outcome_est = torch.where(mask, msg.ONGOING, state.outcome_est)
         self.events = torch.where(mask[:, None], False, self.events)
         state.fw_goal = torch.where(mask[:, None], torch.cat((fw.pos, fw.vel), -1), state.fw_goal)
+        self._fw_raw = torch.where(mask[:, None], state.fw_goal, self._fw_raw)
         hover = torch.cat((self._quad_out.est_pos, torch.zeros_like(self._quad_out.est_vel)), -1)
         state.quad_raw = torch.where(mask[:, None], hover, state.quad_raw)
         guarded = goal_guard(hover, self._quad_out.est_pos, room=self.cfg.world.room)
@@ -242,6 +253,24 @@ class GameEnv:
             raise ValueError("goals must have shape (N, 6)")
         return goal
 
+    def _guard_quad(self, goal):
+        cfg, quad = self.cfg, self._quad_out
+        if not cfg.goal_safety:
+            return goal_guard(goal, quad.est_pos, cfg.clock.brain_dt, cfg.world.room)
+        velocity = quad.est_vel
+        displacement = None
+        telemetry = self._history.telemetry
+        if telemetry is not None:
+            valid = torch.isfinite(telemetry).all(-1, keepdim=True)
+            velocity = torch.where(valid, room_velocity_to_game(telemetry[:, 3:6]), velocity)
+            displacement = torch.where(valid, telemetry[:, :2], 0)
+        return goal_guard(
+            goal, quad.est_pos, cfg.clock.brain_dt, cfg.world.room,
+            estimate_vel=velocity, marker=self.state.marker,
+            no_go_radius_m=cfg.rules.start_nogo_m if cfg.rules.enforce_quad_nogo else 0.0,
+            flow_displacement_room=displacement,
+        )
+
     @torch.no_grad()
     def step(self, fw_goal, quad_goal, shaping_scale=1.0):
         if not self._ready:
@@ -255,12 +284,21 @@ class GameEnv:
         fw_input, quad_input = self._goal(fw_goal), self._goal(quad_goal)
         finite_fw = torch.isfinite(fw_input).all(-1)
         finite_quad = torch.isfinite(quad_input).all(-1)
-        state.fw_goal = torch.where((initially_live & finite_fw)[:, None], fw_input, state.fw_goal)
-        state.quad_raw = torch.where(initially_live[:, None], quad_input, state.quad_raw)
-        quad_out = self._quad_out
         cfg = self.cfg
         room = cfg.world.room
-        guarded = goal_guard(quad_input, quad_out.est_pos, cfg.clock.brain_dt, room)
+        self._fw_raw = torch.where(initially_live[:, None], fw_input, self._fw_raw)
+        if cfg.goal_safety:
+            request = torch.where(finite_fw[:, None], fw_input, state.fw_goal)
+            fw_input_guarded = limit_goal(
+                self.slots, self.fw.state, request, state.fw_goal, cfg.clock.brain_dt,
+                load_fraction=cfg.load_reserve_fraction, max_load=cfg.rules.max_load, pilot_cfg=cfg.pilot,
+            )
+        else:
+            fw_input_guarded = fw_input
+        state.fw_goal = torch.where((initially_live & finite_fw)[:, None], fw_input_guarded, state.fw_goal)
+        state.quad_raw = torch.where(initially_live[:, None], quad_input, state.quad_raw)
+        quad_out = self._quad_out
+        guarded = self._guard_quad(quad_input)
         expected_pos = quad_out.est_pos + quad_input[:, 3:] * cfg.clock.brain_dt
         clamped = ((guarded[:, :3] != expected_pos) | (guarded[:, 3:] != quad_input[:, 3:])).any(-1)
         self.monitors.guidance(initially_live, clamped, ~finite_fw, ~finite_quad)
@@ -291,7 +329,7 @@ class GameEnv:
             near = boundary_proximity(
                 fw, quad_out.truth_pos, state.marker, max_load=cfg.rules.max_load, min_load=cfg.rules.min_load,
                 ceiling_m=quad_ceiling, nogo_m=cfg.rules.start_nogo_m if cfg.rules.enforce_quad_nogo else 0.0,
-                brain_dt=cfg.clock.brain_dt,
+                brain_dt=cfg.clock.brain_dt, load_fraction=cfg.load_reserve_fraction,
             )
             boundary = torch.where(active[:, None], torch.maximum(boundary, near), boundary)
             state.outcome = torch.where(active, result.outcome, state.outcome)
@@ -352,10 +390,12 @@ class GameEnv:
         return views, self.reward.clone(), done, info
 
     def _views(self):
-        return raw_views(
+        views = raw_views(
             self.cfg, self.timeout_tick, self.state, self.fw.state, self._quad_out, self.slots, self.terrain,
             history=self._history,
         )
+        views["fixedwing"]["load_reserve_fraction"] = self.cfg.load_reserve_fraction
+        return views
 
     def _info(self, done, step_events):
         s, fw, q = self.state, self.fw.state, self._quad_out
@@ -395,6 +435,8 @@ class GameEnv:
             "quad_est": {"pos": q.est_pos, "vel": q.est_vel},
             "goals": {
                 "fw": s.fw_goal,
+                "fw_raw": self._fw_raw,
+                "fw_guarded": s.fw_goal,
                 "quad_raw": s.quad_raw,
                 "quad_guarded": s.quad_guarded,
                 "quad_target": s.quad_target,

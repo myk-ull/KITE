@@ -272,8 +272,18 @@ Pilot.act(slots, state, goal) -> controls           # (N, 6) rad surfaces + (N, 
   competent (after G3), with a fading penalty on |δ|, and δ = 0 is the kill switch back to a known-good pilot. Its
   authority (how far δ may move the surfaces) is widened in stages 5 % → 20 % → 50 % → **100 %** of each channel's
   travel (user, 13:20), each stage checked against the LQR baseline, so it ends with full surface control (A4). Sources: residual policy learning (Silver et al. 2018; Johannink et al. 2019).
-- The fixed-wing Goal has no speed cap (A10); the pilot saturates at what the airframe can fly. Non-finite Goals
-  are replaced by the last finite Goal and counted (monitor).
+- **S23 envelope limiter (10 Hz, upstream of every pilot):** limit the course and vertical-speed changes from
+  the preceding guarded Goal, initialized from the launch trim. At measured airspeed \(V\), the available load
+  is the smaller of the structural limit and the load that preserves the deck's operational stall margin.
+  With reserved load \(n_r\), the course rate is at most \(g\sqrt{n_r^2-1}/V\) and the vertical acceleration
+  is at most \(g(n_r-1)\). The fixed-wing teacher and load-proximity cost use the same reserve fraction.
+  Restrict the speed request to the deck's \(V_{omin}\ldots V_{omax}\) and slew toward it using the
+  propulsive authority around trim. Budget sideslip for course tracking and descent recovery against speed
+  headroom following [the waypoint diagnosis](../train/sanity/fwteacher.md). A position error beyond the
+  one-interval lead contributes to the request before the envelope limits. The bandwidth-tuned LQR filters
+  its course-rate feedforward at the deck's outer course bandwidth and constrains the combined turn request
+  to the remaining sideslip and load budget. Non-finite Goals hold the preceding guarded Goal and increment
+  the monitor.
 
 ## 7. The quad (requirement 3)
 
@@ -411,12 +421,19 @@ cannot show the ground the quad flew over. The build tool checks it and refuses 
 
 | Side | Brain (10 Hz) | Contract applied by the sim | Low level (100 Hz, frozen) |
 |---|---|---|---|
-| fixed-wing | `Goal` (pos, vel; game frame) | non-finite → last finite Goal (counted) | `Pilot.act` → surfaces + throttle → 6-DOF |
-| quad | `Goal` (pos, vel; game frame) | `contracts.goal_guard()`: velocity ≤ 25 m/s game (MLP #2's 0.5 m/s trained maximum ×50, A5), position integrated from the velocity starting at the quad's **estimate**, clamped to the quad box and band; then `contracts.extrapolate()` each tick (`pos += vel·dt`), then frames to room units | `QuadModel.step` |
+| fixed-wing | `Goal` (pos, vel; game frame) | Envelope limiter (§6.7) applied to each finite request | `Pilot.act` → surfaces + throttle → 6-DOF |
+| quad | `Goal` (pos, vel; game frame) | `contracts.goal_guard()`: limit speed to 25 m/s game (MLP #2's 0.5 m/s trained maximum ×50, A5), then apply the S23 reserves below. Integrate from the quad's **estimate**, clamp to the room box and band, and use `contracts.extrapolate()` each tick before converting to room units | `QuadModel.step` |
 
-`step(fw_goal, quad_goal)` holds both Goals for its 10 ticks. The sim calls exactly the contracts functions the
-real bridge calls (E3), so the quad sees the same target stream in both places. The raw and guarded quad Goals are
-both logged; the fraction of clamped Goals is a monitor.
+`step(fw_goal, quad_goal)` holds the fixed-wing reference for its 10 ticks and advances the guarded quad target.
+The quad guard reserves the no-go radius, the estimated position error, the Flow scale-error term, and travel at
+the Goal speed during the response interval. It accounts for inward motion and gives radial recovery priority.
+For vertical motion it budgets the remaining height above the physical floor or below the fence top, allowing for
+estimated position error and measured approach speed. The response interval is the fitted quad's pitch rise time
+plus one brain and one physics tick. The stage bridge supplies the same estimate inputs to `goal_guard()` and
+runs its independent S21 proximity interlock.
+
+Step diagnostics expose both sides' raw and guarded Goals. The quad's clamp fraction is a monitor.
+See [the S23 evaluation](../train/sanity/safety.md) for matched CPU runs and the Parquet logging handoff.
 
 ## 10. Rules, outcomes, rewards (requirement 7)
 
@@ -641,7 +658,7 @@ If the 3090 target is missed, the levers in order: CUDA-graph capture of the 10-
 | S20 | How the quad wins | **Decided (user, 2026-12-05): only a truth 3D sphere-sphere collision. The quad must track and physically hit the fixed-wing; no proximity, cylinder, tripwire or shaping term may give it a win. Fixed-wing crashes/fouls stay fixed-wing losses but are reported apart from hits.** | user; §10.2 |
 | S21 | Contact on stage | **Decided (user, 2026-12-05, amended): no contact on stage.** In the sim the quad wins only by a truth sphere-sphere collision (S20). On stage a mandatory proximity guard (`contracts/guard.py`, run by the stage bridge, not the policy) stops the quad (brake to hover, then land) when the predicted separation to the Tello falls under **0.5 m (user, real units; = 25 m in the ×50 game frame)**, to be checked against the stopping distance at its speed plus both vehicles' real radii plus the quad's measured position-estimate error (Crazyflie and Tello datasheets, runner telemetry p95); the guard firing scores the hit on stage. Plus prop guards, a person on the kill switch, geofence, people clear of the flight volume (owner Ethan) | user; plan-tello; plan-tasks E3 |
 | S22 | G1 start-balance gate | **Decided (user, 2026-12-05): report-only. Train on the current start geometry (§8.4 defaults); the quad stays the slight underdog (teacher vs teacher: quad hits 30–34 %, fixed-wing reaches 49–60 %).** | user; train/league/bars.md |
-| S23 | Safety layer under the brains | **Decided (user, 2026-12-05): the low level that every brain's Goal passes through enforces the safety limits** (fixed-wing envelope limiter before the LQR: course/climb rate within the load reserve, speed within V_omin..V_omax; quad goal_guard extended with the no-go ring hold and the fence/floor reserve). Cause: cloned brains copied the teachers at ~5 % RMS error and crashed themselves (fixed-wing 150/192 envelope/structural; quad 50–58/192 no-go). | user; league warm start G3 |
+| S23 | Safety layer under the brains | **Decided (user, 2026-12-05): the low level that every brain's Goal passes through enforces the safety limits.** The fixed-wing envelope limiter shares its load reserve with the teacher and soft guards. The quad guard accounts for response distance and Flow estimate error around the no-go ring, fence top and floor as described in §9. Cloned brains at roughly 5% bounded-action RMS had 150/192 fixed-wing envelope or structural failures and 50–58/192 quad no-go fouls. | user, league warm start G3, [safety evaluation](../train/sanity/safety.md) |
 
 ## 16. Requests to other owners
 

@@ -5,9 +5,9 @@ from math import ceil, isnan, sqrt
 
 import torch
 
-from contracts.api import LENGTH_SCALE, QUAD_GOAL_SPEED_MPS, messages as msg
+from contracts.api import LENGTH_SCALE, QUAD_GOAL_SPEED_MPS
+from contracts.api import messages as msg
 from fixedwing.api import SPEED_MAX
-
 
 TIME_COST = 0.2  # Plan-sim §10.4 / S14, total through the deadline.
 SHAPING_BUDGET = 0.1  # Plan-sim §10.4, per side and episode.
@@ -24,19 +24,16 @@ GRAVITY_MPS2 = 9.80665
 # + the brain interval, + MLP #2 mean estimate error (plan-quad §7.3, 0.13 room m).
 QUAD_RESPONSE_S = 0.33864099365472794
 QUAD_ESTIMATE_MARGIN_M = 0.13 * LENGTH_SCALE
-# OPEN (shared with policy.teachers.TeacherConfig.turn_load_fraction): the fixed-wing load cost starts at this
-# fraction of the structural range above (and below) 1 g.
-LOAD_ONSET_FRACTION = 0.5
 
 
-def boundary_proximity(fw, quad_pos, marker, *, max_load, min_load, ceiling_m, nogo_m, brain_dt):
+def boundary_proximity(fw, quad_pos, marker, *, max_load, min_load, ceiling_m, nogo_m, brain_dt, load_fraction):
     """Per side, how close each vehicle is to its nearest hard limit: 0 = clear, 1 = at the limit."""
     relu = torch.relu
     # Fixed-wing ground: onset at the tightest pull-up radius at its current speed within the structural limit.
     pull_up = fw.speed.square() / (GRAVITY_MPS2 * sqrt(max_load**2 - 1))
     ground = relu(1 - fw.agl / pull_up.clamp_min(1e-3))
-    onset_hi = 1 + LOAD_ONSET_FRACTION * (max_load - 1)
-    onset_lo = 1 + LOAD_ONSET_FRACTION * (min_load - 1)
+    onset_hi = 1 + load_fraction * (max_load - 1)
+    onset_lo = 1 + load_fraction * (min_load - 1)
     load = torch.maximum(relu((fw.load - onset_hi) / (max_load - onset_hi)),
                          relu((onset_lo - fw.load) / (onset_lo - min_load)))
     fw_near = torch.maximum(ground, load)

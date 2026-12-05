@@ -20,16 +20,14 @@ class TeacherConfig:
     quad_flow_scale_error: float = 0.08
     # Estimated response horizon, fitted_v1.plant.json pitch +10° p90 rise time.
     quad_response_s: float = 0.33864099365472794
-    # OPEN: no source. Reserve half of the available load increment above level trim.
-    turn_load_fraction: float = 0.5
 
     def __post_init__(self):
         if not isfinite(self.quad_response_s) or self.quad_response_s <= 0:
             raise ValueError("quad response time must be positive and finite")
         if not isfinite(self.quad_position_margin_m) or self.quad_position_margin_m < 0:
             raise ValueError("quad position margin must be nonnegative and finite")
-        if not 0 <= self.quad_flow_scale_error < 1 or not 0 <= self.turn_load_fraction <= 1:
-            raise ValueError("invalid Flow scale error or turn load fraction")
+        if not 0 <= self.quad_flow_scale_error < 1:
+            raise ValueError("invalid Flow scale error")
 
 
 @dataclass(frozen=True)
@@ -186,7 +184,7 @@ class FixedWingTeacher:
         caps = view["capability"]
         velocity = view["self"][:, 3:6]
         dt = tokens.goal_dt_s
-        reserve = self.config.turn_load_fraction
+        reserve = view["load_reserve_fraction"]
         airspeed = view["airspeed"]
         distance = to_marker[:, :2].norm(dim=-1)
         height = to_marker[:, 2]
@@ -269,7 +267,7 @@ class FixedWingTeacher:
         structural_load = torch.hypot(torch.ones_like(trim), trim.square() / (GRAVITY * limit_radius))
         speed_load = (trim / tokens.speed_min).square().clamp_min(1)
         turning_load = torch.lerp(torch.ones_like(trim), structural_load.minimum(speed_load),
-                                  self.config.turn_load_fraction)
+                                  view["load_reserve_fraction"])
         course_rate = GRAVITY * (turning_load.square() - 1).clamp_min(0).sqrt() / trim
 
         away = tokens.position - quad[:, :3]

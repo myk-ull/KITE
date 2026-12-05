@@ -10,7 +10,7 @@ from aerodeck.runtime.deck import GRAVITY
 from aerodeck.runtime.sim import to_local
 
 from .config import PilotConfig
-from .limits import LOAD_MAX
+from .limits import BETA_MAX, LOAD_MAX
 
 DEFAULT_PILOT_CONFIG = PilotConfig()
 # P3 and plan-sim §5 hold each brain Goal for one 10 Hz interval.
@@ -79,7 +79,7 @@ class LQRPilot:
         self.max_load = max_load
         self.bank_limit = acos(1 / max_load)  # Coordinated level turn, n = 1/cos(bank), §6.3.
         self.hash = sha256(repr((self.version, cfg, max_load, baseline)).encode()).hexdigest()
-        self._goal_xy = self._goal_age = self._goal_turn = None
+        self._goal_xy = self._goal_age = self._goal_turn = self._filtered_turn = None
 
     def reset(self, mask):
         if self.baseline:
@@ -88,8 +88,10 @@ class LQRPilot:
             self._goal_xy = torch.zeros((*mask.shape, 2), dtype=torch.float32, device=mask.device)
             self._goal_age = torch.zeros_like(mask, dtype=torch.int64)
             self._goal_turn = torch.zeros_like(mask, dtype=torch.float32)
+            self._filtered_turn = torch.zeros_like(self._goal_turn)
         self._goal_age.masked_fill_(mask, 0)
         self._goal_turn.masked_fill_(mask, 0)
+        self._filtered_turn.masked_fill_(mask, 0)
 
     def _goal_course_rate(self, desired_xy, dt):
         if self._goal_xy is None:
@@ -143,7 +145,24 @@ class LQRPilot:
             state.vel[:, 1] * desired_xy[:, 0] - state.vel[:, 0] * desired_xy[:, 1],
             (state.vel[:, :2] * desired_xy).sum(-1),
         )
-        turn_rate = course_rate * course_delta + self._goal_course_rate(goal[:, 3:5], slots.pool.dt)
+        goal_turn = self._goal_course_rate(goal[:, 3:5], slots.pool.dt)
+        turn_rate = course_rate * course_delta + goal_turn
+        load_fraction = slots.goal_load_fraction
+        if load_fraction is not None:
+            # The finite difference amplifies alternating 10 Hz requests
+            # into bank commands the roll loop cannot follow. Filter the
+            # feedforward at the outer course bandwidth and budget the
+            # combined rate against the remaining sideslip and lift.
+            if self._filtered_turn is not None:
+                blend = -torch.expm1(-course_rate * slots.pool.dt)
+                self._filtered_turn.copy_(torch.lerp(self._filtered_turn, goal_turn, blend))
+                turn_rate = course_rate * course_delta + self._filtered_turn
+            min_speed = slots.trim_speed[:, 0]
+            reserve = load_fraction * ((speed / min_speed).square().clamp(1, self.max_load) - 1)
+            turn_limit = GRAVITY * (reserve * (2 + reserve)).sqrt() / speed.clamp_min(min_speed)
+            slip_limit = course_rate * load_fraction * (BETA_MAX - state.beta.abs()).clamp_min(0)
+            turn_limit = turn_limit.minimum(slip_limit)
+            turn_rate = turn_rate.clamp(-turn_limit, turn_limit)
         bank = torch.atan(state.vel[:, :2].norm(dim=-1) * turn_rate / GRAVITY)
         climb = slots.best_climb_rate.nan_to_num(nan=0.0).clamp_min(0).minimum(speeds[:, -1])
         desired_z = (goal[:, 5] + displacement[:, 2] * height_rate).clamp(-climb, climb)

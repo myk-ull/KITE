@@ -407,6 +407,8 @@ class DeckPool:
             trim_state=deck.trim.state[keep],
             trim_controls=deck.trim.controls[keep],
             gain=deck.K[keep],
+            operational_speed_min=deck.descriptors["v_omin"][keep],
+            operational_speed_max=deck.descriptors["v_omax"][keep],
             best_climb_rate=deck.descriptors["best_climb_rate"][keep],
             capacity_ah=deck.power["limits"]["capacity_ah"][keep],
             motor_tau=_motor_tau(deck, deck._raw, self.builder.catalogue)[keep],
@@ -467,8 +469,9 @@ class DeckPool:
 class DeckSlots:
     """Device-local batched Deck with row buffers allocated once."""
 
-    def __init__(self, pool: DeckPool, n: int):
+    def __init__(self, pool: DeckPool, n: int, *, goal_load_fraction=None):
         self.pool = pool
+        self.goal_load_fraction = goal_load_fraction
         self.row = pool.bank[:1].expand(n).clone()
         self.deck = copy(pool._template)
         self.deck._indices = torch.arange(n, device=pool.device)

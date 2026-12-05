@@ -88,6 +88,10 @@ class SimConfig:
     pilot: PilotConfig = field(default_factory=PilotConfig)
     quad: StubQuadConfig = field(default_factory=StubQuadConfig)
     fallback: str = "error"  # S19, use "bank" to flag and replace rejected rows.
+    goal_safety: bool = True  # S23. Disable to replay pre-S23 flights.
+    # OPEN: no source. Half the load increment from level flight; shared
+    # by the fixed-wing reference guard, teacher and proximity cost.
+    load_reserve_fraction: float = 0.5
 
     @property
     def quad_start_bounds_m(self):
@@ -145,6 +149,8 @@ class SimConfig:
             raise ValueError("logging runs at either the brain clock or physics clock")
         if self.fallback not in ("error", "bank"):
             raise ValueError("fallback must be 'error' or 'bank'")
+        if not 0 < self.load_reserve_fraction < 1:
+            raise ValueError("load reserve fraction must be in (0, 1)")
 
 
 def config_dict(cfg):
@@ -152,11 +158,12 @@ def config_dict(cfg):
 
 
 def load_config(path):
-    return config_from_dict(json.loads(Path(path).read_text()), default_quad_nogo=True)
+    return config_from_dict(json.loads(Path(path).read_text()), default_quad_nogo=True, default_goal_safety=True)
 
 
-def config_from_dict(data, *, default_quad_nogo=False):
+def config_from_dict(data, *, default_quad_nogo=False, default_goal_safety=False):
     data = dict(data)
+    data.setdefault("goal_safety", default_goal_safety)
     # Historical episode manifests predate the field. Replay the old rules
     # when hydrating those snapshots. Fresh configuration defaults to on.
     rules = dict(data.get("rules", {}))
