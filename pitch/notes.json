@@ -9,15 +9,15 @@
   "title": "The stack is fragmented",
   "say": "Robotics is built in sequence. Hardware freezes the body, then ML trains a brain for whatever body it got. The pair is never optimised together."
  },
+ "slide-3": {
+  "time": "0:25\u20130:32",
+  "title": "Coshaping each other (the single loop)",
+  "say": "It should be one loop: software shapes the hardware, and the hardware shapes the software, at the same time. So why doesn't that exist?"
+ },
  "why-hard": {
-  "time": "0:25\u20130:45",
+  "time": "0:32\u20130:52",
   "title": "Why doesn't this exist already?",
   "say": "Three things block it. Hardware isn't parameterised, so you can't search a CAD file. There's no data for new geometry: a physics solver takes about four seconds per design. And policies need millions of flights with a checkable outcome, plus a way back to real hardware."
- },
- "slide-3": {
-  "time": "0:45\u20130:52",
-  "title": "Coshaping each other (the single loop)",
-  "say": "The fix is one loop: software shapes the hardware, and the hardware shapes the software, at the same time."
  },
  "what-we-built": {
   "time": "0:52\u20131:08",
