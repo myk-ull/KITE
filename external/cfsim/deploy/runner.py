@@ -91,6 +91,8 @@ SEND_SLOW_S = 0.020                # a send blocking longer than this is logged 
 CAN_FLY_BIT, HL_ACTIVE_BIT = 3, 8  # supervisor.info (supervisor.c L545-583)
 CAN_FLY_WAIT_S = 1.0               # the auto-arm cycle clears can-fly for ~120 ms every 30 s (audit-deploy m2)
 TAKEOFF_CHECK_S = 0.25             # HL takeoff accepted? (supervisor.info bit 8 in a status packet sent after it)
+LAND_CUTOFF_MIN, LAND_CUTOFF_MAX = 0.03, 0.15   # motor-cutoff height range [m]: never a drop from higher
+LAND_CUTOFF_LAG_S = 0.15          # after the HL land trajectory ends, before the motors go off
 HANDOVER_MIN_Z_FRAC = 0.5         # at handover z > 0.5 * takeoff_height ...
 HANDOVER_MAX_VZ = 0.2              # ... and |vz| < 0.2 m/s, else land (audit-deploy m2; needs settle >= ~0.5 s)
 ESTOP_JOIN_S = 0.02                # the loop waits at most this for the e-stop threads (a dead link may block)
@@ -337,7 +339,8 @@ class FlightRunner:
     def __init__(self, links, policy, targets, *, rate_hz: float = 100.0, safety: SafetyConfig | None = None,
                  room: RoomConfig | None = None, takeoff_xy=None, clock=None, name: str = "flight",
                  out_dir="flights", takeoff: str = "hl", takeoff_height: float = 0.4, takeoff_duration: float = 2.0,
-                 settle_s: float = 1.0, land_duration: float | None = None, flight_time_s: float = 12.0,
+                 settle_s: float = 1.0, land_duration: float | None = None, land_cutoff: float | None = None,
+                 flight_time_s: float = 12.0,
                  fallback="expert", metadata: dict | None = None, kill_switch=None, preflight: bool = True,
                  reset_estimator: bool = True, expect_firmware: str | None = None, verbose: bool = False,
                  tail_s: float = 0.5, stop_repeat_s: float = 1.0, switch_interval: float | None = 0.0005,
@@ -407,6 +410,11 @@ class FlightRunner:
         self.safety = safety
         self.monitor = SafetyMonitor(self.safety, self.n)
         self.land_duration = float(land_duration) if land_duration else None
+        # land_cutoff: HL-land to this height, then motors off (the drone drops the rest). Skips the last few cm
+        # where ground effect pushes the drone sideways and the Flow deck (min range ~0.1 m) cannot see it.
+        if land_cutoff is not None and not (LAND_CUTOFF_MIN <= float(land_cutoff) <= LAND_CUTOFF_MAX):
+            raise ValueError(f"land_cutoff must be within [{LAND_CUTOFF_MIN}, {LAND_CUTOFF_MAX}] m (got {land_cutoff})")
+        self.land_cutoff = float(land_cutoff) if land_cutoff is not None else None
         self.events: list[dict] = []
         self.preflight_results = []
         self.offset_ground = np.full(self.n, np.inf)
@@ -577,8 +585,12 @@ class FlightRunner:
         if ph in (HL_LAND, STOPPED, ESTOPPED, LANDED, IDLE, LOST):
             return
         d = self._land_time(z)
+        # cutoff only when clearly above it (a drone already that low lands normally to 0)
+        h = self.land_cutoff if (self.land_cutoff is not None and math.isfinite(z)
+                                 and z > self.land_cutoff + 0.05) else 0.0
         # land FIRST (planner plans from the current estimate), THEN relax the priority (commander.c L93-98)
-        self._do(i, "hl_land", d, 0.0)
+        self._do(i, "hl_land", d, h)
+        self.land_h[i] = h
         self._do(i, "notify_setpoint_stop")
         self.phase[i] = HL_LAND
         self.t_phase[i] = t
@@ -681,6 +693,8 @@ class FlightRunner:
         self.phase = [IDLE] * n
         self.t_phase = np.zeros(n)
         self.land_dur = np.zeros(n)
+        self.land_h = np.zeros(n)                       # HL land target height per drone (0 or land_cutoff)
+        self.t_cut = np.full(n, np.nan)                 # when the motors were cut at the end of a landing
         self.rows = {k: [] for k in ("t", "lateness", "policy_dt", "log", "t_rx", "t_fw", "age", "sample_age",
                                      "target", "target_vel", "action", "cmd", "phase", "send_dt", "send_busy",
                                      "sample_age_ground", "transit_excess")}
@@ -902,6 +916,16 @@ class FlightRunner:
                            if ages[i] > self.safety.stale_s else "hold-level period over")
                     self._event(t, i, "stale", LAND, why)
                     self._land(i, t, logs[i, 2])
+                elif (self.phase[i] == HL_LAND and self.land_h[i] > 0
+                      and (t - self.t_phase[i] >= self.land_dur[i] + LAND_CUTOFF_LAG_S         # trajectory over
+                           or (t - self.t_phase[i] >= 0.5 * self.land_dur[i]                 # or measured at the
+                               and math.isfinite(logs[i, 2]) and logs[i, 2] <= self.land_h[i] + 0.01))):  # height
+                    self._event(t, i, "info", "land_cutoff", f"motors off at {self.land_h[i]:.2f} m "
+                                f"(estimate z {logs[i, 2]:.2f} m)")
+                    self._do(i, "send_stop")
+                    self.t_cut[i] = t
+                    self.phase[i] = LANDED
+                    self.t_phase[i] = t
                 elif self.phase[i] == HL_LAND and t - self.t_phase[i] >= self.land_dur[i] + 0.5:
                     self.phase[i] = LANDED
                     self.t_phase[i] = t
@@ -971,6 +995,8 @@ class FlightRunner:
                     send_dt[i] = time.perf_counter() - ts
                 elif ph == STOPPED and t - self.t_phase[i] < self.stop_repeat_s:
                     self._do(i, "send_stop")
+                elif ph == LANDED and np.isfinite(self.t_cut[i]) and t - self.t_cut[i] < self.stop_repeat_s:
+                    self._do(i, "send_stop")                # motor cutoff: repeat like a stop
                 elif ph == ESTOPPED and estop_sends[i] < 5:
                     self._dispatch_estop([i])               # skipped while a previous one is still blocked
                     estop_sends[i] += 1
@@ -1090,7 +1116,7 @@ class FlightRunner:
                        "describe": L.describe() if hasattr(L, "describe") else None} for L in self.links],
             "rate_hz": self.rate_hz, "takeoff": self.takeoff, "takeoff_height": self.takeoff_height,
             "takeoff_duration": self.takeoff_duration, "settle_s": self.settle_s,
-            "flight_time_s": self.flight_time_s, "land_duration": self.land_duration,
+            "flight_time_s": self.flight_time_s, "land_duration": self.land_duration, "land_cutoff": self.land_cutoff,
             "room": self.room.__dict__, "takeoff_xy": self.takeoff_xy, "safety": self.safety.as_dict(),
             "targets": self.targets.as_list() if hasattr(self.targets, "as_list") else repr(self.targets),
             "preflight": self.preflight_results, "events": evs, "stats": stats, "phases": list(PHASES),

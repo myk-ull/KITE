@@ -35,7 +35,7 @@ let sel = 0;
 let markers = [];                    // per drone [x,y,z] takeoff frame
 let preview = null;                  // {drone, xyz, path, hz, verdict, problems, ok}
 let srvProblems = null;              // {drone, xyz, list, from}
-const busy = { takeoff: false, target: false, land: false, predict: false, reset: false, hold: false, calibrate: false };
+const busy = { takeoff: false, target: false, land: false, predict: false, reset: false, hold: false, calibrate: false, replay: false };
 let predictCtl = null;
 let hiddenAt = null, hiddenMsgUntil = 0, hiddenMsg = "", hiddenLandSent = false;
 let takeControl = false;             // armed by "Take control": next Go / Land carries take_control
@@ -579,6 +579,8 @@ function updateControls() {
   set("land", !up || !LANDABLE.has(ph[sel]) || busy.land);
   set("landAll", !up || !ph.some(p => LANDABLE.has(p)) || busy.land);
   set("reset", !up || !st || flying || anyAir || busy.reset);
+  set("replay", !up || !st || flying || anyAir || busy.replay || !(st.last_result && st.last_result.dir));
+  $("replay").textContent = busy.replay ? "Saving replay…" : "Save replay";
   $("preview").textContent = busy.predict ? "Previewing…" : path ? "Preview path" : "Preview";
   let why = "";
   if (!up) why = "Waiting for the server…";
@@ -840,6 +842,22 @@ blurAfterClick("reset", async () => {
   busy.reset = false;
   if (r.ok && (!r.data || r.data.ok !== false)) { logAction("Sim reset", "good"); preview = null; $("marks").checked = false; if (S) { S.clearTrails(); S.drawPreview(); } renderVerdict(); }
   else logAction(`Reset refused: ${errText(r)}`, "bad");
+  updateControls();
+});
+
+blurAfterClick("replay", async () => {
+  busy.replay = true; updateControls();
+  $("replayOut").textContent = "Flying the same path in the sim…";
+  const r = await api("/api/replay", {}, 200000);
+  busy.replay = false;
+  if (r.ok && r.data && r.data.ok) {
+    $("replayOut").innerHTML = `Replay saved: <a href="${esc(r.data.url)}" target="_blank" rel="noopener">open ${esc(r.data.name)}</a>`;
+    logAction(`Replay saved: ${r.data.name}`, "good");
+    window.open(r.data.url, "_blank", "noopener");
+  } else {
+    $("replayOut").textContent = "";
+    logAction(`Replay failed: ${errText(r)}`, "bad");
+  }
   updateControls();
 });
 
@@ -1163,6 +1181,49 @@ async function initScene() {
   let built = null;   // per-config objects
   const rings = [];   // billboarded rings
 
+  // ---- "Space to clear" (room frame, metres): the room you set, the fence, the planned path, what was flown
+  let plannedExt = null;   // extent of the previewed / shaped preset path, room frame
+  const extentOf = pts => {
+    const lo = pts[0].slice(), hi = pts[0].slice();
+    for (const p of pts) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
+    return { lo, hi };
+  };
+  const flownExtent = () => {
+    const ex = built ? built.drones.map(d => d.ext).filter(Boolean) : [];
+    return ex.length ? extentOf(ex.flatMap(e => [e.lo, e.hi])) : null;
+  };
+  const span = e => `${fmt(e.hi[0] - e.lo[0], 2)} × ${fmt(e.hi[1] - e.lo[1], 2)} m`;
+  const rel = (e, i) => {   // extent relative to drone i's takeoff point, as "x a … b, y c … d"
+    const [tx, ty] = cfg.takeoff_xy_room[i];
+    const s = v => (v >= 0 ? "+" : "−") + fmt(Math.abs(v), 2);
+    return `x ${s(e.lo[0] - tx)} … ${s(e.hi[0] - tx)}, y ${s(e.lo[1] - ty)} … ${s(e.hi[1] - ty)} m from takeoff`;
+  };
+  function renderSpace() {
+    const el = $("space");
+    if (!el || !cfg) return;
+    const R = cfg.room, sx = R.x[1] - R.x[0], sy = R.y[1] - R.y[0];
+    const lo = cfg.fence_lo[sel], hi = cfg.fence_hi[sel];
+    const hw = cfg.mode === "hardware";
+    const rows = [
+      ["Clear the whole room box", `<b>${fmt(sx, 1)} × ${fmt(sy, 1)} m</b> floor, ${fmt(R.height, 1)} m high`],
+      ["Fence (the drone lands if it crosses)", `${fmt(hi[0] - lo[0], 1)} × ${fmt(hi[1] - lo[1], 1)} m, up to ${fmt(hi[2], 1)} m`],
+    ];
+    if (plannedExt) rows.push(["Planned path", `${span(plannedExt)} <span class="hint">(${rel(plannedExt, sel)})</span>`]);
+    const fe = flownExtent();
+    if (fe) {
+      const [tx, ty] = cfg.takeoff_xy_room[sel];
+      const far = Math.max(Math.abs(fe.lo[0] - tx), Math.abs(fe.hi[0] - tx), Math.abs(fe.lo[1] - ty), Math.abs(fe.hi[1] - ty));
+      rows.push([`Flown this flight (${hw ? "estimate" : "true position"})`,
+        `<b>${span(fe)}</b>, up to ${fmt(fe.hi[2], 2)} m high <span class="hint">(${rel(fe, sel)}; furthest ${fmt(far, 2)} m)</span>`]);
+      rows.push(["Smallest clear area for this flight (+0.5 m each side)",
+        `${fmt(fe.hi[0] - fe.lo[0] + 1, 2)} × ${fmt(fe.hi[1] - fe.lo[1] + 1, 2)} m`]);
+    } else rows.push(["Flown this flight", `<span class="hint">nothing yet (take off)</span>`]);
+    el.innerHTML = rows.map(([k, v]) => `<span>${k}</span><b class="v">${v}</b>`).join("")
+      + `<div class="hint" style="grid-column:1/-1">${hw
+        ? "Real drone: the footprint is the drone's ESTIMATE. If the Flow deck under-measures, the real drone flies further: keep the whole room box clear."
+        : "Sim: the footprint is the true position. The real drone also drifts (Flow deck), so keep the whole room box clear; the smallest area is a guide, not a guarantee."}</div>`;
+  }
+
   const markerT = targetGroup(0xe6e8ee, 0.30);
   const markerLbl = label("marker"); markerLbl.position.set(0, 0, 0.18); markerT.g.add(markerLbl);
   world.add(markerT.g);
@@ -1205,7 +1266,15 @@ async function initScene() {
       const gs = Math.ceil(Math.max(sx, sy));
       const grid = new THREE.GridHelper(gs, gs * 2, 0x4a5263, 0x2c3240);
       grid.rotation.x = Math.PI / 2; grid.position.set(cx, cy, 0); root.add(grid);
-      const roomLbl = label("room"); roomLbl.position.set(R.x[1], R.y[1], h); root.add(roomLbl);
+      const roomLbl = label(`room ${fmt(sx, 1)} × ${fmt(sy, 1)} m, ${fmt(h, 1)} m tall`); roomLbl.position.set(R.x[1], R.y[1], h); root.add(roomLbl);
+      // floor dimension labels of the room (what has to be cleared)
+      const dimX = label(`${fmt(sx, 2)} m`); dimX.position.set(cx, R.y[0], 0); root.add(dimX);
+      const dimY = label(`${fmt(sy, 2)} m`); dimY.position.set(R.x[1], cy, 0); root.add(dimY);
+      // footprint of where the drones have flown this flight (orange floor rectangle, live)
+      const foot = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([0, 1, 2, 3].map(() => new THREE.Vector3())),
+        new THREE.LineBasicMaterial({ color: 0xffa24d }));
+      foot.frustumCulled = false; foot.visible = false; root.add(foot);
+      const footLbl = label(""); footLbl.visible = false; root.add(footLbl);
 
       const drones = [], fences = [];
       for (let i = 0; i < c.n; i++) {
@@ -1232,7 +1301,7 @@ async function initScene() {
         const volEdges = new THREE.LineSegments(new THREE.EdgesGeometry(vol.geometry),
           new THREE.LineBasicMaterial({ color: 0x4e6ea0, transparent: true, opacity: .6 }));
         volEdges.position.copy(vol.position); fg.add(volEdges);
-        const fl = label(`fence D${i}`); fl.position.set(tx + hi[0], ty + lo[1], fz1); fg.add(fl);
+        const fl = label(`fence D${i} ${fmt(hi[0] - lo[0], 1)} × ${fmt(hi[1] - lo[1], 1)} m`); fl.position.set(tx + hi[0], ty + lo[1], fz1); fg.add(fl);
         root.add(fg); fences.push(fg);
         // drone: mesh (truth in sim, estimate on hardware), estimate dot, drift link, floor shadow, trail
         const hw = c.mode === "hardware";
@@ -1258,10 +1327,10 @@ async function initScene() {
         aPath.frustumCulled = false; aPath.visible = false;
         for (const o of [mesh, est, link, shadow]) o.visible = false;
         root.add(mesh, est, link, shadow, trail, tg.g, aPath);
-        drones.push({ mesh, est, link, shadow, trail, N, count: 0, tg, hw, vArrow, aPath, aPathRef: null,
+        drones.push({ mesh, est, link, shadow, trail, N, count: 0, tg, hw, vArrow, aPath, aPathRef: null, ext: null,
           tgWant: null, want: { pose: null, quat: null, est: null }, have: { pose: null, est: null } });
       }
-      built = { root, drones, fences,
+      built = { root, drones, fences, foot, footLbl,
         dispose() { root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.element) o.element.remove(); }); } };
       // camera: behind-left of the takeoff pads, looking 1 m ahead of them (drones face +x)
       const px = c.takeoff_xy_room.reduce((a, p) => a + p[0], 0) / c.n;
@@ -1318,7 +1387,23 @@ async function initScene() {
       const stale = !sameXYZ(preview.xyz, markers[sel]);   // marker moved since: fade the ghost
       for (const m of [previewLine.material, previewEnd.material, previewDots.material]) { m.transparent = true; m.opacity = stale ? 0.3 : 0.9; }
     },
-    clearTrails() { if (built) built.drones.forEach(d => { d.count = 0; d.trail.geometry.setDrawRange(0, 0); }); },
+    clearTrails() {
+      if (!built) return;
+      built.drones.forEach(d => { d.count = 0; d.trail.geometry.setDrawRange(0, 0); d.ext = null; });
+      built.foot.visible = built.footLbl.visible = false;
+      renderSpace();
+    },
+    /** Floor rectangle + label of everywhere the drones have flown (airborne poses, room frame). */
+    updateFootprint() {
+      const e = flownExtent();
+      if (!e) { built.foot.visible = built.footLbl.visible = false; return; }
+      const z = 0.006, pts = [[e.lo[0], e.lo[1]], [e.hi[0], e.lo[1]], [e.hi[0], e.hi[1]], [e.lo[0], e.hi[1]]];
+      const a = built.foot.geometry.attributes.position;
+      pts.forEach((p, k) => a.setXYZ(k, p[0], p[1], z)); a.needsUpdate = true;
+      built.foot.visible = true;
+      built.footLbl.element.textContent = `flown ${fmt(e.hi[0] - e.lo[0], 2)} × ${fmt(e.hi[1] - e.lo[1], 2)} m`;
+      built.footLbl.position.set(e.hi[0], e.lo[1], z); built.footLbl.visible = true;
+    },
     drawShape() {
       if (!cfg) { shapeLine.visible = false; return; }
       let pts = null, bad = false;
@@ -1326,6 +1411,8 @@ async function initScene() {
         if (preview && preview.drone === sel && preview.isPath && preview.targetPath && preview.key === previewKey(sel)) pts = preview.targetPath;
         else { pts = shapePoints(sel); bad = checkPathClient(sel).some(p => /allowed volume/.test(p)); }
       }
+      plannedExt = pts && pts.length >= 2 ? extentOf(pts.map(p => toRoom(sel, p))) : null;
+      renderSpace();
       if (!pts || pts.length < 2) { shapeLine.visible = false; return; }
       shapeLine.geometry.dispose();
       shapeLine.geometry = new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(...toRoom(sel, p))));
@@ -1357,6 +1444,10 @@ async function initScene() {
             a.setXYZ(o.count++, ...pose); a.needsUpdate = true; o.trail.geometry.setDrawRange(0, o.count);
             o.lastTrail = pose;
           }
+          if (pose[2] > 0.08) {   // airborne: grow this flight's footprint (truth in sim, estimate on hardware)
+            if (!o.ext) o.ext = { lo: pose.slice(), hi: pose.slice() };
+            for (let k = 0; k < 3; k++) { o.ext.lo[k] = Math.min(o.ext.lo[k], pose[k]); o.ext.hi[k] = Math.max(o.ext.hi[k], pose[k]); }
+          }
         }
         const tg = o.tg;
         if (d.target) {
@@ -1378,6 +1469,8 @@ async function initScene() {
         }
         o.aPath.visible = !!ap;
       });
+      this.updateFootprint();
+      renderSpace();
       this.updateStepLine();
     },
     frame(dt) {

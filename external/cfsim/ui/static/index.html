@@ -74,10 +74,17 @@
         <button id="land">Land</button>
         <button id="landAll" hidden>Land all</button>
         <button id="reset" hidden title="Sim only: respawn the sim world after landing">Reset sim</button>
+        <button id="replay" title="After landing: fly the same marker path in the sim and open it in the replay viewer (free camera, to overlay on a video)">Save replay</button>
       </div>
       <div id="why" class="hint"></div>
+      <div id="replayOut" class="hint"></div>
       <div id="calib" class="calib" hidden></div>
       <div id="verdict"></div>
+    </div>
+
+    <div class="card">
+      <h2>Space to clear <span class="hint">(orange floor box = where the drone has flown this flight)</span></h2>
+      <div id="space" class="kv small"></div>
     </div>
 
     <div id="cards"></div>
