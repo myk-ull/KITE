@@ -6,7 +6,7 @@ const status = message => post('/status', JSON.stringify(message));
 const data = await (await fetch('/data.json')).json();
 const W = data.width, H = data.height, FPS = data.fps;
 const rounds = data.keys.length - 1;
-const INTRO = 1.2, PER_ROUND = 0.65, OUTRO = 3.3;
+const INTRO = 1, PER_ROUND = 0.65, OUTRO = 1.5;
 const MORPH_END = INTRO + rounds * PER_ROUND;
 const TOTAL = MORPH_END + OUTRO;
 const FRAMES = Math.round(TOTAL * FPS);
@@ -16,7 +16,7 @@ const lerp = (a, b, f) => a + (b - a) * f;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 // ---- renderer --------------------------------------------------------------------------------------------------
-const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+const gl = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
 gl.setPixelRatio(1);
 gl.setSize(W, H);
 gl.toneMapping = THREE.ACESFilmicToneMapping;
@@ -56,7 +56,6 @@ const paint = {
   fuselage: new THREE.MeshPhysicalMaterial({ color: 0xf1f3f6, metalness: 0.1, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.1, side: THREE.DoubleSide }),
 };
 const airframe = new THREE.Group();
-const ghost = new THREE.Group();
 const parts = data.topology.map((part, p) => {
   const geometry = new THREE.BufferGeometry();
   const position = new THREE.BufferAttribute(new Float32Array(data.keys[0][p]), 3);
@@ -71,20 +70,23 @@ const parts = data.topology.map((part, p) => {
   geometry.computeVertexNormals();
   const mesh = new THREE.Mesh(geometry, materials);
   mesh.castShadow = true;
+  // The frustum is fitted to every key below. BufferGeometry's default bounds would only see one key.
+  mesh.frustumCulled = false;
   airframe.add(mesh);
-  // Ghost of the starting design: faint edges + a whisper of surface.
-  const start = new THREE.BufferGeometry();
-  start.setAttribute('position', new THREE.BufferAttribute(new Float32Array(data.keys[0][p]), 3));
-  start.setIndex(part.indices);
-  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(start, 25),
-    new THREE.LineBasicMaterial({ color: 0xffb27a, transparent: true, opacity: 0 }));
-  const skin = new THREE.Mesh(start, new THREE.MeshBasicMaterial({ color: 0xff8a4a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
-  ghost.add(edges, skin);
   return { geometry, position };
 });
-scene.add(airframe, ghost);
+scene.add(airframe);
 
-const box = new THREE.Box3().setFromObject(airframe);
+function visitVertices(visit) {
+  const vertex = new THREE.Vector3();
+  for (const meshes of data.keys) {
+    for (const positions of meshes) {
+      for (let i = 0; i < positions.length; i += 3) visit(vertex.fromArray(positions, i));
+    }
+  }
+}
+const box = new THREE.Box3();
+visitVertices(vertex => box.expandByPoint(vertex));
 const centre = box.getCenter(new THREE.Vector3());
 const radius = box.getSize(new THREE.Vector3()).length() / 2;
 
@@ -96,104 +98,170 @@ scene.add(floor);
 const rings = new THREE.Group();
 for (let i = 1; i <= 6; i++) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(radius * 0.55 * i, radius * 0.55 * i + radius * 0.006, 160),
-    new THREE.MeshBasicMaterial({ color: 0x3d6fae, transparent: true, opacity: 0.16 / i }));
+    new THREE.MeshBasicMaterial({ color: 0x3d6fae, transparent: true, opacity: 0.10 / i }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = floorY + 0.001;
   rings.add(ring);
 }
 scene.add(rings);
 scene.fog = new THREE.Fog(0x050913, radius * 5, radius * 12);
 
-const camera = new THREE.PerspectiveCamera(30, W / H, radius * 0.05, radius * 40);
+key.position.set(centre.x - radius * 1.2, centre.y + radius * 7, centre.z + radius * 1.5); key.target.position.copy(centre);
+const shadow = key.shadow.camera;
+shadow.left = shadow.bottom = -radius * 2; shadow.right = shadow.top = radius * 2;
+shadow.near = radius * 0.5; shadow.far = radius * 12; shadow.updateProjectionMatrix();
+rim.position.set(centre.x + radius * 3, centre.y + radius * 1.2, centre.z - radius * 3); rim.target.position.copy(centre);
+fill.position.set(centre.x - radius * 3, centre.y - radius * 0.5, centre.z - radius * 2); fill.target.position.copy(centre);
 
-function place(t) {
-  key.position.set(centre.x - radius * 1.2, centre.y + radius * 7, centre.z + radius * 1.5); key.target.position.copy(centre);
-  const s = key.shadow.camera; s.left = s.bottom = -radius * 2; s.right = s.top = radius * 2; s.near = radius * 0.5; s.far = radius * 12; s.updateProjectionMatrix();
-  rim.position.set(centre.x + radius * 3, centre.y + radius * 1.2, centre.z - radius * 3); rim.target.position.copy(centre);
-  fill.position.set(centre.x - radius * 3, centre.y - radius * 0.5, centre.z - radius * 2); fill.target.position.copy(centre);
-  // Slow turntable through the morph, then rise to a top-down planform view to compare with the ghost.
-  const outro = ease((t - MORPH_END - 0.1) / 1.6);
-  const azimuth = -2.35 + 0.3 * Math.min(t, MORPH_END) + 0.3 * outro;
-  const elevation = lerp(0.42 + 0.08 * Math.sin(t * 0.35), 1.38, outro);
-  const distance = radius * lerp(lerp(5.6, 4.5, ease(t / INTRO)), 5.6, outro);
-  camera.position.set(
-    centre.x + distance * Math.cos(elevation) * Math.cos(azimuth),
-    centre.y + distance * Math.sin(elevation),
-    centre.z + distance * Math.cos(elevation) * Math.sin(azimuth));
-  camera.up.set(0, 1, 0);
-  camera.lookAt(centre.x, centre.y, centre.z);
-  camera.setViewOffset(W, H, 0, H * lerp(0.17, 0.19, outro), W, H);
+const S = W / 1080;
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, radius * 0.05, radius * 40);
+// Tilt slightly toward the nose. The wingspan still runs exactly horizontally in the image.
+camera.position.copy(centre).addScaledVector(new THREE.Vector3(-0.8, 4, 0), radius);
+camera.up.set(-1, 0, 0);
+camera.lookAt(centre);
+camera.updateMatrixWorld();
+const viewBounds = new THREE.Box3();
+visitVertices(vertex => viewBounds.expandByPoint(vertex.applyMatrix4(camera.matrixWorldInverse)));
+const viewSize = viewBounds.getSize(new THREE.Vector3());
+const metresPerPixel = Math.max(viewSize.x / (912 * S), viewSize.y / (432 * S));
+const viewCentre = viewBounds.getCenter(new THREE.Vector3());
+// Fit the entire morph in the same studio area above the ruler and plots.
+viewCentre.y += (368 * S - H / 2) * metresPerPixel;
+camera.left = viewCentre.x - W / 2 * metresPerPixel;
+camera.right = viewCentre.x + W / 2 * metresPerPixel;
+camera.top = viewCentre.y + H / 2 * metresPerPixel;
+camera.bottom = viewCentre.y - H / 2 * metresPerPixel;
+camera.updateProjectionMatrix();
+const rulerCentre = (new THREE.Vector3().project(camera).x + 1) * W / 2;
+
+// Trace the round-zero silhouette once from the same camera as the live mesh.
+const ghostColor = '#ffb27a';
+const ghostScene = new THREE.Scene();
+const maskMaterial = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false });
+for (const { geometry } of parts) ghostScene.add(new THREE.Mesh(geometry, maskMaterial));
+gl.render(ghostScene, camera);
+const ghostOutline = document.createElement('canvas');
+ghostOutline.width = W; ghostOutline.height = H;
+{
+  const g = ghostOutline.getContext('2d');
+  for (let i = 0; i < 8; i++) {
+    const angle = i * Math.PI / 4;
+    g.drawImage(gl.domElement, 2.5 * S * Math.cos(angle), 2.5 * S * Math.sin(angle));
+  }
+  g.globalCompositeOperation = 'destination-out';
+  g.drawImage(gl.domElement, 0, 0);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = ghostColor;
+  g.fillRect(0, 0, W, H);
 }
+ghostScene.clear();
+maskMaterial.dispose();
 
 function morph(t) {
   const u = clamp((t - INTRO) / PER_ROUND, 0, rounds);
-  const k = Math.min(Math.floor(u), rounds - 1), f = ease(u - k);
+  const k = Math.floor(u), next = Math.min(k + 1, rounds), f = ease(u - k);
   parts.forEach((part, p) => {
-    const a = data.keys[k][p], b = data.keys[k + 1][p], out = part.position.array;
+    const a = data.keys[k][p], b = data.keys[next][p], out = part.position.array;
     for (let i = 0; i < out.length; i++) out[i] = a[i] + (b[i] - a[i]) * f;
     part.position.needsUpdate = true;
     part.geometry.computeVertexNormals();
   });
-  const ghostOn = ease((t - INTRO - 0.3) / 0.8);
-  ghost.children.forEach((child, i) => { child.material.opacity = (i % 2 === 0 ? 0.95 : 0.10) * ghostOn; });
-  return { u, k, f };
+  return k + f;
 }
 
 // ---- overlay ----------------------------------------------------------------------------------------------------
 const out = document.createElement('canvas'); out.width = W; out.height = H; document.body.appendChild(out);
 const ctx = out.getContext('2d');
 const FONT = 'Helvetica, "Helvetica Neue", Arial, sans-serif';
-const S = W / 1080;
 const st = data.stats;
+const start = st[0];
+const last = st.at(-1);
+const maxSpan = Math.max(...st.map(s => s.span));
+const sweepOf = (tipOffset, span) => Math.atan2(tipOffset, span / 2) * 180 / Math.PI;
 const valueAt = (key, u) => {
-  const k = Math.min(Math.floor(u), rounds - 1), f = ease(u - k);
-  const a = st[k][key], b = st[k + 1][key];
-  return a == null ? b : b == null ? a : lerp(a, b, f);
+  const k = Math.floor(u);
+  return lerp(st[k][key], st[Math.min(k + 1, rounds)][key], u - k);
 };
-function text(str, x, y, size, weight, color, align = 'left', alpha = 1) {
-  ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
-  ctx.font = `${weight} ${size * S}px ${FONT}`; ctx.fillText(str, x * S, y * S); ctx.globalAlpha = 1;
+const deltaText = (value, unit) =>
+  `${value < -0.05 ? '−' : value >= 0.05 ? '+' : ''}${Math.abs(value).toFixed(1)}${unit}`;
+
+function text(str, x, y, size, weight, color, align = 'left') {
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  ctx.font = `${weight} ${size * S}px ${FONT}`; ctx.fillText(str, x * S, y * S);
 }
-function overlay(t, u) {
+
+function line(x0, y0, x1, y1, color, width) {
+  ctx.strokeStyle = color; ctx.lineWidth = width * S;
+  ctx.beginPath();
+  ctx.moveTo(x0 * S, y0 * S);
+  ctx.lineTo(x1 * S, y1 * S);
+  ctx.stroke();
+}
+
+function spanRuler(span) {
+  const center = rulerCentre / S;
+  const xAt = metres => center + metres / (metresPerPixel * S);
+  const y = 625;
+  const tick = 0.5; // metres
+  const scaleColor = '#537195';
+  line(xAt(-maxSpan / 2), y, xAt(maxSpan / 2), y, scaleColor, 1);
+  for (let i = -Math.floor(maxSpan / (2 * tick)); i <= maxSpan / (2 * tick); i++) {
+    const x = xAt(i * tick);
+    line(x, y - 7, x, y + 7, scaleColor, 1.5);
+  }
+  const left = xAt(-span / 2), right = xAt(span / 2);
+  const currentColor = '#aed5ff';
+  line(left, y, right, y, currentColor, 2);
+  line(left, y - 8, left, y + 8, currentColor, 2);
+  line(right, y - 8, right, y + 8, currentColor, 2);
+  for (const end of [-1, 1]) {
+    const x = xAt(end * start.span / 2);
+    line(x, y - 16, x, y - 10, ghostColor, 2);
+    line(x, y + 10, x, y + 16, ghostColor, 2);
+  }
+  text('0.5 m per tick', xAt(-maxSpan / 2), y + 40, 16, 'normal', '#91a9c5');
+
+  const spanValue = `${span.toFixed(2)} m`;
+  text('SPAN', center - 104, 673, 17, 'bold', '#7fb0ee', 'right');
+  text(spanValue, center, 677, 38, 'bold', '#f3f5f9', 'center');
+  text(deltaText((span / start.span - 1) * 100, '%'), center + 104, 673, 24, 'bold', ghostColor);
+}
+
+function overlay(u) {
   const v = ctx.createRadialGradient(W / 2, H / 2, W * 0.25, W / 2, H / 2, W * 0.75);
   v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.55)');
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-  const on = ease((t - 0.3) / 0.6);
-  text('KITE', 56, 92, 40, 'bold', '#f3f5f9', 'left', on);
-  // legend swatch for the start-design outline
-  const g = on * ease((t - INTRO - 0.3) / 0.8);
-  ctx.globalAlpha = g; ctx.strokeStyle = '#ffb27a'; ctx.lineWidth = 2.5 * S;
-  ctx.beginPath(); ctx.moveTo(990 * S, 80 * S); ctx.lineTo(1024 * S, 80 * S); ctx.stroke(); ctx.globalAlpha = 1;
-  text('ROUND 0', 980, 87, 16, 'bold', '#ffb27a', 'right', g);
-  ctx.globalAlpha = on; ctx.strokeStyle = '#f3f5f9'; ctx.lineWidth = 2.5 * S;
-  ctx.beginPath(); ctx.moveTo(990 * S, 112 * S); ctx.lineTo(1024 * S, 112 * S); ctx.stroke(); ctx.globalAlpha = 1;
-  text('NOW', 980, 119, 16, 'bold', '#f3f5f9', 'right', on);
+  ctx.drawImage(ghostOutline, 0, 0);
+  text('KITE', 56, 84, 40, 'bold', '#f3f5f9');
+  text('AIRFRAME EVOLUTION', 56, 114, 17, 'bold', '#7fb0ee');
+  line(990, 77, 1024, 77, ghostColor, 2.5);
+  text(`ROUND ${start.update} OUTLINE`, 976, 83, 17, 'bold', ghostColor, 'right');
+  line(990, 108, 1024, 108, '#aed5ff', 2.5);
+  text('CURRENT DESIGN', 976, 114, 17, 'bold', '#aed5ff', 'right');
 
-  const round = Math.min(rounds, Math.round(u));
-  const span = valueAt('span', u), span0 = st[0].span, d = (span / span0 - 1) * 100;
-  const sweep = valueAt('sweep', u), sweep0 = st[0].sweep;
-  const chord = valueAt('chord', u), chord0 = st[0].chord;
-  tile(56, 'ROUND', `${round}/${rounds}`, null, on);
-  tile(290, 'SPAN', `${span.toFixed(2)}m`, d, on);
-  if (sweep != null) tile(560, 'SWEEP', `${sweep.toFixed(1)}°`, sweep - sweep0, on, '°');
-  if (chord != null) tile(800, 'ROOT CHORD', `${chord.toFixed(2)}m`, (chord / chord0 - 1) * 100, on);
-  chart(u, on, 'payoff', 'PAYOFF', 56, 500, 760, 670, '#4f9bff');
-  chart(u, on, 'span', 'SPAN', 560, 1024, 760, 670, '#ff9a5c');
+  const span = valueAt('span', u);
+  const sweep = sweepOf(valueAt('tipOffset', u), span);
+  const chord = valueAt('chord', u);
+  spanRuler(span);
+  line(56, 715, 1024, 715, '#304968', 1);
+  tile(56, 'ROUND', `${st[Math.round(u)].update} / ${last.update}`);
+  tile(380, 'LEADING-EDGE SWEEP', `${sweep.toFixed(1)}°`, sweep - sweepOf(start.tipOffset, start.span), '°');
+  tile(714, 'ROOT CHORD', `${chord.toFixed(2)} m`, (chord / start.chord - 1) * 100, '%');
+  chart(u, 'payoff', 'PAYOFF HISTORY', 56, 500, 1015, 909, '#4f9bff');
+  chart(u, 'span', 'SPAN HISTORY', 560, 1024, 1015, 909, '#ff9a5c');
 }
-function tile(x, label, value, delta, alpha, unit = '%') {
-  text(label, x, 836, 17, 'bold', '#7fb0ee', 'left', alpha);
-  text(value, x, 892, 50, 'bold', '#f3f5f9', 'left', alpha);
-  if (delta != null && Math.abs(delta) >= 0.05)
-    text(`${delta < 0 ? '−' : '+'}${Math.abs(delta).toFixed(1)}${unit}`, x, 928, 22, 'bold', '#ff9a5c', 'left', alpha);
+function tile(x, label, value, delta, unit) {
+  text(label, x, 756, 17, 'bold', '#7fb0ee');
+  text(value, x, 804, 46, 'bold', '#f3f5f9');
+  if (delta != null) text(deltaText(delta, unit), x, 836, 22, 'bold', ghostColor);
 }
-function chart(u, alpha, key, label, x0, x1, y0, y1, color) {
+function chart(u, key, label, x0, x1, y0, y1, color) {
   const pts = st.map((s, i) => [i, s[key]]).filter(p => p[1] != null);
   if (pts.length < 2) return;
   const lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1])), pad = (hi - lo) * 0.12 || 0.01;
   const X = i => (x0 + (x1 - x0) * (i - pts[0][0]) / (rounds - pts[0][0])) * S;
   const Y = v => (y0 + (y1 - y0) * (v - lo + pad) / (hi - lo + 2 * pad)) * S;
-  text(label, x0, y1 - 14, 15, 'bold', '#7fb0ee', 'left', alpha);
-  ctx.globalAlpha = alpha * 0.2; ctx.strokeStyle = '#7fb0ee'; ctx.lineWidth = 1 * S;
-  ctx.beginPath(); ctx.moveTo(x0 * S, y0 * S); ctx.lineTo(x1 * S, y0 * S); ctx.stroke();
+  text(label, x0, y1 - 18, 16, 'bold', '#7fb0ee');
+  line(x0, y0, x1, y0, '#304968', 1);
   // filled area under the drawn part
   const path = [];
   for (let i = 0; i < pts.length; i++) {
@@ -204,16 +272,15 @@ function chart(u, alpha, key, label, x0, x1, y0, y1, color) {
     }
     path.push([X(r), Y(v)]);
   }
-  if (path.length < 1) { ctx.globalAlpha = 1; return; }
+  if (path.length < 1) return;
   const grad = ctx.createLinearGradient(0, y1 * S, 0, y0 * S);
   grad.addColorStop(0, color + '55'); grad.addColorStop(1, color + '00');
-  ctx.globalAlpha = alpha; ctx.fillStyle = grad;
+  ctx.fillStyle = grad;
   ctx.beginPath(); ctx.moveTo(path[0][0], y0 * S); path.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.lineTo(path.at(-1)[0], y0 * S); ctx.fill();
   ctx.strokeStyle = color; ctx.lineWidth = 3.5 * S; ctx.lineJoin = 'round';
   ctx.beginPath(); path.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
   const [hx, hy] = path.at(-1);
   ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(hx, hy, 5 * S, 0, 7); ctx.fill();
-  ctx.globalAlpha = 1;
 }
 
 // ---- deterministic frame loop -----------------------------------------------------------------------------------
@@ -221,14 +288,10 @@ await status({ line: `rendering ${FRAMES} frames (${TOTAL.toFixed(1)} s at ${FPS
 try {
   for (let i = 0; i < FRAMES; i++) {
     const t = i / FPS;
-    const { u } = morph(t);
-    place(t);
-    airframe.visible = true;
+    const u = morph(t);
     gl.render(scene, camera);
-    ctx.globalAlpha = 1; ctx.drawImage(gl.domElement, 0, 0);
-    const fade = ease(t / 0.6) * (1 - ease((t - TOTAL + 0.5) / 0.5));
-    if (fade < 1) { ctx.globalAlpha = 1 - fade; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
-    overlay(t, u);
+    ctx.drawImage(gl.domElement, 0, 0);
+    overlay(u);
     const blob = await new Promise(r => out.toBlob(r, 'image/jpeg', 0.94));
     await post(`/frame/${i}`, blob);
     if (i % 60 === 0) await status({ line: `frame ${i}/${FRAMES}` });

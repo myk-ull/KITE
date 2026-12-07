@@ -1,7 +1,7 @@
 """Studio-style film of an airframe evolving inside the league (airframe.jsonl from --airframe-rl).
 
-Each league update's mean design is rebuilt with the real reconstructed geometry (sim/tools/airframe_render.py) and
-morphed smoothly in three.js; frames are rendered deterministically in headless Chrome and encoded with ffmpeg.
+Each league update's mean design is reconstructed with sim/tools/airframe_render.py, aligned at the main-wing root
+leading edge and morphed in a fixed three.js view. Headless Chrome renders the frames and ffmpeg encodes the film.
 
     uv run --no-sync python -m sim.tools.morph_film \
         --airframe train/results/2026-12-05/antioch_final/league-af/airframe.jsonl \
@@ -25,12 +25,13 @@ import sim.tools.airframe_render as ar
 HERE = Path(__file__).resolve().parent
 
 
-def mesh_keep_order(points, quads, surfaces):
+def mesh_keep_order(points, quads, surfaces, *, origin):
     """Like airframe_render.mesh_data, but keeps AeroSandbox's vertex order so designs of one layout share topology."""
     faces = quads[:, [[0, 1, 3], [1, 2, 3]]].reshape(-1, 3)
     # Faces stay in mesh order (not sorted by paint): control-surface paint boundaries move between designs, but the
     # connectivity does not, so every round can share round 0's face order and paint groups.
-    return {"positions": ar.world_coords(points).round(6).ravel().tolist(), "faces": faces, "tags": np.repeat(surfaces, 2)}
+    return {"positions": ar.world_coords(points - origin).round(6).ravel().tolist(),
+            "faces": faces, "tags": np.repeat(surfaces, 2)}
 
 
 def paint_groups(mesh):
@@ -42,15 +43,21 @@ def paint_groups(mesh):
 
 def design_meshes(raw):
     plane = ar.build_airplane(np.asarray(raw, dtype=np.float32))
-    original, ar.mesh_data = ar.mesh_data, mesh_keep_order
+    root, tip = plane.wings[0].xsecs[0], plane.wings[0].xsecs[-1]
+    mesh_for_design = partial(mesh_keep_order, origin=root.xyz_le)
+    original, ar.mesh_data = ar.mesh_data, mesh_for_design
     try:
         meshes = [ar.wing_data(wing) for wing in plane.wings]
     finally:
         ar.mesh_data = original
     for fuselage in plane.fuselages:
         points, quads = fuselage.mesh_body(tangential_resolution=ar.FUSELAGE_SAMPLES)
-        meshes.append(mesh_keep_order(points, quads, np.full(len(quads), "fuselage")))
-    return meshes, float(plane.b_ref)
+        meshes.append(mesh_for_design(points, quads, np.full(len(quads), "fuselage")))
+    return meshes, {
+        "span": float(plane.b_ref),
+        "tipOffset": float(tip.xyz_le[0] - root.xyz_le[0]),
+        "chord": float(root.chord),
+    }
 
 
 def load_rounds(path):
@@ -62,29 +69,18 @@ def load_rounds(path):
 
 
 def build_data(rounds, fps, width, height):
-    keys, spans = [], []
+    keys, stats = [], []
     for row in rounds:
-        meshes, span = design_meshes(row["mean_raw"])
+        meshes, dimensions = design_meshes(row["mean_raw"])
         keys.append(meshes)
-        spans.append(span)
+        stats.append({**dimensions, "update": row["update"], "payoff": row.get("mean_design_payoff")})
     base = keys[0]
     for meshes in keys[1:]:
         if [len(m["positions"]) for m in meshes] != [len(m["positions"]) for m in base] or \
                 any(not np.array_equal(m["faces"], b["faces"]) for m, b in zip(meshes, base, strict=True)):
             raise ValueError("league rounds do not share one mesh topology; cannot morph vertex-wise")
-    stats = []
-    for row, span in zip(rounds, spans, strict=True):
-        f = row.get("fields", {})
-        stats.append({
-            "update": row["update"], "span": span,
-            "sweep": f.get("wing_sweep"), "chord": f.get("wing_root_chord"),
-            "fuselage": f.get("fus_length"),
-            "payoff": row.get("mean_design_payoff"), "population": row.get("fitness_mean"),
-            "passed": (row.get("proposal") or {}).get("passed"), "submitted": (row.get("proposal") or {}).get("submitted"),
-        })
     return {
         "fps": fps, "width": width, "height": height,
-        "layout": rounds[0].get("layout", "tailless"),
         "topology": [paint_groups(m) for m in base],
         "keys": [[m["positions"] for m in meshes] for meshes in keys],
         "stats": stats,
