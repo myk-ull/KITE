@@ -56,6 +56,10 @@ const paint = {
   fuselage: new THREE.MeshPhysicalMaterial({ color: 0xf1f3f6, metalness: 0.1, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.1, side: THREE.DoubleSide }),
 };
 const airframe = new THREE.Group();
+const ghost = new THREE.Group();
+const ghostColor = '#ffb27a';
+const ghostMaterial = new THREE.MeshBasicMaterial({ color: ghostColor, transparent: true, opacity: 0.18,
+  depthWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, toneMapped: false });
 const parts = data.topology.map((part, p) => {
   const geometry = new THREE.BufferGeometry();
   const position = new THREE.BufferAttribute(new Float32Array(data.keys[0][p]), 3);
@@ -73,6 +77,10 @@ const parts = data.topology.map((part, p) => {
   // The frustum is fitted to every key below. BufferGeometry's default bounds would only see one key.
   mesh.frustumCulled = false;
   airframe.add(mesh);
+  const reference = new THREE.BufferGeometry();
+  reference.setAttribute('position', position.clone());
+  reference.setIndex(geometry.index);
+  ghost.add(new THREE.Mesh(reference, ghostMaterial));
   return { geometry, position };
 });
 scene.add(airframe);
@@ -113,31 +121,29 @@ rim.position.set(centre.x + radius * 3, centre.y + radius * 1.2, centre.z - radi
 fill.position.set(centre.x - radius * 3, centre.y - radius * 0.5, centre.z - radius * 2); fill.target.position.copy(centre);
 
 const S = W / 1080;
-const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, radius * 0.05, radius * 40);
-// Tilt slightly toward the nose. The wingspan still runs exactly horizontally in the image.
-camera.position.copy(centre).addScaledVector(new THREE.Vector3(-0.8, 4, 0), radius);
-camera.up.set(-1, 0, 0);
+const camera = new THREE.PerspectiveCamera(30, W / H, radius * 0.05, radius * 40);
+const elevation = THREE.MathUtils.degToRad(40);
+const noseOffset = THREE.MathUtils.degToRad(45);
+const viewpoint = new THREE.Vector3(-Math.cos(elevation) * Math.cos(noseOffset),
+  Math.sin(elevation), Math.cos(elevation) * Math.sin(noseOffset));
+camera.position.copy(centre).addScaledVector(viewpoint, radius * 4.5);
 camera.lookAt(centre);
 camera.updateMatrixWorld();
-const viewBounds = new THREE.Box3();
-visitVertices(vertex => viewBounds.expandByPoint(vertex.applyMatrix4(camera.matrixWorldInverse)));
-const viewSize = viewBounds.getSize(new THREE.Vector3());
-const metresPerPixel = Math.max(viewSize.x / (912 * S), viewSize.y / (432 * S));
-const viewCentre = viewBounds.getCenter(new THREE.Vector3());
-// Fit the entire morph in the same studio area above the ruler and plots.
-viewCentre.y += (368 * S - H / 2) * metresPerPixel;
-camera.left = viewCentre.x - W / 2 * metresPerPixel;
-camera.right = viewCentre.x + W / 2 * metresPerPixel;
-camera.top = viewCentre.y + H / 2 * metresPerPixel;
-camera.bottom = viewCentre.y - H / 2 * metresPerPixel;
-camera.updateProjectionMatrix();
-const rulerCentre = (new THREE.Vector3().project(camera).x + 1) * W / 2;
 
-// Trace the round-zero silhouette once from the same camera as the live mesh.
-const ghostColor = '#ffb27a';
+// Fit every key above the ruler with one lens setting and one composition for the entire film.
+const viewBounds = new THREE.Box3();
+visitVertices(vertex => viewBounds.expandByPoint(vertex.project(camera)));
+const viewSize = viewBounds.getSize(new THREE.Vector3());
+const viewCentre = viewBounds.getCenter(new THREE.Vector3());
+camera.zoom = Math.min(912 * S / (viewSize.x * W / 2), 432 * S / (viewSize.y * H / 2));
+camera.setViewOffset(W, H, viewCentre.x * camera.zoom * W / 2,
+  H / 2 - 368 * S - viewCentre.y * camera.zoom * H / 2, W, H);
+
+// The silhouette keeps the reference legible even where the two 3D surfaces overlap.
 const ghostScene = new THREE.Scene();
 const maskMaterial = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false });
-for (const { geometry } of parts) ghostScene.add(new THREE.Mesh(geometry, maskMaterial));
+ghostScene.overrideMaterial = maskMaterial;
+ghostScene.add(ghost);
 gl.render(ghostScene, camera);
 const ghostOutline = document.createElement('canvas');
 ghostOutline.width = W; ghostOutline.height = H;
@@ -153,7 +159,7 @@ ghostOutline.width = W; ghostOutline.height = H;
   g.fillStyle = ghostColor;
   g.fillRect(0, 0, W, H);
 }
-ghostScene.clear();
+scene.add(ghost);
 maskMaterial.dispose();
 
 function morph(t) {
@@ -198,8 +204,9 @@ function line(x0, y0, x1, y1, color, width) {
 }
 
 function spanRuler(span) {
-  const center = rulerCentre / S;
-  const xAt = metres => center + metres / (metresPerPixel * S);
+  // A separate linear metre scale for span. Perspective has no single pixels-per-metre scale.
+  const center = 540;
+  const xAt = metres => center + metres * (800 / maxSpan);
   const y = 625;
   const tick = 0.5; // metres
   const scaleColor = '#537195';

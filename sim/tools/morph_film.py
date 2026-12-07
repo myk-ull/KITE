@@ -1,7 +1,8 @@
 """Studio-style film of an airframe evolving inside the league (airframe.jsonl from --airframe-rl).
 
 Each league update's mean design is reconstructed with sim/tools/airframe_render.py, aligned at the main-wing root
-leading edge and morphed in a fixed three.js view. Headless Chrome renders the frames and ffmpeg encodes the film.
+leading edge and morphed in a fixed oblique perspective view. Headless Chrome renders the frames and ffmpeg encodes
+the film.
 
     uv run --no-sync python -m sim.tools.morph_film \
         --airframe train/results/2026-12-05/antioch_final/league-af/airframe.jsonl \

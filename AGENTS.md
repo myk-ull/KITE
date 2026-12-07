@@ -5,11 +5,11 @@ Hackathon build, Sat 5 Dec 2026. These are the user's standing calls; they overr
 ## Who does what
 - **All code is written by Codex.** Claude plans, writes specs and briefs, orchestrates and reviews. Claude does not
   hand-write module code; it sends the work to Codex.
-- **Codex runs on `gpt-6.2-sol` with the ultrafast service tier whenever the model offers it**:
+- **Codex runs on `gpt-6.2-sol` on the default service tier** (user, 2026-12-07: no ultrafast unless asked for a specific job):
   ```bash
-  codex exec -m gpt-6.2-sol -c service_tier='"ultrafast"' -c model_reasoning_effort='"high"' -C /path/to/airleague "<brief>"
+  codex exec -m gpt-6.2-sol -c model_reasoning_effort='"high"' -C /path/to/airleague "<brief>"
   ```
-  (verified working on 2026-12-05). If a model has no `ultrafast` tier, use `priority` (Fast). Let Codex decide
+  (the ultrafast tier was used through 2026-12-05; do not pass service_tier now). Let Codex decide
   implementation and ML training details; briefs give goals, interfaces, budgets and acceptance, not recipes.
 - **Codex boundary (observed 2026-12-05):** Codex (gpt-6.2-sol) declines to run training that optimises the quad policy
   to physically collide with another aircraft when that policy is meant for real hardware, even with a stage proximity
